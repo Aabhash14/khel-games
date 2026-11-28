@@ -9,6 +9,8 @@ Made by **Aabhash Shahi**.
 
 | Game | What you do | Folder |
 | --- | --- | --- |
+| Hawai Jahaj (हवाईजहाज) | 3D flight sim over the real map of Nepal: real airports, runways and peaks. Fly Kathmandu to Pokhara, the Kali Gandaki gorge to Jomsom, land at Lukla, or take the Everest mountain flight | `hawai-jahaj` |
+| Bus Yatra (बस यात्रा) | 3D bus sim on Nepal's real highways: Prithvi (Kathmandu to Pokhara), Siddhartha (Pokhara to Butwal) and East-West. Stop at each bazaar, carry passengers, keep them comfortable and on time | `bus-yatra` |
 | IPL Auction (आईपीएल लिलामी) | Run one franchise through a full IPL mega auction against nine computer owners, then play the whole season ball by ball: live matches, scorecards, points table, Orange and Purple Caps | `ipl-auction` |
 | Phewa Glide (फेवा उडान) | 3D paragliding over Pokhara: run off Sarangkot, climb in thermals with the vultures, fly prayer-flag rings over Phewa Lake, flare onto the Lakeside target | `phewa-glide` |
 | Lakhey Run (लाखे दौड) | 3D runner: you teased Majipa Lakhey, now run old Kathmandu as a Newar boy or girl before he grabs you; pick Sun Gali or Mandir Bato at each fork | `lakhey-run` |
@@ -48,6 +50,7 @@ Then open <http://localhost:8765/>. Opening `index.html` straight from disk also
 index.html        landing page (the shelf of boxes)
 assets/           landing page CSS, JS, fonts and box art
 nepali-games/     games with a Nepali theme
+hawai-jahaj/  bus-yatra/                3D simulators on the real Nepal map (shared js/nepal.js geography)
 lakhey-run/  duo/  tuin-paar/  imposter/  know-me/  pro-scout/  orbit-switch/
 shadow-puzzle/  sound-garden/                                                  other games
 DESIGN.md  PRODUCT.md                 design system and product notes

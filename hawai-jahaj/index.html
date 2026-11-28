@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Hawai Jahaj · हवाईजहाज</title>
+  <meta name="description" content="A 3D airplane simulator over the real map of Nepal. Fly Kathmandu to Pokhara, up the Kali Gandaki to Jomsom, land at Lukla, take the Everest mountain flight. English and Nepali.">
+  <meta name="theme-color" content="#081428">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/mukta-800-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+  <canvas id="gl" aria-label="Hawai Jahaj game"></canvas>
+
+  <div id="loading" class="screen show">
+    <div class="spin" aria-hidden="true"></div>
+    <p data-t="loading">Fuelling up at Tribhuvan…</p>
+  </div>
+
+  <!-- menu -->
+  <section id="menu" class="screen" aria-labelledby="title">
+    <header class="top">
+      <a class="round hub" href="../" aria-label="Khel home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <span class="sp"></span>
+      <button class="round" id="howBtn" type="button" aria-label="How to fly">?</button>
+      <button class="round" id="lang" type="button" aria-label="Language">ने</button>
+      <button class="round" id="snd" type="button" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </header>
+    <div class="logo">
+      <h1 id="title"><span class="en">Hawai Jahaj</span><span class="ne" lang="ne">हवाईजहाज</span></h1>
+      <p class="tag" data-t="tag"></p>
+    </div>
+    <div class="dock">
+      <div class="missions" id="missions" role="radiogroup" aria-label="Missions"></div>
+      <div class="freebox" id="freebox">
+        <label><span data-t="from"></span><select id="fFrom"></select></label>
+        <label><span data-t="to"></span><select id="fTo"></select></label>
+        <label><span data-t="aircraft"></span><select id="fPlane"></select></label>
+      </div>
+      <button class="btn main" id="play" type="button"><span data-t="fly">Fly</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="currentColor"/></svg></button>
+    </div>
+  </section>
+
+  <!-- HUD -->
+  <section id="hud" class="screen" aria-live="off">
+    <div class="h-top">
+      <button class="round sm" id="pauseBtn" type="button" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/></svg></button>
+      <div class="mname" id="mname"></div>
+      <canvas id="hdg" width="420" height="54"></canvas>
+      <div class="mapwrap"><canvas id="mini" width="220" height="140"></canvas><div class="nav"><b id="dist">0</b> <span data-t="km"></span> · <span id="brg">000°</span><small id="tname"></small></div></div>
+    </div>
+    <div class="tape spd"><small data-t="spd"></small><b id="spd">0</b><i id="spdbar"></i></div>
+    <div class="tape alt"><small data-t="alt"></small><b id="alt">0</b><span class="vs"><small data-t="vs"></small> <em id="vs">0</em></span><span class="vs"><small data-t="agl"></small> <em id="agl">0</em></span></div>
+    <canvas id="adi" width="160" height="160"></canvas>
+    <div class="status">
+      <span class="chip"><small data-t="thr"></small><b id="sThr">0%</b></span>
+      <span class="chip"><small data-t="flaps"></small><b id="sFlaps">1</b></span>
+      <span class="chip"><small data-t="gear"></small><b id="sGear"></b></span>
+      <span class="chip" id="cBrk"><small data-t="brk"></small><b>●</b></span>
+    </div>
+    <div id="warn" class="warn"></div>
+    <div id="toast" class="toast"></div>
+    <!-- touch controls -->
+    <div id="thrPad" class="thrpad"><i id="thrKnob"></i></div>
+    <div id="stickPad" class="stickpad"><i id="stickKnob"></i></div>
+    <div class="tbtns">
+      <button type="button" id="tGear" data-t="gear"></button>
+      <button type="button" id="tFlaps" data-t="flaps"></button>
+      <button type="button" id="tBrk" data-t="brk"></button>
+      <button type="button" id="tCam" data-t="cam"></button>
+      <button type="button" id="tMap" data-t="map"></button>
+    </div>
+  </section>
+
+  <div id="bigmap" class="screen"><canvas id="big" width="900" height="520"></canvas><button class="btn ghost" id="mapClose" type="button" data-t="back"></button></div>
+
+  <section id="pause" class="screen modal">
+    <div class="card"><h2 data-t="paused"></h2>
+      <button class="btn main" id="resume" type="button" data-t="resume"></button>
+      <button class="btn ghost" id="restart" type="button" data-t="restart"></button>
+      <button class="btn ghost" id="toMenu" type="button" data-t="menu"></button>
+    </div>
+  </section>
+
+  <section id="over" class="screen modal">
+    <div class="card"><h2 id="oTitle"></h2><div class="stars" id="oStars"></div><p id="oSub"></p>
+      <div class="grid" id="oGrid"></div>
+      <button class="btn main" id="oNext" type="button" data-t="nextM"></button>
+      <div class="row"><button class="btn ghost" id="oAgain" type="button" data-t="again"></button><button class="btn ghost" id="oShare" type="button" data-t="share"></button><button class="btn ghost" id="oMenu" type="button" data-t="menu"></button></div>
+    </div>
+  </section>
+
+  <section id="how" class="screen modal">
+    <div class="card"><h2 data-t="howTitle"></h2>
+      <ol><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li><li data-t="how4"></li><li data-t="how5"></li></ol>
+      <button class="btn main" id="howOk" type="button" data-t="ok"></button>
+    </div>
+  </section>
+
+  <section id="nogl" class="screen modal"><div class="card"><h2>हवाईजहाज</h2><p data-t="nogl"></p><a class="btn ghost" href="../" data-t="back"></a></div></section>
+
+  <script src="js/vendor/three.min.js"></script>
+  <script src="js/nepal.js?v=1"></script>
+  <script src="js/i18n.js?v=1"></script>
+  <script src="js/audio.js?v=1"></script>
+  <script src="js/world.js?v=1"></script>
+  <script src="js/game.js?v=1"></script>
+  <script src="js/main.js?v=1"></script>
+</body>
+</html>

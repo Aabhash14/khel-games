@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Provenance: hand-authored for this repo; matches bus-yatra/icon.svg (painted Himali Yatayat bus on a hill road, Himalaya behind). -->
+  <defs>
+    <clipPath id="by-clip"><circle cx="256" cy="256" r="216"/></clipPath>
+    <linearGradient id="by-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c6cc6"/><stop offset=".65" stop-color="#9cc3e2"/><stop offset="1" stop-color="#f6d3a8"/></linearGradient>
+  </defs>
+  <g clip-path="url(#by-clip)">
+    <rect width="512" height="512" fill="url(#by-sky)"/>
+    <path d="M40 270 L120 200 L170 232 L236 120 L270 176 L300 140 L352 214 L410 178 L480 236 V512 H40z" fill="#eef2f8"/>
+    <path d="M236 120 L270 176 L254 210 L226 176z M300 140 L330 182 L312 206z" fill="#b9c6dc"/>
+    <path d="M40 300 Q140 250 240 290 T480 280 V512 H40z" fill="#4f8a44"/>
+    <g stroke="#3c7236" stroke-width="3" fill="none" opacity=".7"><path d="M60 310 Q150 270 240 305 T470 296"/><path d="M60 326 Q150 290 240 322 T470 314"/></g>
+    <path d="M40 340 Q200 300 480 330 V512 H40z" fill="#2f6b38"/>
+    <g fill="#1f4d2a"><path d="M70 340 l14 -40 14 40z"/><path d="M96 334 l12 -34 12 34z"/><path d="M420 330 l14 -42 14 42z"/><path d="M446 336 l12 -32 12 32z"/></g>
+    <path d="M40 470 C150 400 260 420 300 380 S420 330 480 340 V512 H40z" fill="#3d3d40"/>
+    <path d="M60 470 C160 410 262 428 304 390 S420 344 480 352" fill="none" stroke="#f2c230" stroke-width="4" stroke-dasharray="16 14"/>
+    <g fill="#f2c230"><rect x="300" y="350" width="10" height="6"/><rect x="330" y="340" width="10" height="6"/></g>
+    <g stroke="#2457c5" stroke-width="3"><path d="M120 250 Q190 270 260 246"/></g>
+    <g><rect x="134" y="252" width="10" height="14" fill="#2457c5"/><rect x="152" y="257" width="10" height="14" fill="#f4f1ea"/><rect x="170" y="260" width="10" height="14" fill="#d42a20"/><rect x="188" y="261" width="10" height="14" fill="#2e9a4a"/><rect x="206" y="259" width="10" height="14" fill="#f2c230"/><rect x="224" y="255" width="10" height="14" fill="#2457c5"/></g>
+    <g transform="translate(118 318) rotate(-8)">
+      <rect x="0" y="24" width="260" height="104" rx="14" fill="#b3141c"/>
+      <rect x="0" y="24" width="260" height="28" rx="12" fill="#fff4dc"/>
+      <g fill="#14213d"><rect x="16" y="58" width="36" height="30" rx="4"/><rect x="60" y="58" width="36" height="30" rx="4"/><rect x="104" y="58" width="36" height="30" rx="4"/><rect x="148" y="58" width="36" height="30" rx="4"/><rect x="198" y="58" width="44" height="42" rx="5"/></g>
+      <rect x="0" y="96" width="260" height="8" fill="#f2c230"/>
+      <path d="M0 114 l13 -8 13 8 13 -8 13 8 13 -8 13 8 13 -8 13 8 13 -8 13 8 13 -8 13 8 13 -8 13 8 13 -8 13 8 13 -8 13 8 13 -8 13 8" fill="none" stroke="#2457c5" stroke-width="5"/>
+      <rect x="24" y="4" width="160" height="20" rx="4" fill="#2457c5"/><rect x="40" y="-8" width="40" height="14" rx="3" fill="#f2c230"/><rect x="92" y="-6" width="34" height="12" rx="3" fill="#2e9a4a"/><rect x="134" y="-8" width="38" height="14" rx="3" fill="#6b4b2a"/>
+      <g fill="#f2c230"><circle cx="30" cy="120" r="3"/><circle cx="90" cy="120" r="3"/><circle cx="150" cy="120" r="3"/><circle cx="210" cy="120" r="3"/></g>
+      <circle cx="56" cy="130" r="22" fill="#1a1a1a"/><circle cx="56" cy="130" r="8" fill="#ddd"/>
+      <circle cx="204" cy="130" r="22" fill="#1a1a1a"/><circle cx="204" cy="130" r="8" fill="#ddd"/>
+      <circle cx="252" cy="110" r="8" fill="#fff6d0"/>
+      <path d="M258 108 L320 92 L320 132z" fill="#fff6d0" opacity=".35"/>
+    </g>
+    <rect x="388" y="300" width="22" height="26" fill="#e8553b"/><path d="M384 300 h30 l-4 -8 h-22z" fill="#f4f1ea"/><rect x="394" y="308" width="8" height="8" fill="#2a2f3a"/>
+    <rect x="416" y="294" width="20" height="30" fill="#2e86c1"/><rect x="421" y="302" width="8" height="8" fill="#2a2f3a"/>
+  </g>
+  <circle cx="256" cy="256" r="216" fill="none" stroke="#14213d" stroke-width="6" opacity=".25"/>
+</svg>

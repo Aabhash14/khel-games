@@ -1,0 +1,14 @@
+{
+  "name": "Hawai Jahaj · हवाईजहाज",
+  "short_name": "Hawai Jahaj",
+  "description": "A 3D airplane simulator over the real map of Nepal. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#081428",
+  "theme_color": "#081428",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

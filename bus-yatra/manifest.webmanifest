@@ -1,0 +1,14 @@
+{
+  "name": "Bus Yatra · बस यात्रा",
+  "short_name": "Bus Yatra",
+  "description": "Drive a painted Nepali bus on the real Prithvi, Siddhartha and East-West highways. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#14213d",
+  "theme_color": "#7a1016",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
