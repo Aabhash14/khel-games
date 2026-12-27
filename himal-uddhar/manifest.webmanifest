@@ -1,0 +1,12 @@
+{
+  "name": "Himal Uddhar · हिमाल उद्धार",
+  "short_name": "Himal Uddhar",
+  "description": "Mountain rescue around Sagarmatha in 3D, over real elevation data. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0d1822",
+  "theme_color": "#0d1822",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

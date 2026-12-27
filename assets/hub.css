@@ -492,7 +492,21 @@ html[lang="ne"] [data-l="en"] { display: none !important; }
 #bato-harayo .name-ne, #orbit-switch .name-ne, #himal-climb .name-ne { color: var(--accent); }
 #himal-climb .name-ne { color: #c45a00; }
 
-/* back of the box */
+/* back of the box: the words scroll if they don't fit, so Play is never pushed out of the box */
+.back-text {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: 14px;   /* the last line can scroll clear of the fade */
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 45%, transparent) transparent;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+}
+.back-text > * { flex-shrink: 0; }
 .back .hook {
   margin: 4cqi 0 0;
   font-size: max(13px, 6.6cqi);
@@ -525,7 +539,8 @@ html[lang="ne"] [data-l="en"] { display: none !important; }
   border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
 }
 .play {
-  margin-top: 4cqi;
+  flex-shrink: 0;
+  margin-top: 1cqi;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -11,7 +11,7 @@
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/anton-400-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/mukta-800-devanagari.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/hub.css?v=15">
+  <link rel="stylesheet" href="assets/hub.css?v=16">
   <!-- pick the language before the first paint, so Nepali readers never see English flash first -->
   <script>try{var l=localStorage.getItem('khel.lang');document.documentElement.lang=l==='ne'||l==='en'?l:(navigator.language||'').toLowerCase().indexOf('ne')===0?'ne':'en'}catch(e){}</script>
   <noscript><style>
@@ -56,10 +56,48 @@
     <section class="shelf" aria-labelledby="s0">
       <h2 class="tag" id="s0">
         <span data-l="en">At the controls</span><span data-l="ne" lang="ne">चालकको सिटमा</span>
-        <small><span data-l="en">2 games</span><span data-l="ne" lang="ne">२ खेल</span></small>
+        <small><span data-l="en">3 games</span><span data-l="ne" lang="ne">३ खेल</span></small>
       </h2>
       <div class="scroller">
         <ul class="track">
+
+          <li class="slot">
+            <article class="box" id="himal-uddhar" style="--bg:#0d1822; --ink:#f3efe6; --label:#ff5a1f; --label-ink:#2a0d02; --accent:#0d1822; --ar:.7; --rest:9deg">
+              <div class="box-3d">
+                <div class="face front">
+                  <h3 class="front-h">
+                    <button class="turn" type="button" aria-expanded="false" aria-controls="himal-uddhar-back">
+                      <span class="band"><span>Khel No. 23</span><span lang="ne">EN · ने</span></span>
+                      <img decoding="async" class="art" src="assets/art/himal-uddhar.svg" alt="" width="512" height="512">
+                      <span class="label">
+                        <span class="name">Himal Uddhar</span>
+                        <span class="name-ne" lang="ne">हिमाल उद्धार</span>
+                        <span class="teaser"><span data-l="en">Everest rescue · 3D</span><span data-l="ne" lang="ne">सगरमाथामा उद्धार · 3D</span></span>
+                      </span>
+                      <span class="sr-only"><span data-l="en">, turn over to read more</span><span data-l="ne" lang="ne">, थप पढ्न पल्टाऊ</span></span>
+                    </button>
+                  </h3>
+                  <span class="sticker" hidden><span data-l="en">Played</span><span data-l="ne" lang="ne">खेलेको</span></span>
+                </div>
+                <div class="face side side-l" aria-hidden="true"><span>Himal Uddhar</span></div>
+                <div class="face side side-r" aria-hidden="true"><span lang="ne">हिमाल उद्धार</span></div>
+                <div class="face back" id="himal-uddhar-back" inert>
+                  <span class="band"><span><span data-l="en">Himal Uddhar</span><span data-l="ne" lang="ne">हिमाल उद्धार</span></span></span>
+                  <div class="back-text">
+                  <p class="hook"><span data-l="en">Fly a rescue helicopter through the real valleys below Sagarmatha. Land at Tengboche, winch a climber out of the Khumbu Icefall, find Gokyo in a storm, and push for Camp Two where the air barely holds you.</span><span data-l="ne" lang="ne">सगरमाथामुनिका वास्तविक उपत्यकामा उद्धार हेलिकप्टर उडाऊ। तेङबोचेमा ओर्ल, खुम्बु आइसफलबाट आरोही तान, आँधीमा गोक्यो खोज, अनि हावा पातलो हुने क्याम्प दुईसम्म पुग।</span></p>
+                  <p class="decide"><span data-l="en">Over the ridge or around it?</span><span data-l="ne" lang="ne">डाँडामाथिबाट कि घुमेर?</span></p>
+                  <ul class="facts">
+                    <li><span data-l="en">3D · real Everest terrain</span><span data-l="ne" lang="ne">3D · सगरमाथाको वास्तविक भूभाग</span></li>
+                    <li><span data-l="en">5 rescues + free flight · offline</span><span data-l="ne" lang="ne">५ उद्धार + स्वतन्त्र उडान · अफलाइन</span></li>
+                    <li><span data-l="en">English · Nepali</span><span data-l="ne" lang="ne">अङ्ग्रेजी · नेपाली</span></li>
+                  </ul>
+                  </div>
+                  <a class="play" href="himal-uddhar/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
+                  <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
+                </div>
+              </div>
+            </article>
+          </li>
 
           <li class="slot">
             <article class="box" id="hawai-jahaj" style="--bg:#0b1d3a; --ink:#eaf4ff; --label:#ffb547; --label-ink:#2a1700; --accent:#dc143c; --ar:.7; --rest:-14deg">
@@ -83,6 +121,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">हवाईजहाज</span></div>
                 <div class="face back" id="hawai-jahaj-back" inert>
                   <span class="band"><span><span data-l="en">Hawai Jahaj</span><span data-l="ne" lang="ne">हवाईजहाज</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Fly a twin turboprop over the real map of Nepal. Take off from Kathmandu, thread the Kali Gandaki gorge to Jomsom, land on Lukla's short runway, and sweep past Sagarmatha on the mountain flight.</span><span data-l="ne" lang="ne">नेपालको वास्तविक नक्सामाथि दुई इन्जिने जहाज उडाऊ। काठमाडौँबाट उड, कालीगण्डकीको खोंच हुँदै जोमसोम पुग, लुक्लाको छोटो धावनमार्गमा ओर्ल, अनि माउन्टेन फ्लाइटमा सगरमाथा छेउबाट घुम।</span></p>
                   <p class="decide"><span data-l="en">Go around or land it?</span><span data-l="ne" lang="ne">फेरि घुम्ने कि ओर्लने?</span></p>
                   <ul class="facts">
@@ -90,6 +129,7 @@
                     <li><span data-l="en">Keyboard or touch · offline</span><span data-l="ne" lang="ne">किबोर्ड वा टच · अफलाइन</span></li>
                     <li><span data-l="en">English · Nepali</span><span data-l="ne" lang="ne">अङ्ग्रेजी · नेपाली</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="hawai-jahaj/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -119,6 +159,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">बस यात्रा</span></div>
                 <div class="face back" id="bus-yatra-back" inert>
                   <span class="band"><span><span data-l="en">Bus Yatra</span><span data-l="ne" lang="ne">बस यात्रा</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Drive a painted long-route bus on Nepal's real highways: Kathmandu to Pokhara along the Trishuli, down the Siddhartha Highway to Butwal, or flat out across the Terai. Stop at every bazaar, pick up passengers, honk on blind bends.</span><span data-l="ne" lang="ne">रङ्गीचङ्गी लामो रुटको बस नेपालका वास्तविक राजमार्गमा चलाऊ: त्रिशूली किनारै काठमाडौँदेखि पोखरा, सिद्धार्थ राजमार्ग हुँदै बुटवल, वा तराईको सिधा बाटो। हरेक बजारमा रोक, यात्रु चढाऊ, अन्धो मोडमा हर्न बजाऊ।</span></p>
                   <p class="decide"><span data-l="en">Overtake now or wait for the straight?</span><span data-l="ne" lang="ne">अहिले उछिन्ने कि सिधा बाटो पर्खने?</span></p>
                   <ul class="facts">
@@ -126,6 +167,7 @@
                     <li><span data-l="en">Keyboard or touch · offline</span><span data-l="ne" lang="ne">किबोर्ड वा टच · अफलाइन</span></li>
                     <li><span data-l="en">English · Nepali</span><span data-l="ne" lang="ne">अङ्ग्रेजी · नेपाली</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="bus-yatra/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -168,6 +210,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">नक्कली को?</span></div>
                 <div class="face back" id="imposter-back" inert>
                   <span class="band"><span><span data-l="en">Imposter</span><span data-l="ne" lang="ne">नक्कली को?</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">A party game on one phone. Everyone gets the secret word on a chit, except the imposter. One-word clues, then argue.</span><span data-l="ne" lang="ne">एउटै फोनमा पार्टी खेल। सबैले चिटमा गोप्य शब्द पाउँछन्, नक्कलीले बाहेक। एक शब्दको सङ्केत, अनि बहस।</span></p>
                   <p class="decide"><span data-l="en">Point on 3. Who's faking it?</span><span data-l="ne" lang="ne">३ मा औँला देखाऊ। नक्कली को हो?</span></p>
                   <ul class="facts">
@@ -175,6 +218,7 @@
                     <li><span data-l="en">8 packs, 98 word pairs</span><span data-l="ne" lang="ne">८ प्याक, ९८ शब्द जोडी</span></li>
                     <li><span data-l="en">English · Nepali</span><span data-l="ne" lang="ne">अङ्ग्रेजी · नेपाली</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="imposter/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -204,6 +248,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">मोलमोलाई</span></div>
                 <div class="face back" id="mol-molai-back" inert>
                   <span class="band"><span><span data-l="en">Mol-Molai</span><span data-l="ne" lang="ne">मोलमोलाई</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Dashain shopping in Asan bazaar. Haggle, bluff, read the shopkeepers' faces and bring home the change.</span><span data-l="ne" lang="ne">असनमा दशैँको किनमेल। मोलमोलाई गर, झुट बोल, पसलेको अनुहार पढ, अनि पैसा बचाएर घर फर्क।</span></p>
                   <p class="decide"><span data-l="en">Push your price, or walk away?</span><span data-l="ne" lang="ne">मोल घटाउने कि छोडेर हिँड्ने?</span></p>
                   <ul class="facts">
@@ -211,6 +256,7 @@
                     <li><span data-l="en">Real Asan map</span><span data-l="ne" lang="ne">असनको साँचो नक्सा</span></li>
                     <li><span data-l="en">Nepali · English</span><span data-l="ne" lang="ne">नेपाली · अङ्ग्रेजी</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="nepali-games/mol-molai/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -240,6 +286,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">बाटो हरायो</span></div>
                 <div class="face back" id="bato-harayo-back" inert>
                   <span class="band"><span><span data-l="en">Bato Harayo</span><span data-l="ne" lang="ne">बाटो हरायो</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">The last bus left you at the wrong stop and your phone is dead. Ask strangers the way to mamaghar before morning.</span><span data-l="ne" lang="ne">अन्तिम बसले गलत ठाउँमा छोड्यो, फोन मरेको छ। बिहान हुनुअघि अपरिचितसँग मामाघरको बाटो सोध।</span></p>
                   <p class="decide"><span data-l="en">Not everyone tells the truth. Who do you trust?</span><span data-l="ne" lang="ne">सबैले सत्य बोल्दैनन्। कसलाई पत्याउने?</span></p>
                   <ul class="facts">
@@ -247,6 +294,7 @@
                     <li><span data-l="en">Torch, calls, fear</span><span data-l="ne" lang="ne">टर्च, फोन, डर</span></li>
                     <li><span data-l="en">Nepali · English</span><span data-l="ne" lang="ne">नेपाली · अङ्ग्रेजी</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="nepali-games/bato-harayo/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -289,6 +337,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">लिलामी</span></div>
                 <div class="face back" id="ipl-auction-back" inert>
                   <span class="band"><span><span data-l="en">IPL Auction</span><span data-l="ne" lang="ne">आईपीएल लिलामी</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Run one franchise in a full mega auction. Keep up to six, raise the paddle, use your RTM cards.</span><span data-l="ne" lang="ne">पूरा मेगा लिलामीमा एउटा टिम चलाऊ। ६ जनासम्म राख, प्याडल उठाऊ, RTM कार्ड चलाऊ।</span></p>
                   <p class="decide"><span data-l="en">Bid now, or save for the next star?</span><span data-l="ne" lang="ne">अहिले बोल्ने कि अर्को स्टारका लागि बचाउने?</span></p>
                   <ul class="facts">
@@ -296,6 +345,7 @@
                     <li><span data-l="en">Full IPL season · live matches · caps</span><span data-l="ne" lang="ne">पूरा IPL सिजन · लाइभ खेल · क्याप</span></li>
                     <li><span data-l="en">English · Nepali</span><span data-l="ne" lang="ne">अङ्ग्रेजी · नेपाली</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="ipl-auction/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -325,6 +375,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">तुइन पार</span></div>
                 <div class="face back" id="tuin-paar-back" inert>
                   <span class="band"><span><span data-l="en">Tuin Paar</span><span data-l="ne" lang="ne">तुइन पार</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Get everyone across the river on the tuin. Leave the tiger with the goat and it's lunch.</span><span data-l="ne" lang="ne">सबैलाई तुइनबाट नदी पार गराऊ। बाघलाई बाख्रासँग छोड्यौ भने खाजा भयो।</span></p>
                   <p class="decide"><span data-l="en">Who rides now, and who waits?</span><span data-l="ne" lang="ne">अहिले को चढ्ने, को पर्खने?</span></p>
                   <ul class="facts">
@@ -332,6 +383,7 @@
                     <li><span data-l="en">12 levels · make your own</span><span data-l="ne" lang="ne">१२ लेभल · आफैँ बनाऊ</span></li>
                     <li><span data-l="en">English · Nepali</span><span data-l="ne" lang="ne">अङ्ग्रेजी · नेपाली</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="tuin-paar/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -361,6 +413,7 @@
                 <div class="face side side-r" aria-hidden="true"><span>Pro Scout</span></div>
                 <div class="face back" id="pro-scout-back" inert>
                   <span class="band"><span><span data-l="en">Pro Scout</span><span data-l="ne" lang="ne">प्रो स्काउट</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Guess the athlete from their eyes, a career path, a nickname or a flag. Football, cricket, F1 and more.</span><span data-l="ne" lang="ne">आँखा, क्लबको यात्रा, उपनाम वा झन्डा हेरेर खेलाडी चिन। फुटबल, क्रिकेट, F1 र अरू।</span></p>
                   <p class="decide"><span data-l="en">Answer now for more points, or buy another clue?</span><span data-l="ne" lang="ne">अहिल्यै भन्ने कि अर्को सङ्केत किन्ने?</span></p>
                   <ul class="facts">
@@ -368,6 +421,7 @@
                     <li><span data-l="en">Daily challenge</span><span data-l="ne" lang="ne">दैनिक चुनौती</span></li>
                     <li><span data-l="en">English</span><span data-l="ne" lang="ne">अङ्ग्रेजी</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="pro-scout/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -397,6 +451,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">मलाई चिन</span></div>
                 <div class="face back" id="know-me-back" inert>
                   <span class="band"><span><span data-l="en">Know Me</span><span data-l="ne" lang="ne">मलाई चिन</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Answer 8 quick questions and pull your holo personality card. Save it for your story.</span><span data-l="ne" lang="ne">८ छिटो प्रश्नको जवाफ देऊ, आफ्नो होलो कार्ड निकाल। स्टोरीमा राख।</span></p>
                   <p class="decide"><span data-l="en">Then dare your friends: can they guess your answers?</span><span data-l="ne" lang="ne">अनि साथीलाई चुनौती: तिम्रो जवाफ अनुमान गर्न सक्छन्?</span></p>
                   <ul class="facts">
@@ -404,6 +459,7 @@
                     <li><span data-l="en">Friend challenge link</span><span data-l="ne" lang="ne">साथीलाई लिङ्क</span></li>
                     <li><span data-l="en">English · Nepali</span><span data-l="ne" lang="ne">अङ्ग्रेजी · नेपाली</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="know-me/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -433,6 +489,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">इन्द्रजात्रा</span></div>
                 <div class="face back" id="indra-jatra-back" inert>
                   <span class="band"><span><span data-l="en">Indra Jatra</span><span data-l="ne" lang="ne">इन्द्रजात्रा</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Eight days of Yenya in Kathmandu. Balance the Yosin against the wind, carry Aji's flame, dare Majipa Lakhey and drive Kumari's chariot through the old city.</span><span data-l="ne" lang="ne">काठमाडौँमा येँयाका आठ दिन। हावासँग जुधेर योसिं ठड्याऊ, अजिको दियो जोगाऊ, माझिपा लाखेलाई जिस्क्याऊ, अनि कुमारीको रथ गल्लीगल्ली डोर्‍याऊ।</span></p>
                   <p class="decide"><span data-l="en">Step closer to the Lakhey, or run while you can?</span><span data-l="ne" lang="ne">लाखेको अझ नजिक जाने कि अहिल्यै भाग्ने?</span></p>
                   <ul class="facts">
@@ -440,6 +497,7 @@
                     <li><span data-l="en">12 jatra notes</span><span data-l="ne" lang="ne">१२ जात्रा टिपोट</span></li>
                     <li><span data-l="en">Nepali · English</span><span data-l="ne" lang="ne">नेपाली · अङ्ग्रेजी</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="nepali-games/indra-jatra/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -469,6 +527,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">चौतारी क्विज</span></div>
                 <div class="face back" id="chautari-quiz-back" inert>
                   <span class="band"><span><span data-l="en">Chautari Quiz</span><span data-l="ne" lang="ne">चौतारी क्विज</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Fifteen questions, one crore rupees. Take a seat under the pipal tree. Each answer is harder and worth more than the last.</span><span data-l="ne" lang="ne">पन्ध्र प्रश्न, एक करोड रुपैयाँ। पिपलको छहारीमा बस। हरेक प्रश्न अघिल्लोभन्दा गाह्रो र महँगो।</span></p>
                   <p class="decide"><span data-l="en">Go for the next step, or walk away with what you have?</span><span data-l="ne" lang="ne">अर्को खुड्किला चढ्ने कि जितेको लिएर हिँड्ने?</span></p>
                   <ul class="facts">
@@ -476,6 +535,7 @@
                     <li><span data-l="en">4 lifelines, 2 safe steps</span><span data-l="ne" lang="ne">४ सहारा, २ सुरक्षित खुड्किला</span></li>
                     <li><span data-l="en">English · Nepali</span><span data-l="ne" lang="ne">अङ्ग्रेजी · नेपाली</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="nepali-games/chautari-quiz/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -518,6 +578,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">फेवा उडान</span></div>
                 <div class="face back" id="phewa-glide-back" inert>
                   <span class="band"><span><span data-l="en">Phewa Glide</span><span data-l="ne" lang="ne">फेवा उडान</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Run off Sarangkot on a paraglider. Circle with the vultures to climb, ride the ridge, fly through prayer-flag rings over Phewa Lake and Tal Barahi, then flare onto the target by Lakeside.</span><span data-l="ne" lang="ne">प्याराग्लाइडर लिएर सराङकोटबाट दौडेर उड। गिद्धसँगै घुमेर माथि चढ, डाँडाको हावा समात, फेवा ताल र ताल बाराहीमाथि लुङदार घेराबाट छिर, अनि लेकसाइडको निशानामा नरम ओर्ल।</span></p>
                   <p class="decide"><span data-l="en">Climb now or glide on?</span><span data-l="ne" lang="ne">अहिले चढ्ने कि सिधै जाने?</span></p>
                   <ul class="facts">
@@ -525,6 +586,7 @@
                     <li><span data-l="en">3 flights + a daily sky</span><span data-l="ne" lang="ne">३ उडान + आजको आकाश</span></li>
                     <li><span data-l="en">English · Nepali</span><span data-l="ne" lang="ne">अङ्ग्रेजी · नेपाली</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="phewa-glide/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -554,6 +616,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">लाखे दौड</span></div>
                 <div class="face back" id="lakhey-run-back" inert>
                   <span class="band"><span><span data-l="en">Lakhey Run</span><span data-l="ne" lang="ne">लाखे दौड</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">You teased Majipa Lakhey at Indra Jatra. Now he is after you. Run old Kathmandu as a Newar boy or girl: jump pots, slide under garlands, swipe the corners.</span><span data-l="ne" lang="ne">इन्द्रजात्रामा माझिपा लाखेलाई जिस्क्यायौ। अब ऊ पछि लागेको छ। नेवार केटा वा केटी बनेर पुरानो काठमाडौँ दौडाऊ: भाँडा नाघ, माला मुनि छिर, मोड काट।</span></p>
                   <p class="decide"><span data-l="en">Sun Gali or Mandir Bato?</span><span data-l="ne" lang="ne">सुन गल्ली कि मन्दिर बाटो?</span></p>
                   <ul class="facts">
@@ -561,6 +624,7 @@
                     <li><span data-l="en">Daily run + story image</span><span data-l="ne" lang="ne">आजको दौड + स्टोरी फोटो</span></li>
                     <li><span data-l="en">English · Nepali</span><span data-l="ne" lang="ne">अङ्ग्रेजी · नेपाली</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="lakhey-run/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -590,6 +654,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">जोडी</span></div>
                 <div class="face back" id="duo-back" inert>
                   <span class="band"><span><span data-l="en">Duo</span><span data-l="ne" lang="ne">जोडी</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Lay one phone flat between two of you. Memory, Pool, Who Is It?, Animal Stack and three more.</span><span data-l="ne" lang="ne">एउटा फोन दुई जनाको बीचमा राख। जोडी मिलाऊ, पुल, को हो?, जनावरको थाक र अरू तीन।</span></p>
                   <p class="decide"><span data-l="en">Who wins the rivalry?</span><span data-l="ne" lang="ne">भिडन्तमा को जित्छ?</span></p>
                   <ul class="facts">
@@ -597,6 +662,7 @@
                     <li><span data-l="en">Win tally + story image</span><span data-l="ne" lang="ne">जितको हिसाब + स्टोरी फोटो</span></li>
                     <li><span data-l="en">English · Nepali</span><span data-l="ne" lang="ne">अङ्ग्रेजी · नेपाली</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="duo/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -626,6 +692,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">चङ्गा चेट</span></div>
                 <div class="face back" id="changa-chet-back" inert>
                   <span class="band"><span><span data-l="en">Changa Chet</span><span data-l="ne" lang="ne">चङ्गा चेट</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Dashain kite fight over the Kathmandu rooftops. Cross a rival's string and saw until it snaps.</span><span data-l="ne" lang="ne">काठमाडौँका छतमाथि दशैँको चङ्गा लडाइँ। अर्काको धागोमा जुधाऊ, अनि नचुँडिउन्जेल रेट।</span></p>
                   <p class="decide"><span data-l="en">Fight now, or rest your string first?</span><span data-l="ne" lang="ne">अहिल्यै भिड्ने कि पहिले धागो जोगाउने?</span></p>
                   <ul class="facts">
@@ -633,6 +700,7 @@
                     <li><span data-l="en">Madal beat</span><span data-l="ne" lang="ne">मादलको ताल</span></li>
                     <li><span data-l="en">Nepali · English</span><span data-l="ne" lang="ne">नेपाली · अङ्ग्रेजी</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="nepali-games/changa-chet/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -662,6 +730,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">हिमाल चढाइ</span></div>
                 <div class="face back" id="himal-climb-back" inert>
                   <span class="band"><span><span data-l="en">Himal Climb</span><span data-l="ne" lang="ne">हिमाल चढाइ</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Climb the 10 highest mountains on Earth on their real routes, from Annapurna I up to Everest. Summit one to unlock the next.</span><span data-l="ne" lang="ne">संसारका १० सबैभन्दा अग्ला हिमाल साँचो बाटोबाट चढ, अन्नपूर्णदेखि सगरमाथासम्म। एउटा चढेपछि अर्को खुल्छ।</span></p>
                   <p class="decide"><span data-l="en">Grab the oxygen bottle, or keep climbing?</span><span data-l="ne" lang="ne">अक्सिजन लिने कि चढिरहने?</span></p>
                   <ul class="facts">
@@ -669,6 +738,7 @@
                     <li><span data-l="en">Real route and camp heights</span><span data-l="ne" lang="ne">साँचो बाटो र क्याम्प उचाइ</span></li>
                     <li><span data-l="en">Nepali · English</span><span data-l="ne" lang="ne">नेपाली · अङ्ग्रेजी</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="nepali-games/himal-climb/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -698,6 +768,7 @@
                 <div class="face side side-r" aria-hidden="true"><span>Orbit Switch</span></div>
                 <div class="face back" id="orbit-switch-back" inert>
                   <span class="band"><span><span data-l="en">Orbit Switch</span><span data-l="ne" lang="ne">अर्बिट स्विच</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">One button. Jump between the inner and outer orbit, dodge the pink blocks, grab the gold stars.</span><span data-l="ne" lang="ne">एउटै बटन। भित्री र बाहिरी कक्षबीच उफ्र, गुलाबी ब्लक छल, सुनौला तारा टिप।</span></p>
                   <p class="decide"><span data-l="en">It gets faster as your score goes up.</span><span data-l="ne" lang="ne">अङ्क बढ्दै जाँदा झन् छिटो हुन्छ।</span></p>
                   <ul class="facts">
@@ -705,6 +776,7 @@
                     <li><span data-l="en">Stars +3</span><span data-l="ne" lang="ne">तारा +३</span></li>
                     <li><span data-l="en">English</span><span data-l="ne" lang="ne">अङ्ग्रेजी</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="orbit-switch/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -734,6 +806,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">मःम रश</span></div>
                 <div class="face back" id="momo-rush-back" inert>
                   <span class="band"><span><span data-l="en">Momo Rush</span><span data-l="ne" lang="ne">मःम रश</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Run a Kathmandu momo stall for a week. Read the tea-shop gossip, spot the fake inspector, and decide who gets udharo.</span><span data-l="ne" lang="ne">एक हप्ता काठमाडौँको मःम पसल चलाऊ। चिया पसलको हल्ला पढ, नक्कली निरीक्षक चिन, अनि उधारो कसलाई दिने छुट्याऊ।</span></p>
                   <p class="decide"><span data-l="en">Udharo, or cash only?</span><span data-l="ne" lang="ne">उधारो दिने कि नगद मात्र?</span></p>
                   <ul class="facts">
@@ -741,6 +814,7 @@
                     <li><span data-l="en">5 days · 2 minutes a day</span><span data-l="ne" lang="ne">५ दिन · दिनको २ मिनेट</span></li>
                     <li><span data-l="en">English · Nepali</span><span data-l="ne" lang="ne">अङ्ग्रेजी · नेपाली</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="nepali-games/momo-rush/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -783,6 +857,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">बाघ चाल</span></div>
                 <div class="face back" id="bagh-chal-back" inert>
                   <span class="band"><span><span data-l="en">Bagh-Chal</span><span data-l="ne" lang="ne">बाघ चाल</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Nepal's own board game on a carved wooden board: 4 tigers against 20 goats. Play the computer, a friend, or the Daily Bagh.</span><span data-l="ne" lang="ne">कुँदिएको काठको बोर्डमा नेपालकै खेल: ४ बाघ विरुद्ध २० बाख्रा। कम्प्युटर, साथी वा आजको बाघसँग खेल।</span></p>
                   <p class="decide"><span data-l="en">Drop the goat safe, or bait the tiger into a trap?</span><span data-l="ne" lang="ne">बाख्रा सुरक्षित राख्ने कि बाघलाई पासोमा फसाउने?</span></p>
                   <ul class="facts">
@@ -790,6 +865,7 @@
                     <li><span data-l="en">3 levels or pass and play</span><span data-l="ne" lang="ne">३ लेभल वा पालैपालो</span></li>
                     <li><span data-l="en">English · Nepali</span><span data-l="ne" lang="ne">अङ्ग्रेजी · नेपाली</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="nepali-games/bagh-chal/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -819,6 +895,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">तिहार दियो</span></div>
                 <div class="face back" id="tihar-diyo-back" inert>
                   <span class="band"><span><span data-l="en">Tihar Diyo</span><span data-l="ne" lang="ne">तिहार दियो</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Turn the carved tiles of a Newari window so oil runs from the kalash to every diyo. Five nights of Tihar, and not one drop can spill.</span><span data-l="ne" lang="ne">नेवारी झ्यालका बुट्टेदार टायल घुमाऊ, कलशको तेल हरेक दियोसम्म पुर्‍याऊ। तिहारका पाँच रात, एक थोपा पनि चुहिनु हुँदैन।</span></p>
                   <p class="decide"><span data-l="en">Spend Laxmi's footprint now, or save it?</span><span data-l="ne" lang="ne">लक्ष्मीको पाइला अहिले खर्च, कि साँचेर राख्ने?</span></p>
                   <ul class="facts">
@@ -826,6 +903,7 @@
                     <li><span data-l="en">Daily puzzle + story image</span><span data-l="ne" lang="ne">आजको पजल + स्टोरी फोटो</span></li>
                     <li><span data-l="en">English · Nepali</span><span data-l="ne" lang="ne">अङ्ग्रेजी · नेपाली</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="nepali-games/tihar-diyo/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -855,6 +933,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">छायाँ पजल</span></div>
                 <div class="face back" id="shadow-puzzle-back" inert>
                   <span class="band"><span><span data-l="en">Umbra</span><span data-l="ne" lang="ne">छायाँ पजल</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Every plaster sculpture hides a word. Turn it under the lamp until its shadow on the wall spells each letter.</span><span data-l="ne" lang="ne">हरेक मूर्तिमा एउटा शब्द लुकेको छ। बत्तीमुनि घुमाऊ, भित्तामा छायाँले हरेक अक्षर नलेखेसम्म।</span></p>
                   <p class="decide"><span data-l="en">Which way does the shadow fall?</span><span data-l="ne" lang="ne">छायाँ कता पर्छ?</span></p>
                   <ul class="facts">
@@ -862,6 +941,7 @@
                     <li><span data-l="en">3D, drag to rotate</span><span data-l="ne" lang="ne">३D, तानेर घुमाऊ</span></li>
                     <li><span data-l="en">English</span><span data-l="ne" lang="ne">अङ्ग्रेजी</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="shadow-puzzle/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
@@ -904,6 +984,7 @@
                 <div class="face side side-r" aria-hidden="true"><span lang="ne">गाउने बगैँचा</span></div>
                 <div class="face back" id="sound-garden-back" inert>
                   <span class="band"><span><span data-l="en">Sound Garden</span><span data-l="ne" lang="ne">गाउने बगैँचा</span></span></span>
+                  <div class="back-text">
                   <p class="hook"><span data-l="en">Plant seeds that grow into singing plants: low notes on the left, high on the right. Your garden becomes an ambient song.</span><span data-l="ne" lang="ne">बीउ रोप, बिरुवा उम्रिएर गाउँछन्: बायाँ तल्लो सुर, दायाँ माथिल्लो। तिम्रो बगैँचा नै एउटा शान्त गीत बन्छ।</span></p>
                   <p class="decide"><span data-l="en">Where does the next seed go?</span><span data-l="ne" lang="ne">अर्को बीउ कहाँ रोप्ने?</span></p>
                   <ul class="facts">
@@ -911,6 +992,7 @@
                     <li><span data-l="en">Share your garden as a link</span><span data-l="ne" lang="ne">बगैँचा लिङ्कमा पठाऊ</span></li>
                     <li><span data-l="en">English</span><span data-l="ne" lang="ne">अङ्ग्रेजी</span></li>
                   </ul>
+                  </div>
                   <a class="play" href="sound-garden/"><span data-l="en">Play</span><span data-l="ne" lang="ne">खेल</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5l11 7-11 7z"/></svg></a>
                   <button class="back-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only"><span data-l="en">Turn back</span><span data-l="ne" lang="ne">फर्काऊ</span></span></button>
                 </div>
