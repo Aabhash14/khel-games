@@ -149,11 +149,41 @@ body.touch .tape.alt { right: calc(14px + var(--safe-r)); }
   .status { max-width: 60vw; }
 }
 @media (max-height: 520px) {
-  .logo { margin-top: 0; }
-  h1 .en { font-size: 40px; }
+  .logo { margin-top: -42px; align-self: center; }
+  .logo h1 { flex-direction: row; gap: 14px; align-items: baseline; justify-content: center; }
+  h1 .en, h1 .ne { font-size: 30px; }
   .tag { display: none; }
+  .dock { margin-top: 10px; gap: 9px; }
+  .missions { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 178px; overflow-x: auto; touch-action: pan-x pan-y; padding: 3px; scrollbar-width: none; }
   .mcard { min-height: 92px; padding: 8px 10px; }
+  .freebox { flex-wrap: nowrap; gap: 6px; }
+  .freebox label { padding: 3px 8px; min-width: 0; }
+  .freebox select { min-width: 0; max-width: 128px; }
+  .foot { font-size: 11px; }
   #adi { width: 100px; height: 100px; }
+  .mname { display: none; }
+  #hdg { width: 34vw; }
+  #mini { width: 132px; }
+  .nav { font-size: 12px; }
+  .nav b { font-size: 15px; }
+  .tape { min-width: 96px; padding: 6px 10px; }
+  .tape b { font-size: 24px; }
+  .tape .vs { font-size: 13px; }
+  .tape.alt, body.touch .tape.alt { top: calc(10px + var(--safe-t)); transform: none; right: calc(154px + var(--safe-r)); }
+  body.touch .tape.spd { top: calc(126px + var(--safe-t)); transform: none; left: calc(12px + var(--safe-l)); }
+  body.touch #adi { left: calc(146px + var(--safe-l)); }
   body.touch .thrpad, body.touch .stickpad { bottom: calc(14px + var(--safe-b)); }
   body.touch .tbtns { bottom: calc(10px + var(--safe-b)); }
 }
+
+/* loading bar, free-flight light, graphics choice and map credits */
+#loading .bar { width: min(260px, 60vw); height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+#loading .bar i { display: block; height: 100%; background: var(--amber); transform: scaleX(0); transform-origin: left; transition: transform .4s; }
+#loading.fly .bar { display: none; }
+.foot { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: 12px; color: var(--ink2); }
+.foot label { display: flex; align-items: center; gap: 8px; }
+.foot select { background: var(--glass2); color: var(--ink); border: 1px solid var(--line); border-radius: 9px; padding: 5px 8px; font: inherit; }
+.foot option { background: var(--night2); }
+.foot p { margin: 0; line-height: 1.35; max-width: 74ch; text-align: center; }
+.foot a { color: inherit; }
+body.incab #adi { display: none; }

@@ -11,9 +11,9 @@
     howTitle: ['How to fly', 'कसरी उड्ने'],
     how1: ['Throttle up (Shift or +), roll down the runway. When the speed tape turns green, pull back (S / ↓) to lift off.', 'थ्रोटल बढाऊ (Shift वा +)। गति हरियो भएपछि पछाडि तान (S / ↓), विमान उड्छ।'],
     how2: ['Roll with A / D or ← → to bank and turn. Q / E for rudder. W / ↑ pushes the nose down.', 'A / D वा ← → ले ढल्काएर मोड। Q / E रडर। W / ↑ ले नाक तल।'],
-    how3: ['Follow the cyan arrow and the ring to your waypoint, then the glide rings down to the runway.', 'नीलो तीर र घेरा पछ्याऊ, अनि धावनमार्गतिरका घेराहरूबाट तल झर।'],
+    how3: ['Follow the pink marker on the heading tape to your waypoint, then fly down through the blue hoops to the runway. Beside it, two red and two white lights mean you are on the right slope.', 'दिशा पट्टीको गुलाबी चिन्ह पछ्याऊ, अनि नीला घेराहरू हुँदै धावनमार्गमा झर। छेउमा दुई रातो र दुई सेतो बत्ती देखिए ढलान ठीक छ।'],
     how4: ['Landing: gear down (G), flaps (F), slow but above stall, sink gently. B or Space brakes.', 'अवतरण: पाङ्ग्रा (G), फ्ल्याप (F), बिस्तारै तर स्टल नहुने गरी, नरम ओर्ल। ब्रेक B वा Space।'],
-    how5: ['C changes camera, M opens the map, P pauses. On a phone: throttle slider left, stick right.', 'C क्यामेरा, M नक्सा, P रोक। फोनमा: बायाँ थ्रोटल, दायाँ स्टिक।'],
+    how5: ['C changes camera, drag to look around, M opens the map, P pauses. On a phone: throttle slider left, stick right.', 'C क्यामेरा, तानेर वरिपरि हेर, M नक्सा, P रोक। फोनमा: बायाँ थ्रोटल, दायाँ स्टिक।'],
     ok: ['Got it', 'बुझेँ'],
     m1: ['Valley to the lakes', 'उपत्यकादेखि तालसम्म'], m1s: ['Kathmandu → Pokhara, the classic hop', 'काठमाडौँ → पोखरा, चिरपरिचित उडान'],
     m2: ['The deepest gorge', 'सबैभन्दा गहिरो खोंच'], m2s: ['Pokhara → Jomsom up the Kali Gandaki', 'पोखरा → जोमसोम, कालीगण्डकी हुँदै'],
@@ -34,8 +34,12 @@
     nextM: ['Next mission', 'अर्को मिसन'],
     liftoff: ['Positive climb. Gear up!', 'उचाइ बढ्दै। पाङ्ग्रा माथि!'], wpok: ['Waypoint passed', 'बिन्दु पार'],
     toRunway: ['Follow the rings to the runway', 'घेरा पछ्याउँदै धावनमार्गतिर'], fixedGear: ['The Twin Otter has fixed gear', 'ट्विन अटरको पाङ्ग्रा स्थिर हुन्छ'],
-    camN: [['Chase cam', 'Cockpit', 'Orbit'], ['पछाडिबाट', 'ककपिट', 'घुम्ती']],
+    camN: [['Chase cam', 'Cockpit', 'Orbit', 'Fly-by'], ['पछाडिबाट', 'ककपिट', 'घुम्ती', 'छेउबाट']],
     nogl: ['Your browser could not start 3D (WebGL). Try another browser or turn on hardware acceleration.', 'तपाईंको ब्राउजरमा 3D (WebGL) चलेन। अर्को ब्राउजर प्रयोग गर्नुहोस्।'],
+    noload: ['The map could not be loaded. Check your connection and try again.', 'नक्सा लोड हुन सकेन। इन्टरनेट जाँचेर फेरि प्रयास गर।'],
+    tod: ['Light', 'समय'], quality: ['Graphics', 'ग्राफिक्स'], q0: ['Auto', 'स्वतः'], q1: ['Low', 'न्यून'], q2: ['Medium', 'मध्यम'], q3: ['High', 'उच्च'], q4: ['Ultra', 'अति उच्च'],
+    t_morning: ['Morning', 'बिहान'], t_noon: ['Midday', 'मध्याह्न'], t_sunset: ['Sunset', 'साँझ'], t_dawn: ['Dawn', 'झिसमिसे'], t_monsoon: ['Monsoon', 'बर्खा'],
+    credit: ['Map data', 'नक्सा स्रोत'],
     back: ['Back', 'फर्क'], edge: ['Edge of the map, turning back', 'नक्साको किनार, फर्किँदै']
   };
   const KEY = 'hawai-jahaj-v1';

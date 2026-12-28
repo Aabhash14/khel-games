@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>Hawai Jahaj · हवाईजहाज</title>
-  <meta name="description" content="A 3D airplane simulator over the real map of Nepal. Fly Kathmandu to Pokhara, up the Kali Gandaki to Jomsom, land at Lukla, take the Everest mountain flight. English and Nepali.">
+  <meta name="description" content="A 3D airplane simulator over all of Nepal, built from satellite photographs and real elevation. Fly Kathmandu to Pokhara, up the Kali Gandaki to Jomsom, land at Lukla, take the Everest mountain flight. English and Nepali.">
   <meta name="theme-color" content="#081428">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/mukta-800-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <canvas id="gl" aria-label="Hawai Jahaj game"></canvas>
@@ -17,6 +17,7 @@
   <div id="loading" class="screen show">
     <div class="spin" aria-hidden="true"></div>
     <p data-t="loading">Fuelling up at Tribhuvan…</p>
+    <div class="bar" aria-hidden="true"><i id="loadBar"></i></div>
   </div>
 
   <!-- menu -->
@@ -38,8 +39,10 @@
         <label><span data-t="from"></span><select id="fFrom"></select></label>
         <label><span data-t="to"></span><select id="fTo"></select></label>
         <label><span data-t="aircraft"></span><select id="fPlane"></select></label>
+        <label><span data-t="tod"></span><select id="fTod"></select></label>
       </div>
       <button class="btn main" id="play" type="button"><span data-t="fly">Fly</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="currentColor"/></svg></button>
+      <div class="foot"><label><span data-t="quality"></span><select id="quality"></select></label><p><b data-t="credit"></b>: <a href="https://cloudless.eox.at" rel="noopener">Sentinel-2 cloudless 2024 by EOX</a> (modified Copernicus Sentinel data 2024, CC BY-NC-SA 4.0) · © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" rel="noopener">Terrain Tiles</a> · Copernicus DEM © DLR, Airbus</p></div>
     </div>
   </section>
 
@@ -102,11 +105,14 @@
   <section id="nogl" class="screen modal"><div class="card"><h2>हवाईजहाज</h2><p data-t="nogl"></p><a class="btn ghost" href="../" data-t="back"></a></div></section>
 
   <script src="js/vendor/three.min.js"></script>
-  <script src="js/nepal.js?v=1"></script>
-  <script src="js/i18n.js?v=1"></script>
-  <script src="js/audio.js?v=1"></script>
-  <script src="js/world.js?v=1"></script>
-  <script src="js/game.js?v=1"></script>
-  <script src="js/main.js?v=1"></script>
+  <script src="js/nepal.js?v=2"></script>
+  <script src="js/i18n.js?v=2"></script>
+  <script src="js/audio.js?v=2"></script>
+  <script src="js/render.js?v=2"></script>
+  <script src="js/terrain.js?v=2"></script>
+  <script src="js/plane.js?v=2"></script>
+  <script src="js/world.js?v=2"></script>
+  <script src="js/game.js?v=2"></script>
+  <script src="js/main.js?v=2"></script>
 </body>
 </html>

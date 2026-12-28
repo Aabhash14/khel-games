@@ -24,7 +24,7 @@
       b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(D.sel === it.id));
       b.innerHTML = `<span class="no">${it.no}</span><b>${it.name}</b><small>${unlocked(it.id) ? it.sub : HJ.t('locked')}</small>` +
         `<span class="meta">${it.free ? '' : `<span class="st">${starHTML(it.stars)}</span><span>${it.best ? HJ.t('best') + ' ' + HJ.num(it.best) : HJ.t(it.plane)}</span>`}</span>`;
-      tap(b, () => { if (!unlocked(it.id)) return; D.sel = it.id; HJ.save(); buildMissions(); });
+      tap(b, () => { if (!unlocked(it.id)) return; D.sel = it.id; HJ.save(); buildMissions(); menuView(); });
       box.appendChild(b);
     });
     $('freebox').classList.toggle('on', D.sel === 'free');
@@ -33,9 +33,16 @@
     const opts = W.RWY.map((r) => `<option value="${r.code}">${r.code} · ${apName(r)}</option>`).join('');
     $('fFrom').innerHTML = opts; $('fTo').innerHTML = opts;
     $('fPlane').innerHTML = ['atr', 'otter'].map((k) => `<option value="${k}">${HJ.t(k)}</option>`).join('');
+    $('fTod').innerHTML = TODS.map((k) => `<option value="${k}">${HJ.t('t_' + k)}</option>`).join(''); $('fTod').value = D.free.tod || 'morning';
+    $('quality').innerHTML = [0, 1, 2, 3, 4].map((q) => `<option value="${q}">${HJ.t('q' + q)}</option>`).join(''); $('quality').value = String(D.q || 0);
     $('fFrom').value = D.free.from; $('fTo').value = D.free.to; $('fPlane').value = D.free.plane;
   }
-  ['fFrom', 'fTo', 'fPlane'].forEach((id) => $(id).addEventListener('change', () => { D.free = { from: $('fFrom').value, to: $('fTo').value, plane: $('fPlane').value }; HJ.save(); }));
+  ['fFrom', 'fTo', 'fPlane', 'fTod'].forEach((id) => $(id).addEventListener('change', () => {
+    if ($('fFrom').value === $('fTo').value) { const o = $(id === 'fTo' ? 'fFrom' : 'fTo'), was = id === 'fTo' ? D.free.to : D.free.from; o.value = was !== $('fFrom').value ? was : 'KTM'; } // same airport twice: swap them
+    D.free = { from: $('fFrom').value, to: $('fTo').value, plane: $('fPlane').value, tod: $('fTod').value }; HJ.save(); menuView(); }));
+  $('quality').addEventListener('change', () => { D.q = +$('quality').value; HJ.save(); G.setQuality(D.q); });
+  const TODS = ['morning', 'noon', 'sunset', 'dawn', 'monsoon'], VIEW = ['KTM', 'PKR', 'LUA', 'MTN', 'BIR'];
+  function menuView() { if (D.sel === 'free') G.setMenu({ KTM: 'KTM', PKR: 'PKR', LUA: 'LUA', JMO: 'PKR', BIR: 'BIR' }[D.free.from] || 'KTM', D.free.tod || 'morning'); else G.setMenu(VIEW[D.sel], G.MISSIONS[D.sel].tod); }
   function refreshMenu() {
     $('lang').textContent = D.lang === 'ne' ? 'EN' : 'ने';
     $('snd').classList.toggle('off', D.muted);
@@ -51,7 +58,7 @@
   function missionObj(sel) {
     if (sel === 'free') {
       const f = D.free; let to = f.to;
-      return { id: 'free', from: f.from, to, plane: f.plane, par: 9999, free: true };
+      return { id: 'free', from: f.from, to, plane: f.plane, tod: f.tod || 'morning', par: 9999, free: true };
     }
     return Object.assign({ idx: sel }, G.MISSIONS[sel]);
   }
@@ -59,22 +66,22 @@
     current = sel;
     const m = missionObj(sel);
     G.cam = 0;
-    G.start(m);
+    waiting(true); G.start(m);
+    if (qsAir) { const q = qsAir; qsAir = null; G.S.onReady = q; }
     $('mname').textContent = m.free ? `${m.from} → ${m.to}` : HJ.t(MKEY[sel]) + ' · ' + m.from + ' → ' + m.to;
     setThrKnob(0);
     show('hud');
-    toast(HJ.t(m.plane), 2200);
   }
   tap($('play'), () => { if (!unlocked(D.sel)) D.sel = 0; startFlight(D.sel); });
   function pause(on) {
-    if (!G.running) return;
+    if (!G.running || G.loading) return;
     G.paused = on; show(on ? 'pause' : 'hud');
     if (on) show('hud', 'pause');
   }
   tap($('pauseBtn'), () => pause(true));
   tap($('resume'), () => pause(false));
   tap($('restart'), () => startFlight(current));
-  tap($('toMenu'), () => { G.stop(); refreshMenu(); show('menu'); });
+  tap($('toMenu'), () => { G.stop(); G.backToMenu(); menuView(); refreshMenu(); show('menu'); });
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyP' || e.code === 'Escape') {
       if ($('bigmap').classList.contains('show')) { toggleMap(false); return; }
@@ -83,11 +90,14 @@
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && G.running && !G.paused) pause(true); });
 
+  let qsAir = null;
+  function waiting(on) { const l = $('loading'); if (on) { l.classList.remove('out'); l.classList.add('show', 'fly'); $('loadBar').style.transform = 'scaleX(.15)'; } else { l.classList.add('out'); setTimeout(() => { if (!G.loading) l.classList.remove('show', 'fly'); }, 500); } }
   let toastT = 0;
   function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); toastT = performance.now() + (ms || 1800); }
 
   G.onEvent = (e, d) => {
-    if (e === 'gear') { A.gear(); toast(HJ.t('gear') + ' ' + HJ.t(G.S.gear ? 'down' : 'up')); }
+    if (e === 'ready') { waiting(false); toast(HJ.t(G.S.m.plane) + ' · ' + HJ.t('t_' + G.S.m.tod), 2600); }
+    else if (e === 'gear') { A.gear(); toast(HJ.t('gear') + ' ' + HJ.t(G.S.gear ? 'down' : 'up')); }
     else if (e === 'flaps') { A.flaps(); toast(HJ.t('flaps') + ' ' + HJ.num(G.S.flaps)); }
     else if (e === 'cam') toast(HJ.STR.camN[D.lang === 'ne' ? 1 : 0][G.cam]);
     else if (e === 'fixedGear') toast(HJ.t('fixedGear'));
@@ -125,7 +135,7 @@
   };
   tap($('oNext'), () => { D.sel = current + 1; HJ.save(); startFlight(D.sel); });
   tap($('oAgain'), () => startFlight(current));
-  tap($('oMenu'), () => { G.stop(); show('menu'); });
+  tap($('oMenu'), () => { G.stop(); G.backToMenu(); menuView(); show('menu'); });
   tap($('oShare'), () => {
     if (!lastRes) return;
     const r = lastRes, m = r.m;
@@ -159,16 +169,23 @@
   window.addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
   if (window.matchMedia && matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
 
+  // ---------- look around: drag the view (mouse or a finger on open sky) ----------
+  let lid = null, lx = 0, ly = 0;
+  $('hud').addEventListener('pointerdown', (e) => { if (e.target.closest('button, .thrpad, .stickpad')) return; lid = e.pointerId; lx = e.clientX; ly = e.clientY; });
+  window.addEventListener('pointermove', (e) => { if (e.pointerId !== lid) return; G.look(e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY; });
+  for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, (e) => { if (e.pointerId === lid) lid = null; });
+
   // ---------- map ----------
   const MB = { x0: -430, x1: 430, z0: -270, z1: 235 };
-  let mapBg = null;
+  let mapBg = null, relief = null;
   function mapXf(w, h) { const s = Math.min(w / (MB.x1 - MB.x0), h / (MB.z1 - MB.z0)); const ox = (w - (MB.x1 - MB.x0) * s) / 2, oz = (h - (MB.z1 - MB.z0) * s) / 2; return { s, f: (x, z) => [ox + (x - MB.x0) * s, oz + (z - MB.z0) * s] }; }
   function drawBase(c, w, h, labels) {
     const { f } = mapXf(w, h);
-    c.fillStyle = 'rgba(6,14,30,.86)'; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(6,14,30,.92)'; c.fillRect(0, 0, w, h);
     c.beginPath(); N.RING.forEach((q, i) => { const p = N.project(q[0], q[1]), [a, b] = f(p.x, p.z); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.closePath();
-    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2b4a5e'); gr.addColorStop(1, '#1c3a2c');
-    c.fillStyle = gr; c.fill(); c.strokeStyle = '#ff4a5e'; c.lineWidth = Math.max(1.2, w / 400); c.stroke();
+    // real shaded relief, dimmed outside the border
+    if (!relief) relief = HJ.T.relief(960, 576);
+    const [rx, rz] = f(-480, -300), [rX, rZ] = f(480, 276); c.save(); c.globalAlpha = 0.28; c.drawImage(relief, rx, rz, rX - rx, rZ - rz); c.globalAlpha = 1; c.clip(); c.drawImage(relief, rx, rz, rX - rx, rZ - rz); c.restore(); c.strokeStyle = '#ff4a5e'; c.lineWidth = Math.max(1.2, w / 400); c.stroke();
     c.strokeStyle = 'rgba(90,170,230,.7)'; c.lineWidth = Math.max(0.8, w / 900);
     N.RIVERS.forEach((r) => { c.beginPath(); r[2].forEach((q, i) => { const p = N.project(q[0], q[1]), [a, b] = f(p.x, p.z); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.stroke(); });
     N.PEAKS.forEach((k) => { const p = N.project(k[2], k[3]), [a, b] = f(p.x, p.z); c.fillStyle = '#e8f1ff'; c.beginPath(); c.moveTo(a, b - 3); c.lineTo(a + 3, b + 2); c.lineTo(a - 3, b + 2); c.fill(); if (labels && k[4] > 8000) { c.font = '500 12px Mukta, sans-serif'; c.fillText(D.lang === 'ne' ? k[1] : k[0], a + 5, b + 4); } });
@@ -267,19 +284,20 @@
     HJ.applyLang();
     try { await Promise.race([document.fonts.load('800 40px "Mukta"'), new Promise((r) => setTimeout(r, 1200))]); } catch (e) { /* fonts optional */ }
     await new Promise((r) => setTimeout(r, 30));
-    let ok = false;
-    try { ok = G.init($('gl')); } catch (e) { console.warn(e); ok = false; }
-    $('loading').classList.add('out');
-    setTimeout(() => $('loading').classList.remove('show'), 650);
-    if (!ok) { show('nogl'); return; }
+    let ok = false, bad = '';
+    try { ok = await G.init($('gl'), (p) => { $('loadBar').style.transform = `scaleX(${p})`; }); } catch (e) { console.warn(e); bad = 'noload'; }
+    $('loadBar').style.transform = 'scaleX(1)';
+    if (!ok) { if (bad) document.querySelector('#nogl [data-t]').textContent = HJ.t(bad); $('loading').classList.remove('show'); show('nogl'); return; }
+    if (!unlocked(D.sel)) D.sel = 0; menuView();
+    $('loading').classList.add('out'); setTimeout(() => { if (!G.loading) $('loading').classList.remove('show'); }, 650);
     refreshMenu();
     show('menu');
     if (!D.seenHow) { D.seenHow = true; HJ.save(); show('menu', 'how'); }
     // dev: ?fly=0..4 or ?fly=free jumps straight into a flight; &air=1 starts airborne at cruise
     const qs = new URLSearchParams(location.search), q = qs.get('fly');
     if (q !== null) {
+      if (qs.get('air')) qsAir = () => { const S = G.S; S.ground = false; S.phase = 'air'; S.y += +qs.get('air') > 1 ? qs.get('air') / 1000 : 1.2; S.spd = 300; S.thr = 0.6; S.gear = 0; S.gearT = 0; S.flaps = 0; S.k = 12; };
       startFlight(q === 'free' ? 'free' : Math.max(0, Math.min(4, q | 0)));
-      if (qs.get('air')) { const S = G.S; S.ground = false; S.phase = 'air'; S.y += 1.2; S.spd = 300; S.thr = 0.6; S.gear = 0; S.gearT = 0; S.flaps = 0; }
     }
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
     try {
@@ -287,5 +305,5 @@
       if (Array.isArray(played) && !played.includes('hawai-jahaj')) { played.push('hawai-jahaj'); localStorage.setItem('khel.played', JSON.stringify(played)); }
     } catch (e) { /* ignore */ }
   }
-  boot();
+  HJ.ready = boot().then(() => { window.ready = true; });
 })();

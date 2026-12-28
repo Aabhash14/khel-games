@@ -1,6 +1,6 @@
-// Nepal geography shared by Hawai Jahaj and Bus Yatra.
+// Nepal geography for Hawai Jahaj.
 // Real coordinates (lon, lat in degrees, elevations in metres) for the border, peaks,
-// airports, cities, lakes, rivers and highways, plus a terrain height function.
+// airports, cities, lakes, rivers and highways.
 // World units: 1 unit = 1 km. +x = east, -z = north, origin at 84.1E 28.2N.
 (function () {
   const LON0 = 84.1, LAT0 = 28.2, KX = 98.2, KZ = 110.9;
@@ -98,73 +98,5 @@
     mahendra: ['East-West Highway', 'महेन्द्र राजमार्ग', [['Narayangadh', 'नारायणगढ', 84.431, 27.687], ['Danda', 'डण्डा', 84.120, 27.625], ['Daunne', 'दाउन्ने', 83.950, 27.590], ['Bardaghat', 'बर्दघाट', 83.830, 27.545], ['Sunwal', 'सुनवल', 83.650, 27.610], ['Butwal', 'बुटवल', 83.465, 27.700]]]
   };
 
-  // ---------- terrain ----------
-  function hash(i, j) { let h = (i * 374761393 + j * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
-  function vnoise(x, y) {
-    const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
-    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-    const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1);
-    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-  }
-  function fbm(x, y, oct) { let s = 0, a = 0.5, f = 1; for (let o = 0; o < oct; o++) { s += a * vnoise(x * f, y * f); f *= 2.03; a *= 0.5; } return s; }
-  function ridged(x, y, oct) { let s = 0, a = 0.5, f = 1; for (let o = 0; o < oct; o++) { s += a * (1 - Math.abs(vnoise(x * f, y * f) * 2 - 1)); f *= 2.1; a *= 0.5; } return s; }
-  const smooth = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
-
-  const PK = PEAKS.map((p) => { const q = project(p[2], p[3]); return { x: q.x, z: q.z, h: p[4] }; });
-  const BASINS = [[85.33, 27.70, 1340, 14], [83.98, 28.20, 820, 9], [81.64, 28.59, 720, 8], [84.43, 27.68, 180, 0]]
-    .map((b) => { const q = project(b[0], b[1]); return { x: q.x, z: q.z, h: b[2], r: b[3] }; });
-  const LK = LAKES.map((l) => { const q = project(l[2], l[3]); return { x: q.x, z: q.z, r: l[4] }; });
-
-  // Height in metres at world (x, z) km. detail: 0..1 adds fine noise (costlier).
-  function heightAt(x, z, detail) {
-    const { lon, lat } = unproject(x, z);
-    const s = lerpLine(SOUTH, lon), n = lerpLine(NORTH, lon);
-    const t = (lat - s) / Math.max(0.3, n - s); // 0 at India border, 1 at Tibet border
-    const nx = x * 0.035, nz = z * 0.035;
-    const hill = fbm(nx, nz, 4), rid = ridged(nx * 1.6, nz * 1.6, 4);
-    let h;
-    if (t < 0) h = 70 + 30 * hill;                                   // Indo-Gangetic plain
-    else {
-      const terai = 90 + 60 * hill;
-      const chure = 100 + 1050 * rid * smooth(0.12, 0.2, t) * (1 - smooth(0.24, 0.3, t));
-      const dun = 200 + 200 * hill;
-      const mahab = 600 + 1800 * rid * smooth(0.27, 0.36, t);
-      const mid = 700 + 1900 * rid + 600 * hill;
-      const high = 3000 + 3500 * rid * rid + 1500 * hill;
-      const tib = 4500 + 900 * rid;
-      h = terai;
-      h = Math.max(h, chure);
-      if (t > 0.26) h = Math.max(dun, h * (1 - smooth(0.24, 0.3, t)) + dun * smooth(0.24, 0.3, t));
-      if (t > 0.27) h = h + (mahab - h) * smooth(0.28, 0.38, t);
-      if (t > 0.4) h = h + (mid - h) * smooth(0.4, 0.5, t);
-      if (t > 0.66) h = h + (high - h) * smooth(0.66, 0.85, t);
-      if (t > 1.0) h = h + (tib - h) * smooth(1.0, 1.25, t);
-    }
-    // real peaks
-    for (let i = 0; i < PK.length; i++) {
-      const p = PK[i], dx = x - p.x, dz = z - p.z, d2 = dx * dx + dz * dz;
-      if (d2 < 400) { const k = Math.exp(-d2 / (p.h > 8000 ? 30 : 18)); h = h + (p.h - h) * k * (0.82 + 0.18 * rid); }
-    }
-    // valleys
-    for (let i = 0; i < BASINS.length; i++) {
-      const b = BASINS[i]; if (!b.r) continue;
-      const d = Math.hypot(x - b.x, z - b.z);
-      if (d < b.r * 1.8) { const k = 1 - smooth(b.r * 0.6, b.r * 1.8, d); h = h + (b.h + 60 * hill - h) * k; }
-    }
-    if (detail) h += (fbm(x * 0.6, z * 0.6, 3) - 0.5) * 120 * detail * smooth(0.05, 0.5, t);
-    return h;
-  }
-  function lakeAt(x, z) { for (const l of LK) if (Math.hypot(x - l.x, z - l.z) < l.r) return true; return false; }
-  // Colour (r, g, b 0..1) by height and slope-ish noise, for vertex colouring.
-  function colourAt(h, x, z) {
-    const n = vnoise(x * 0.3, z * 0.3);
-    if (h > 5200 - 400 * n) return [0.95, 0.96, 0.99];                       // snow
-    if (h > 4200) return [0.55 + 0.1 * n, 0.52, 0.5];                        // rock
-    if (h > 3200) return [0.42, 0.45 + 0.05 * n, 0.32];                      // alpine scrub
-    if (h > 1600) return [0.2 + 0.05 * n, 0.38 + 0.06 * n, 0.2];             // forest
-    if (h > 400) return [0.3 + 0.08 * n, 0.5 + 0.05 * n, 0.24];              // terraced hills
-    return [0.52 + 0.1 * n, 0.62 + 0.06 * n, 0.3];                           // Terai fields
-  }
-
-  window.NEPAL = { LON0, LAT0, KX, KZ, project, unproject, SOUTH, NORTH, EAST, RING, inside, lerpLine, PEAKS, AIRPORTS, CITIES, LAKES, RIVERS, ROUTES, heightAt, lakeAt, colourAt, vnoise, fbm };
+  window.NEPAL = { LON0, LAT0, KX, KZ, project, unproject, SOUTH, NORTH, EAST, RING, inside, PEAKS, AIRPORTS, CITIES, LAKES, RIVERS, ROUTES };
 })();

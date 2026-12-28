@@ -10,7 +10,7 @@ Made by **Aabhash Shahi**.
 | Game | What you do | Folder |
 | --- | --- | --- |
 | Himal Uddhar (हिमाल उद्धार) | 3D mountain rescue on real elevation data of the Everest region: land at Tengboche, winch climbers from the Khumbu Icefall and Ama Dablam, fly a storm to Gokyo, reach Camp Two. Volumetric clouds, real mountain shadows, film-style light | `himal-uddhar` |
-| Hawai Jahaj (हवाईजहाज) | 3D flight sim over the real map of Nepal: real airports, runways and peaks. Fly Kathmandu to Pokhara, the Kali Gandaki gorge to Jomsom, land at Lukla, or take the Everest mountain flight | `hawai-jahaj` |
+| Hawai Jahaj (हवाईजहाज) | 3D flight sim over all of Nepal, built from satellite photographs and real elevation, with real airports, runways and peaks. Fly Kathmandu to Pokhara, the Kali Gandaki gorge to Jomsom, land at Lukla, or take the Everest mountain flight | `hawai-jahaj` |
 | Bus Yatra (बस यात्रा) | 3D bus sim on Nepal's real highways: Prithvi (Kathmandu to Pokhara), Siddhartha (Pokhara to Butwal) and East-West. Stop at each bazaar, carry passengers, keep them comfortable and on time | `bus-yatra` |
 | IPL Auction (आईपीएल लिलामी) | Run one franchise through a full IPL mega auction against nine computer owners, then play the whole season ball by ball: live matches, scorecards, points table, Orange and Purple Caps | `ipl-auction` |
 | Phewa Glide (फेवा उडान) | 3D paragliding over Pokhara: run off Sarangkot, climb in thermals with the vultures, fly prayer-flag rings over Phewa Lake, flare onto the Lakeside target | `phewa-glide` |
@@ -52,7 +52,7 @@ index.html        landing page (the shelf of boxes)
 assets/           landing page CSS, JS, fonts and box art
 nepali-games/     games with a Nepali theme
 himal-uddhar/                          3D rescue on real Everest terrain, with its own renderer
-hawai-jahaj/  bus-yatra/                3D simulators on the real Nepal map (shared js/nepal.js geography)
+hawai-jahaj/  bus-yatra/                3D simulators on the real Nepal map (hawai-jahaj/data holds about 130 MB of satellite and height tiles)
 lakhey-run/  duo/  tuin-paar/  imposter/  know-me/  pro-scout/  orbit-switch/
 shadow-puzzle/  sound-garden/                                                  other games
 DESIGN.md  PRODUCT.md                 design system and product notes
@@ -64,6 +64,7 @@ Static files only, so any free static host works (Cloudflare Pages, GitHub Pages
 
 ## Credits
 
+Hawai Jahaj map (full notes in `hawai-jahaj/README.md`): [Sentinel-2 cloudless 2024](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), CC BY-NC-SA 4.0, **non-commercial use only**; © OpenStreetMap contributors (ODbL); Terrain Tiles; Copernicus DEM.
 Himal Uddhar terrain: Terrain Tiles by Mapzen / Tilezen from SRTM and other public sources, data courtesy of the U.S. Geological Survey.
 Fonts: Anton, Mukta, Kalam, Pacifico, Bungee, Bungee Shade, Yatra One and Hind (SIL Open Font License).
 Tuin Paar characters: [Fluent Emoji 3D](https://github.com/microsoft/fluentui-emoji) by Microsoft (MIT License, see `tuin-paar/img/LICENSE-fluentui-emoji.txt`). Tuin Paar sounds: CC0 / CC BY / CC BY-SA recordings, listed in `tuin-paar/sfx/CREDITS.md`.
