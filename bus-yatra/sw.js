@@ -1,9 +1,9 @@
 // Offline support, network first: online players always get the newest version,
 // and the last saved copy is used only when there is no connection.
-const CACHE = 'bus-yatra-v1';
-const ASSETS = ['./', './index.html', './style.css?v=1', './icon.svg', './manifest.webmanifest',
-  './js/vendor/three.min.js', './js/nepal.js?v=1', './js/i18n.js?v=1', './js/audio.js?v=1',
-  './js/world.js?v=1', './js/game.js?v=1', './js/main.js?v=1',
+const CACHE = 'bus-yatra-v2';
+const ASSETS = ['./', './index.html', './style.css?v=2', './icon.svg', './manifest.webmanifest',
+  './js/vendor/three.min.js', './js/nepal.js?v=2', './js/i18n.js?v=2', './js/audio.js?v=2',
+  './js/gfx.js?v=2', './js/models.js?v=2', './js/world.js?v=2', './js/game.js?v=2', './js/main.js?v=2',
   './fonts/mukta-500-latin.woff2', './fonts/mukta-500-devanagari.woff2', './fonts/mukta-800-latin.woff2', './fonts/mukta-800-devanagari.woff2'];
 
 self.addEventListener('install', (e) => {

@@ -127,13 +127,14 @@
   $('tCam').addEventListener('pointerdown', (e) => { e.preventDefault(); G.cycleCam(); });
 
   // ---------- boot ----------
-  function boot() {
-    const ok = G.init($('gl'));
-    $('loading').classList.add('out');
-    if (!ok) { show('nogl'); BY.applyLang(); return; }
+  async function boot() {
+    const ok = await G.init($('gl'));
+    if (!ok) { $('loading').classList.add('out'); show('nogl'); BY.applyLang(); return; }
     A.setOn(D.snd);
     refreshMenu();
     G.preview(unlocked(D.sel) ? D.sel : 0);
+    await G.run();
+    $('loading').classList.add('out');
     show('menu');
     if (!D.seenHow && new URLSearchParams(location.search).get('route') === null) { D.seenHow = true; save(); setTimeout(() => $('how').classList.add('show'), 400); }
     const q = new URLSearchParams(location.search).get('route');

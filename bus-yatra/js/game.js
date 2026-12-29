@@ -1,47 +1,31 @@
 // Bus Yatra game loop: renderer, bus dynamics on the road frame, traffic, stops, cameras, HUD.
 (function () {
   const BY = window.BY;
-  const T = THREE;
+  const T = THREE, GX = BY.GX;
   const $ = (id) => document.getElementById(id);
   const G = BY.G = { on: {}, input: { thr: 0, brk: 0, steer: 0, hand: 0 }, manual: false };
-  let renderer, scene, camera, sun, hemi, sky, peaks, world;
+  let scene, camera, peaks, world;
   let P = null, bus = null, S = null, traffic = [], state = 'menu', camMode = 0, routeIdx = 0;
+  // Light, sky, weather and grading per route. haze and mist are fog densities per metre, mistH the mist's scale height,
+  // wet the road wetness 0..1, thr the brightness above which light blooms.
   const TOD = {
-    morning: { top: 0x3f7fd0, hor: 0xf3d9b8, fog: 0xbfcfd8, sun: 0xfff1d6, sunI: 0.95, hemiI: 0.55, dir: [0.5, 0.7, 0.4], lamps: false },
-    noon: { top: 0x2f6fd0, hor: 0xbfdcf0, fog: 0xb4cde0, sun: 0xffffff, sunI: 1.0, hemiI: 0.6, dir: [0.2, 1, 0.3], lamps: false },
-    evening: { top: 0x3c4c8c, hor: 0xffa060, fog: 0xe8a878, sun: 0xffb070, sunI: 0.9, hemiI: 0.6, dir: [-0.8, 0.35, 0.2], lamps: true }
+    morning: { top: 0x2f6cc4, hor: 0xe8cfae, fog: 0xb9c6cc, ground: 0x4a5236, sun: 0xffdcae, sunI: 3.1, hemiI: 0.12, glow: 0xffc07a, glowI: 1.0, dir: [0.62, 0.52, 0.42], lamps: false,
+      cloud: 0.55, wet: 0.75, haze: 0.00055, mist: 0.0062, mistH: 14, shaft: 1.6, exp: 0.66, bloom: 0.10, thr: 2.6 },
+    noon: { top: 0x1f5cc0, hor: 0xb4d2ea, fog: 0xa9c0d2, ground: 0x4c5a38, sun: 0xfff4e4, sunI: 3.5, hemiI: 0.1, glow: 0xfff0d8, glowI: 0.5, dir: [0.34, 0.86, 0.36], lamps: false,
+      cloud: 0.7, wet: 0.42, haze: 0.00042, mist: 0.0009, mistH: 16, shaft: 0.9, exp: 0.62, bloom: 0.09, thr: 3.0 },
+    evening: { top: 0x27356e, hor: 0xc98468, fog: 0x8d8490, ground: 0x3c3426, sun: 0xffa866, sunI: 2.1, hemiI: 0.1, glow: 0xff8a48, glowI: 0.95, dir: [-0.8, 0.24, 0.3], lamps: true,
+      cloud: 0.6, wet: 0.7, haze: 0.00055, mist: 0.0030, mistH: 9, shaft: 1.3, exp: 0.84, bloom: 0.15, thr: 2.4 }
   };
 
-  G.init = function (canvas) {
-    try {
-      renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    } catch (e) { return false; }
-    if (!renderer.getContext()) return false;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-    renderer.outputEncoding = T.sRGBEncoding;
-    scene = new T.Scene();
-    camera = new T.PerspectiveCamera(60, 1, 0.1, 14000);
-    hemi = new T.HemisphereLight(0xdfefff, 0x4a5a30, 0.6); scene.add(hemi);
-    sun = new T.DirectionalLight(0xffffff, 1); scene.add(sun); scene.add(sun.target);
-    const sg = new T.SphereGeometry(12000, 24, 12);
-    sky = new T.Mesh(sg, new T.ShaderMaterial({
-      side: T.BackSide, depthWrite: false, fog: false,
-      uniforms: { top: { value: new T.Color() }, hor: { value: new T.Color() } },
-      vertexShader: 'varying vec3 vp; void main(){ vp = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: 'uniform vec3 top; uniform vec3 hor; varying vec3 vp; void main(){ float t = clamp(vp.y*1.6, 0.0, 1.0); gl_FragColor = vec4(mix(hor, top, pow(t, 0.7)), 1.0); }'
-    }));
-    scene.add(sky);
-    scene.fog = new T.Fog(0xcfd9de, 500, 3400);
+  G.init = async function (canvas) {
+    const q = new URLSearchParams(location.search).get('q'), touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (q !== null) GX.auto = false;
+    if (!await GX.init(canvas, q !== null ? +q || 0 : touch ? 1 : 2)) return false;
+    scene = GX.scene; camera = GX.camera;
     peaks = BY.makePeaks(); scene.add(peaks);
-    resize(); window.addEventListener('resize', resize);
-    requestAnimationFrame(loop);
     return true;
   };
-  function resize() {
-    if (!renderer) return;
-    const w = window.innerWidth, h = window.innerHeight;
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 72 : 58; camera.updateProjectionMatrix();
-  }
+  G.run = async function () { await GX.warm(); if (S && GX.auto) await GX.pick(() => { place(0.016); present(0); }); requestAnimationFrame(loop); };
 
   G.state = () => state;
   G.start = function (idx, preview) {
@@ -49,16 +33,12 @@
     const def = BY.ROUTES[idx];
     if (world) { scene.remove(world); world.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     traffic.forEach((v) => scene.remove(v.m)); traffic = [];
-    if (bus) scene.remove(bus);
     P = BY.buildPath(def);
     world = BY.buildWorld(scene, P);
-    bus = BY.makeBus(); scene.add(bus);
+    if (!bus) { bus = BY.makeBus(); scene.add(bus); }
     const tod = TOD[def.tod];
-    sky.material.uniforms.top.value.setHex(tod.top); sky.material.uniforms.hor.value.setHex(tod.hor);
-    scene.fog.color.setHex(tod.fog); scene.fog.far = def.hill ? 2600 : 3400;
-    sun.color.setHex(tod.sun); sun.intensity = tod.sunI; hemi.intensity = tod.hemiI;
-    sun.userData.dir = new T.Vector3(...tod.dir).normalize();
-    peaks.children.forEach((m) => { m.material.color.setHex(def.tod === 'evening' ? 0xffc6a0 : 0xffffff); });
+    GX.setTod(tod);
+    peaks.userData.mat.color.setHex(def.tod === 'evening' ? 0xffc6a0 : 0xffffff);
     const st0 = P.stops[0];
     S = {
       s: st0.s + 4, l: -2, yaw: 0, v: 0, steer: 0, t: 0, clock: def.depart, comfort: 100, comfortSum: 0, comfortN: 0, damage: 0, rs: 0,
@@ -71,7 +51,7 @@
     S.timeScale = S.realPerM * 1000 / 13 / 2.6; // game clock minutes per second ≈ realistic trip length
     for (let k = 0; k < 12; k++) spawnVehicle(true);
     buildStrip(); buildMinimap();
-    bus.userData.tail.color.setHex(0x661111);
+    BY.setBrake(bus, false);
     state = preview ? 'menu-preview' : 'drive';
     if (preview) camMode = 2; else if (camMode === 2) camMode = 0;
     applyCam();
@@ -130,6 +110,8 @@
       c.s += c.v * dt * dir;
       worldPos(c.s, c.l, tmp);
       c.m.position.set(tmp.x, tmp.y, tmp.z); c.m.rotation.y = tmp.h + (c.onc ? Math.PI : 0);
+      c.m.rotation.order = 'YXZ'; c.m.rotation.x = -Math.atan2(P.y[Math.min(P.n - 1, tmp.a.i + 2)] - P.y[Math.max(0, tmp.a.i - 2)], 4 * P.ds) * dir;
+      const far = Math.abs(c.s - S.s); c.m.visible = far < (GX.Q ? 900 : 450); for (const ax of c.m.userData.axles) { ax.visible = far < 260; ax.rotation.x += c.v * dt / ax.userData.R; }
       if (c.onc && gap < 25 && c.v < 2 && (c.honk -= dt) < 0) { c.honk = 2.5; BY.A && BY.A.honk(0.3); }
       const away = (c.s - S.s);
       if (away < -500 || away > 1300 || c.s < 2 || c.s > P.len - 2) { scene.remove(c.m); traffic.splice(k, 1); spawnVehicle(false); }
@@ -215,7 +197,7 @@
         const wp = new T.Vector3(); w.m.getWorldPosition(wp);
         const d = w.target.clone().sub(wp); d.y = 0;
         if (d.length() < 0.5 || w.t > 4) { w.m.visible = false; S.walkers.splice(k, 1); }
-        else { d.normalize(); w.m.position.x += d.x * dt * 2; w.m.position.z += d.z * dt * 2; w.m.rotation.y = Math.atan2(d.x, d.z); w.m.position.y = wp.y + Math.abs(Math.sin(w.t * 9)) * 0.08; }
+        else { d.normalize(); w.m.position.x += d.x * dt * 2; w.m.position.z += d.z * dt * 2; w.m.rotation.y = Math.atan2(d.x, d.z); if (w.y0 === undefined) w.y0 = w.m.position.y; w.m.position.y = w.y0 + Math.abs(Math.sin(w.t * 9)) * 0.08; }
       }
     }
   }
@@ -339,6 +321,13 @@
   }
 
   // ---------- render placement ----------
+  // 1 when nothing stands between c and the bus at w, less for trees or ground in the way
+  function clearView(c, w) {
+    const dx = w.x - c.x, dz = w.z - c.z, l2 = dx * dx + dz * dz || 1; let sc = 1;
+    for (const t of P.trees) { const f = Math.max(0, Math.min(1, ((t[0] - c.x) * dx + (t[2] - c.z) * dz) / l2)); if (Math.hypot(c.x + dx * f - t[0], c.z + dz * f - t[2]) < 3.6) sc -= f < 0.35 ? 0.5 : 0.2; }
+    for (const f of [0.2, 0.4, 0.6, 0.8]) if (BY.groundAt(P, c.x + dx * f, c.z + dz * f).h > c.y + (w.y + 2 - c.y) * f) sc -= 0.4;
+    return Math.max(0, sc);
+  }
   const camPos = new T.Vector3(), camLook = new T.Vector3(), v3 = new T.Vector3();
   function place(dt) {
     const w = worldPos(S.s, S.l, tmpW);
@@ -355,11 +344,11 @@
     bus.userData.steer.forEach((p) => (p.rotation.y = S.steer));
     bus.userData.wheel.rotation.z = -S.steer * 5;
     bus.userData.charm.rotation.z = Math.sin(S.t * 3) * 0.2 - roll * 4;
-    bus.userData.tail.color.setHex(G.input.brk || G.input.hand ? 0xff2a2a : 0x661111);
+    BY.setBrake(bus, G.input.brk || G.input.hand || S.doorOpen);
     // camera
     const fwd = v3.set(Math.sin(bus.rotation.y), 0, Math.cos(bus.rotation.y));
     if (camMode === 0) {
-      const back = 15 + S.v * 0.12;
+      const back = 14 + S.v * 0.12;
       camPos.lerp(new T.Vector3(w.x - fwd.x * back, w.y + 6.2, w.z - fwd.z * back), S.snap ? 1 : Math.min(1, dt * 3)); S.snap = false;
       const g = BY.groundAt(P, camPos.x, camPos.z, w.a.i);
       camPos.y = Math.max(camPos.y, g.h + 1.5);
@@ -375,17 +364,20 @@
     } else {
       S.camT -= dt;
       if (!S.cine || S.camT <= 0) {
-        const side = Math.random() < 0.5 ? -1 : 1;
-        const p = worldPos(Math.min(P.len - 5, S.s + 60 + S.v * 3), side * (BY.ROUTES[routeIdx].hill ? -6.5 : 9), {});
-        S.cine = new T.Vector3(p.x, p.y + 1.6 + Math.random() * 4, p.z); S.camT = 6;
+        // try a few roadside spots and keep the one with the clearest view of the bus
+        let best = -1;
+        for (let k = 0; k < 8 && best < 1; k++) {
+          const side = Math.random() < 0.5 ? -1 : 1, i = Math.min(P.n - 1, Math.round((S.s + 34 + S.v * 2.4 * Math.random() + k * 3) / P.ds)), wall = BY.ROUTES[routeIdx].hill && side * P.vs[i] < 0;
+          const p = worldPos(i * P.ds, side * (wall || P.flat[i] > 0.1 ? 5.1 : 6.6), {}), c = new T.Vector3(p.x, p.y + 1.5 + Math.random() * 3, p.z), sc = clearView(c, w);
+          if (sc > best) { best = sc; S.cine = c; }
+        }
+        S.camT = 6;
       }
       camera.position.copy(S.cine);
       camera.lookAt(w.x, w.y + 1.8, w.z);
       if (camera.position.distanceTo(bus.position) > 160) S.camT = 0;
       camPos.copy(camera.position);
     }
-    sky.position.copy(camera.position);
-    const d = sun.userData.dir; sun.position.set(camera.position.x + d.x * 100, camera.position.y + d.y * 100, camera.position.z + d.z * 100); sun.target.position.copy(camera.position);
     // skyline peaks by real bearing from the bus's real map position
     const rx = P.rx[w.a.i], rz = P.rz[w.a.i];
     const ox = P.x[w.a.i], oz = P.z[w.a.i];
@@ -402,7 +394,17 @@
       pk.m.scale.set(hh * 1.5, hh, hh * 1.5);
     }
     // villages visible only nearby
-    P.villages.forEach((vg, k) => (vg.visible = Math.abs(P.stops[k].s - S.s) < 900));
+    P.villages.forEach((vg, k) => (vg.visible = Math.abs(P.stops[k].s - S.s) < (GX.Q ? 900 : 550)));
+    BY.updateWorld(P, S.s);
+  }
+  // mirror planes: the road under the bus, and the river surface beside it, both tilted with the grade
+  const view = { bus: null, road: { p: new T.Vector3(), n: new T.Vector3() }, river: null, base: 0 }, river = { p: new T.Vector3(), n: new T.Vector3() };
+  function present(dt) {
+    if (!S || !bus) { GX.render(dt, null); return; }
+    const a = sampleAt(S.s), i = a.i, g = (P.y[Math.min(P.n - 1, i + 4)] - P.y[Math.max(0, i - 4)]) / (8 * P.ds);
+    view.bus = bus; view.road.p.set(a.x, a.y + 0.03, a.z); view.road.n.set(-a.tx * g, 1, -a.tz * g).normalize(); view.base = a.y;
+    if (P.def.river) { river.n.copy(view.road.n); river.p.set(a.x - a.tz * BY.RIVER.d, a.y - BY.RIVER.depth, a.z + a.tx * BY.RIVER.d); view.river = river; } else view.river = null;
+    GX.render(dt, view);
   }
 
   // ---------- HUD ----------
@@ -501,8 +503,9 @@
   let last = 0, hudT = 0;
   function loop(now) {
     requestAnimationFrame(loop);
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    const ms = now - last, dt = Math.min(0.05, ms / 1000 || 0.016); last = now;
     if (G.manual) return;
+    GX.watch(ms);
     frame(dt);
   }
   function frame(dt) {
@@ -517,13 +520,11 @@
     } else {
       // menu flyover: slow orbit
       camera.position.set(Math.sin(now() / 9000) * 50, 30, Math.cos(now() / 9000) * 50); camera.lookAt(0, 0, 0);
-      sky.position.copy(camera.position);
     }
-    if (BY.riverMat && BY.riverMat.map) BY.riverMat.map.offset.y -= dt * 0.1;
-    renderer.render(scene, camera);
+    present(dt);
   }
   function now() { return performance.now(); }
-  G.step = (dt, n, draw) => { for (let k = 0; k < n; k++) { if (state === 'drive') step(dt); } if (draw) { place(dt); hud(); renderer.render(scene, camera); } };
+  G.step = (dt, n, draw) => { for (let k = 0; k < n; k++) { if (state === 'drive') step(dt); } if (draw) { place(dt); hud(); present(dt); } };
   G.door = tryDoor;
   G.horn = function (on) { G.hornHeld = on; BY.A && BY.A.horn(on); };
   G._dbg = () => ({ S, P, traffic, camMode });

@@ -21,7 +21,7 @@
       how4: 'Smooth driving keeps comfort high. Hard braking, fast bends and hitting the rail upset passengers and damage the bus.',
       how5: 'Honk (H) before blind bends marked by the horn sign for a bonus. Mind the 40 km/h limit in villages.',
       how6: 'C changes camera: chase, driver\'s cab, cinematic. P or Esc pauses.',
-      noGL: 'This game needs WebGL, which your browser could not start.', wheel: 'Steer', door: 'Door', horn: 'Horn', cam: 'Cam'
+      noGL: 'This game needs WebGL 2, which your browser could not start.', wheel: 'Steer', door: 'Door', horn: 'Horn', cam: 'Cam'
     },
     ne: {
       loading: 'इन्जिन तताउँदै…', tag: 'नेपालका साँचो राजमार्गमा बस चलाउनुहोस्। हरेक बजारमा रोक्नुहोस्, यात्रुलाई खुसी राख्नुहोस्, समयमै पुग्नुहोस्।',
@@ -42,7 +42,7 @@
       how4: 'बिस्तारै चलाए आराम बढ्छ। कडा ब्रेक, छिटो घुम्ती र रेलिङमा ठोक्किँदा यात्रु दुःखी र बस बिग्रिन्छ।',
       how5: 'हर्न चिन्ह भएको अन्धा घुम्तीअघि H थिचेर बोनस पाउनुहोस्। गाउँमा ४० कि.मि./घण्टा सीमा।',
       how6: 'C ले क्यामेरा बदल्छ। P वा Esc ले रोक्छ।',
-      noGL: 'यो खेललाई WebGL चाहिन्छ, जुन तपाईंको ब्राउजरमा चलेन।', wheel: 'स्टियर', door: 'ढोका', horn: 'हर्न', cam: 'क्यामेरा'
+      noGL: 'यो खेललाई WebGL 2 चाहिन्छ, जुन तपाईंको ब्राउजरमा चलेन।', wheel: 'स्टियर', door: 'ढोका', horn: 'हर्न', cam: 'क्यामेरा'
     }
   };
   BY.lang = 'en';
