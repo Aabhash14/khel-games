@@ -3,6 +3,7 @@ import * as E from './engine.js';
 import { t, num, getLang, setLang, nameOf } from './i18n.js';
 import { sfx, unlock, isMuted, setMuted, riverOn, riverOff, voice, effect, preload } from './audio.js';
 import { shareStory } from './share.js';
+import { attach3d } from './scene3d.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -28,6 +29,7 @@ const ICON = {
 /* ---------- screens + text ---------- */
 
 let screen = 'home';
+let gorge = null; // the 3D scene; it only reads the page, see scene3d.js
 function go(name) {
   screen = name;
   $$('.screen').forEach((s) => s.classList.toggle('on', s.dataset.screen === name));
@@ -36,6 +38,7 @@ function go(name) {
   if (name === 'levels') renderLevels();
   if (name === 'make') renderMake();
   window.scrollTo(0, 0);
+  if (gorge) gorge.kick();
 }
 
 function applyText() {
@@ -134,6 +137,7 @@ function startGame(kind, puzzle, extra = {}) {
   closeSheet();
   go('play');
   lane.style.setProperty('--cap', P.cap);
+  $('.scene').style.setProperty('--rows', Math.ceil(P.ents.length / 2));
   $('#playLabel').textContent = label();
   renderSigns($('#signs'), puzzle);
   buildTokens();
@@ -605,6 +609,12 @@ function openFromHash() {
   return true;
 }
 function escapeHtml(s) { return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`); }
+
+gorge = attach3d(() => ({
+  screen, tokens, basket, seats, ids: G && G.P.ents.map((c) => c.id), busy: !!G && G.busy, over: !!G && G.over,
+  level: G ? Math.min(1, G.hist.length / G.limit) : 0, flooded: !!G && G.over && G.hist.length >= G.limit && !E.isGoal(G.P, G.s), ready: basket.classList.contains('ready'),
+}), $('#btn3d'));
+if (new URLSearchParams(location.search).has('debug')) window.gorge = gorge;
 
 applyText();
 if (!openFromHash()) go('home');

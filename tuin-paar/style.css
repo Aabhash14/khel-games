@@ -374,3 +374,18 @@ legend small { font-weight: 500; color: var(--text-soft); margin-left: 4px; }
   background: linear-gradient(#dff4f000, #dff4f04d); }
 .credits { margin: 18px 0 4px; font-size: 12px; line-height: 1.5; color: var(--text-soft); }
 .credits a { color: inherit; text-underline-offset: 2px; }
+
+/* ---- 3D gorge: one canvas draws the scene, the page keeps the buttons, names and focus rings ---- */
+#btn3d { font: 400 15px/1 Anton, sans-serif; letter-spacing: .03em; color: var(--text-soft); }
+#btn3d[aria-pressed="true"] { background: var(--gold); color: var(--ink); }
+.gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.has3d .hero-art { height: 236px; border-radius: 18px; margin-inline: 0; background: #241d19; }
+.has3d .hero-art > :not(.gl), .has3d .scene .cable, .has3d .scene .flags, .has3d .scene .post, .has3d .hanger::before, .has3d .hanger::after, .has3d .seats::before { display: none; }
+.has3d .scene { background: #241d19; }
+.has3d .gorge { min-height: max(236px, calc(48px + var(--rows, 3) * 74px)); }
+.has3d .bank::before, .has3d .tok::before { content: none; }
+.has3d .river, .has3d .tok .fig { visibility: hidden; }
+.has3d .hanger { border-color: #0000; }
+.has3d .seats, .has3d .basket.ready .seats { background: none; box-shadow: none; }
+.has3d .seat-slot { border-color: #ffe9c44d; }
+@media (max-height: 700px) { .has3d .hero-art { height: 176px; } }
