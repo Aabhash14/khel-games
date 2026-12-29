@@ -2,10 +2,10 @@
 // Pages: network first, so online players always get the newest version.
 // Scripts, styles, fonts and icons: cache first. They are versioned (?v=N), so a
 // new release has new URLs and is fetched fresh. Bump V here and in index.html together.
-const V = 17;
-const CACHE = 'ipl-auction-v17';
+const V = 18;
+const CACHE = 'ipl-auction-v18';
 const ASSETS = ['./', './index.html', `./style.css?v=${V}`, './icon.svg', './manifest.webmanifest',
-  ...['data', 'rules', 'engine', 'world', 'season', 'i18n', 'audio', 'match', 'league', 'share', 'main', 'tour'].map((m) => `./js/${m}.js?v=${V}`),
+  ...['data', 'rules', 'engine', 'world', 'season', 'i18n', 'audio', 'match', 'league', 'share', 'hall-gfx', 'hall', 'main', 'tour', 'vendor/three.min'].map((m) => `./js/${m}.js?v=${V}`),
   './fonts/anton-400-latin.woff2', './fonts/mukta-500-latin.woff2', './fonts/mukta-500-devanagari.woff2',
   './fonts/mukta-800-latin.woff2', './fonts/mukta-800-devanagari.woff2'];
 

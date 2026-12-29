@@ -4,7 +4,7 @@
 
 You run one IPL franchise through a full mega auction against nine computer-run franchises, then through the whole IPL season. Every match is simulated ball by ball, and you play your own matches live.
 
-Plain HTML, CSS and JavaScript. No framework, no build step, no backend. Works offline once loaded. English and Nepali.
+Plain HTML, CSS and JavaScript, with three.js (included) for the 3D hall. No framework, no build step, no backend. Works offline once loaded. English and Nepali.
 
 ## Flow
 
@@ -75,10 +75,22 @@ The real 2027 event is a *mini* auction (no RTM; the purse is not announced yet)
 | `js/match.js` | Ball-by-ball T20 engine: outcome odds, bowler choice, dismissals, extras and free hits, results, player of the match, compact scorecards |
 | `js/league.js` | Fixtures, playoffs, points table with NRR, every stats leaderboard |
 | `js/tour.js` | Season screens: hub, pre-match (toss + XI), the live broadcast, scorecards |
+| `js/hall.js` | The 3D auction hall: stage, LED wall, auctioneer and gavel, player badge, trophy, ten team tables; camera framing, automatic quality, the 3D button. Display only, `main.js` tells it about lots, bids, calls and sales |
+| `js/hall-gfx.js` | The hall's renderer: PBR textures drawn on the GPU, planar mirrors, bloom, colour grade |
+| `js/vendor/three.min.js` | three.js r149, loaded only when 3D is on |
 | `js/main.js` | Screens, the live clock, modals, saving |
 | `js/i18n.js` | English + Nepali text and money formatting (₹ Cr / करोड) |
 | `js/audio.js` | Synthesised paddle, bell, gavel and crowd that swells with the price |
 | `js/share.js` | Story image |
+
+## 3D auction hall
+
+- **Geometry:** everything is modelled in code (bevelled podium, gavel and block, truss with moving heads, chairs, laptops, glasses, people, trophy) and merged into one mesh per material.
+- **PBR textures:** marble, walnut, cloth, leather, brushed brass, steel and wall panels. Each set has colour, normal, roughness and metalness maps, made on the GPU at start, so there are no image files.
+- **Planar reflections:** the hall floor and the stage top each mirror the scene. The marble's roughness blurs the image and its normals bend it.
+- **Emissive bloom:** the LED wall, light strips, lamps and signs are brighter than white; a multi-size blur spreads that light.
+- **It follows the auction:** the wall shows the player, bid and leading team; that team's paddle goes up at its table and the stage lights take its colour; the gavel falls on a sale.
+- **Quality:** a short benchmark picks one of three levels, and it steps down if the device can't keep up. Without WebGL2, or with the **3D** button off, the flat SVG hall is used. Reduced motion stops the camera and light movement.
 
 ## Data notes
 

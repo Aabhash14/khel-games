@@ -9,6 +9,7 @@
   const A = IPLA.audio;
   const W = IPLA.world;
   const { shareImage } = IPLA.share;
+  const hall = IPLA.hall; // the 3D auction hall (display only)
 
   const $ = (id) => document.getElementById(id);
   const P = E.P;
@@ -95,6 +96,7 @@
     window.scrollTo(0, 0);
     if (name !== 'auction') { A.crowdOff(); $('barMid').textContent = ''; }
     if (name === 'home') renderHome();
+    hall.screen();
   }
 
   function setUserColour() {
@@ -238,6 +240,8 @@
     const L = E.currentLot(S);
     lot = E.startLot(S, L.pid);
     lot.set = L.set; lot.open = false; lot.done = false;
+    const lp = P[L.pid]; const lt = teamById[lp.team];
+    hall.lot({ name: lp.name, ini: initials(lp.name), c1: lt ? lt.c1 : (COUNTRIES[lp.country] || [, , '#2a3350'])[2], c2: lt ? lt.c2 : '#8a93b8', ink: lt ? lt.ink : '#ffffff' }, money(lot.base));
     if (ffSet != null && (L.set !== ffSet || (S.star.includes(L.pid) && !maxFor(L.pid)))) ffSet = null;
     renderCard(true);
     renderBid();
@@ -261,7 +265,7 @@
     clearTimeout(commT);
     el.className = `comm ${kind}`;
     el.textContent = msg;
-    if (msg) { void el.offsetWidth; el.classList.add('flash'); commT = setTimeout(() => el.classList.add('fade'), 2400); }
+    if (msg) { void el.offsetWidth; el.classList.add('say'); commT = setTimeout(() => el.classList.add('fade'), 2400); }
   }
   // Heat fades two light layers. Only opacity changes, so the compositor does the work.
   // The red layer sits inside the gold one, so it shows at heat², only in a real bidding war.
@@ -271,6 +275,7 @@
     h = Math.round(Math.max(0, Math.min(1, h)) * 100) / 100;
     if (h === heatNow) return;
     heatNow = h;
+    hall.heat(h);
     heatEl.style.opacity = heatRed.style.opacity = String(h);
   }
   const tierLabel = (tier) => [5, 10, 15, 20, 25][tier - 1];
@@ -323,7 +328,7 @@
     v.classList.toggle('t3', tier === 3); v.classList.toggle('t4', tier === 4); v.classList.toggle('t5', tier >= 5);
     if (bump) { v.classList.remove('bump'); void v.offsetWidth; v.classList.add('bump'); }
     renderPaddle();
-    document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('lead', c.dataset.t === lot.bidder));
+    document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('lead', c.dataset.team === lot.bidder));
   }
 
   function jumpAmount() {
@@ -361,7 +366,7 @@
     if (!b.children.length) {
       for (const T of TEAMS) {
         const c = document.createElement('button');
-        c.type = 'button'; c.className = 'chip'; c.dataset.t = T.id; c.setAttribute('role', 'listitem');
+        c.type = 'button'; c.className = 'chip'; c.dataset.team = T.id; c.setAttribute('role', 'listitem');
         teamVars(c, T.id);
         c.innerHTML = `<span class="ch-code">${T.id}</span><span class="ch-p"></span><span class="ch-n"></span><span class="ch-pad" aria-hidden="true"></span>`;
       c.title = `${T.name} · ${t(`persona_${T.bid}`)}`;
@@ -371,7 +376,7 @@
     }
     const nem = E.nemesis(S);
     for (const c of b.children) {
-      const id = c.dataset.t; const n = E.counts(S, id);
+      const id = c.dataset.team; const n = E.counts(S, id);
       c.classList.toggle('me', id === S.user);
       c.classList.toggle('nem', !!nem && nem.team === id);
       c.querySelector('.ch-p').textContent = `${crShort(S.teams[id].purse)}`;
@@ -421,8 +426,8 @@
     const tick = (now) => {
       if (!hammer) return;
       const f = Math.min(1, (now - hammer.start) / hammer.dur);
-      if (hammer.stage < 1 && f >= 0.4) { hammer.stage = 1; call.textContent = t('once'); call.classList.remove('hot'); if (lot.bid != null) A.bell(1, lot.bid); if (!timers.ai) scheduleAI(); }
-      if (hammer.stage < 2 && f >= 0.72) { hammer.stage = 2; call.textContent = t('twice'); call.classList.add('hot'); if (lot.bid != null) A.bell(2, lot.bid); if (!timers.ai) scheduleAI(); }
+      if (hammer.stage < 1 && f >= 0.4) { hammer.stage = 1; hall.call(1); call.textContent = t('once'); call.classList.remove('hot'); if (lot.bid != null) A.bell(1, lot.bid); if (!timers.ai) scheduleAI(); }
+      if (hammer.stage < 2 && f >= 0.72) { hammer.stage = 2; hall.call(2); call.textContent = t('twice'); call.classList.add('hot'); if (lot.bid != null) A.bell(2, lot.bid); if (!timers.ai) scheduleAI(); }
       if (f >= 1) { hammer = null; hammerDown(); return; }
       timers.raf = requestAnimationFrame(tick);
     };
@@ -463,6 +468,7 @@
     const before = { bidder: lot.bidder, bid: lot.bid, in: new Set(lot.in), top: S.top || 0 };
     E.placeBid(lot, team, amt);
     raisePaddle(team, amt);
+    hall.bid(team, money(amt), crShort(amt));
     const mine = team === S.user;
     A.paddle(mine, amt);
     if (info.jump) A.jump();
@@ -655,6 +661,7 @@
       el.innerHTML = `<b>${t('unsold')}</b>`;
     }
     el.hidden = false;
+    hall.sold(team, team ? money(price) : money(lot.base), team ? `${t('sold')} · ${team}` : t('unsold'));
     renderBoard(); renderMine(); renderTicker();
     A.heat(0.05);
   }
@@ -754,7 +761,7 @@
 
   // A team raises its paddle at its table on the board.
   function raisePaddle(team, amt) {
-    const pad = document.querySelector(`.chip[data-t="${team}"] .ch-pad`);
+    const pad = document.querySelector(`.chip[data-team="${team}"] .ch-pad`);
     if (!pad) return;
     pad.textContent = crShort(amt);
     pad.classList.remove('up'); void pad.offsetWidth; pad.classList.add('up');

@@ -302,7 +302,7 @@ button:disabled { cursor: default; }
 
 /* ---------- heat, commentary, jump ---------- */
 .comm { margin: 6px auto 0; min-height: 1.5em; max-width: 34ch; font-weight: 800; font-size: 0.95rem; line-height: 1.25; color: var(--ink); }
-.comm.flash { animation: commIn 0.35s ease both; }
+.comm.say { animation: commIn 0.35s ease both; }
 .comm.hot { color: #ff9a4d; }
 .comm.tell { color: var(--mute); font-style: italic; }
 @keyframes commIn { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
@@ -639,3 +639,40 @@ body { background: var(--bg); }
 .stat.top10 td:nth-child(2) { text-align: left; min-width: 140px; }
 .stat.top10 th:nth-child(2) { text-align: left; }
 .stat.top10 { margin-bottom: 6px; }
+
+/* ---------- 3D auction hall (js/hall.js) ----------
+   html.has3d = the 3D hall is running. Phones get a stage band above the player card;
+   wide screens dock the controls on the right and leave the rest of the window to the hall. */
+#hall3d { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+.has3d #hall3d { display: block; }
+.has3d .hall svg { display: none; }
+.has3d body:is([data-screen="home"], [data-screen="mode"], [data-screen="pick"]) .hall { opacity: 0.45; }
+#btn3d { font: 400 0.85rem/1 var(--display); letter-spacing: 0.04em; color: var(--mute); }
+#btn3d[aria-pressed="true"] { color: var(--gold-ink); background: var(--gold); border-color: transparent; }
+.stage3d { display: none; }
+#stage { overflow-x: clip; }
+.has3d .bid-zone { background: linear-gradient(90deg, rgba(6, 17, 54, 0.5), rgba(10, 26, 80, 0.94) 14%, rgba(10, 26, 80, 0.94) 86%, rgba(6, 17, 54, 0.5)); }
+.has3d .pd-note { text-shadow: 0 1px 4px #000; }
+@media (max-width: 999px) {
+  .has3d .stage3d { display: block; flex: none; height: clamp(110px, 19vh, 230px); }
+}
+@media (min-width: 1000px) {
+  .has3d body[data-screen="auction"] .app { margin-right: clamp(16px, 3vw, 56px); width: min(480px, 40vw); }
+  .has3d body[data-screen="auction"]::before { content: ""; position: fixed; z-index: -1; inset: 0 0 0 auto; width: calc(min(480px, 40vw) + clamp(16px, 3vw, 56px) + 60px); background: linear-gradient(90deg, transparent, rgba(4, 11, 38, 0.82) 60px); }
+}
+/* phones: tighter card and controls, so the paddle stays on the first screen under the stage */
+@media (max-width: 560px) {
+  .has3d .card { padding: 10px 12px; }
+  .has3d .card .avatar { display: none; }
+  .has3d .card-facts { margin-top: 8px; }
+  .has3d .needs { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .has3d .bid-zone { padding: 5px 16px 4px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 8px; }
+  .has3d .bid-zone > * { grid-column: 1 / -1; }
+  .has3d .bid-zone .bid-k { grid-column: 1; text-align: left; line-height: 1.2; }
+  .has3d .bid-zone .bid-v { grid-column: 2; }
+  .has3d .bid-zone .bidder { grid-column: 3; margin: 0; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 0.8rem; line-height: 1.2; text-align: right; }
+  .has3d .bid-zone .hammer { width: 100%; margin-top: 4px; }
+  .has3d .bid-zone .comm { margin-top: 1px; }
+  .has3d .bid-zone .call { margin-top: 2px; font-size: 1rem; }
+  .has3d .pd-disc { width: 112px; height: 112px; }
+}
