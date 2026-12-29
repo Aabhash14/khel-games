@@ -13,3 +13,6 @@ node_modules/
 # Local tooling cache
 .impeccable/
 **/.impeccable/
+
+# Python bytecode
+__pycache__/
