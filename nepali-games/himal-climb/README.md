@@ -4,7 +4,7 @@
 
 Climb the 10 highest mountains on Earth, one level each, from the lowest (Annapurna I, 8,091 m) to the highest (Sagarmatha / Everest, 8,849 m). Every level follows the mountain's real standard route with its usual camp heights and named stretches: icefalls crossed on ladders, rock bands, couloirs, the death zone above 8,000 m, oxygen bottles, and a night summit push that ends at sunrise. Summit a mountain to unlock the next one. Each run ends at the summit: the challenge is to get there, and then to get there faster.
 
-Plain HTML, CSS and JavaScript: no framework, no build step, no audio or image files. Free to host.
+The mountain is drawn in 3D with WebGL2 (three.js, stored in `js/vendor/`). Devices without WebGL2 get the simpler 2D drawing. Plain HTML, CSS and JavaScript: no build step, no audio, image or model files. Free to host.
 
 ## Levels
 
@@ -52,6 +52,12 @@ Camp heights vary between sources and seasons. The game uses commonly quoted val
 - The yellow fixed rope runs from base camp to the top, and the climber stays clipped to it; crampons and an ice axe on snow and ice, an oxygen cylinder and hose on oxygen
 - Night summit push (stars, headlamp), sunrise, deep-blue morning sky on top
 - Jet-stream wind and heavy breathing on summit day
+- 3D graphics, all made in code:
+  - Detailed models: broken rock, serac blocks, crevasses, camps with tents and lanterns, ladders, oxygen bottles and a fully geared climber
+  - PBR textures (colour, bumps, roughness, metal) for rock, moraine, snow, ice, fabric, metal and plastic, lit by the sky
+  - Planar reflections in the glacier lake, the ice on camp terraces and glassy ice walls
+  - Emissive bloom on cracked holds, the headlamp, lanterns, oxygen gauges and the sun
+  - Volumetric fog: drifting mist with light shafts, the headlamp beam, and a sea of clouds between the peaks
 - Tents and prayer flags at every camp, the flag of Nepal on the summit
 - Sound generated in code: mountain wind, singing bowl at camps, bansuri-style tunes
 - Nepali / English toggle (Nepali uses Devanagari digits)
@@ -68,6 +74,8 @@ python -m http.server 8000
 
 Or double-click `index.html` (everything works except offline mode).
 
+Graphics quality is chosen automatically and steps down if frames are slow. To fix it, add `?q=0` (fastest) to `?q=3` (best); `?q=0` turns off reflections, bloom and volumetric fog. `?2d` shows the 2D drawing.
+
 For testing, add `?all` to the address (`.../himal-climb/?all`) to open every mountain without saving the unlocks.
 
 ## Files
@@ -81,7 +89,10 @@ For testing, add `?all` to the address (`.../himal-climb/?all`) to open every mo
 | `js/i18n.js` | English and Nepali text, Devanagari digits |
 | `js/draw.js` | The game canvas and small drawing helpers (rounded boxes, lines, outlined text, the flag of Nepal) |
 | `js/audio.js` | Sound generated in code: wind, singing bowl, bansuri, effects |
-| `js/main.js` | Levels, wall generation, climbing, hazards, oxygen, scenery, screens, input and the main loop |
+| `js/gfx.js` | Graphics engine: textures, materials, sky, reflections, fog, bloom and quality levels |
+| `js/scene3d.js` | The 3D world: mountain, camps, holds, climber, falling ice, light and camera |
+| `js/vendor/three.min.js` | three.js r149 (MIT licence) |
+| `js/main.js` | Levels, wall generation, climbing, hazards, oxygen, 2D fallback scenery, HUD, screens, input and the main loop |
 | `sw.js` | Offline support (network first: players always get the newest version when online) |
 | `manifest.webmanifest`, `icon.svg` | Install-to-home-screen support |
 

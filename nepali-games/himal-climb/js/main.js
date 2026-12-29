@@ -19,6 +19,11 @@
     finalCamp: $('finalCamp'), finalTime: $('finalTime'), newBest: $('newBest'),
   };
 
+  // The 3D view (js/gfx.js, js/scene3d.js) draws the world; without WebGL2, or with ?2d, the 2D drawing below takes over.
+  // It takes a moment to build, so the 2D view also covers the menu until then.
+  let world = null, loading = !!(HC.scene3d && HC.scene3d.init($('gl'))), startWhenReady = false;
+  if (!loading) $('gl').remove();
+
   const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   // ---------- Level ----------
@@ -114,7 +119,8 @@
     colW = wallW / 3;
     rowH = colW * 0.6;
     playerY = H * 0.68;
-    buildPeaks();
+    if (world) world.resize();
+    if (!world) buildPeaks();
     wallFill = {};
     for (const [k, v] of Object.entries(TERRAIN)) {
       const g = ctx.createLinearGradient(wallX, 0, wallX + wallW, 0);
@@ -161,7 +167,8 @@
   const difficulty = () => diffAt(maxRow);
   const rowAtY = (y) => camRow + (playerY - y) / rowH;
   // The fixed rope Sherpas string up the route, from Base Camp to the top.
-  const ropeX = (r) => wallX + wallW * (0.5 + 0.36 * Math.sin(r * 0.085) + 0.06 * Math.sin(r * 0.31));
+  const ropeCol = (r) => 1.08 * Math.sin(r * 0.085) + 0.18 * Math.sin(r * 0.31); // in columns from the middle
+  const ropeX = (r) => wallX + colW * (1.5 + ropeCol(r));
   function skyAt(alt) {
     let k = 0;
     while (k < SKY.length - 2 && alt > SKY[k + 1][0]) k++;
@@ -204,7 +211,7 @@
     }
     return { cells, ledge: false, camp: -1, mark: -1, tea, kind };
   }
-  function ensureRows() { while (rows.length < pr + 18) rows.push(genRow(rows.length)); }
+  function ensureRows() { while (rows.length < pr + 34) rows.push(genRow(rows.length)); }
 
   function newRun(demo) {
     isDemo = demo;
@@ -670,11 +677,11 @@
 
   function drawLedge(i, y, row) {
     const x0 = wallX - colW * 0.08, w = wallW + colW * 0.16;
-    if (row.mark >= 0) {
+    if (!world && row.mark >= 0) {
       const m = MARKS[row.mark];
       if (m.note === 'swap') for (let k = 0; k < 4; k++) drawO2(wallX + colW * (0.05 + k * 0.16), y + rowH * 0.05); // the oxygen stash
     }
-    if (row.camp >= 0) {
+    if (!world && row.camp >= 0) {
       drawPrayerFlags(edgeL(i) - 4, edgeR(i) + 4, y - rowH * 0.52, rowH * 0.1); // kept below the next row of holds
       if (row.camp === SUMMIT) drawNepalFlag(colX(1) + colW * 0.25, y + rowH * 0.05, rowH * 0.55);
       else { // tent
@@ -683,8 +690,10 @@
         ctx.fillStyle = '#7a3d0a'; ctx.beginPath(); ctx.moveTo(tx - tw * 0.12, ty); ctx.lineTo(tx, ty - th * 0.55); ctx.lineTo(tx + tw * 0.12, ty); ctx.closePath(); ctx.fill();
       }
     }
-    ctx.fillStyle = '#41444e'; rr(ctx, x0, y, w, rowH * 0.3, rowH * 0.1); ctx.fill();
-    ctx.fillStyle = '#f4f8fc'; rr(ctx, x0, y - rowH * 0.05, w, rowH * 0.12, rowH * 0.06); ctx.fill();
+    if (!world) {
+      ctx.fillStyle = '#41444e'; rr(ctx, x0, y, w, rowH * 0.3, rowH * 0.1); ctx.fill();
+      ctx.fillStyle = '#f4f8fc'; rr(ctx, x0, y - rowH * 0.05, w, rowH * 0.12, rowH * 0.06); ctx.fill();
+    }
     const label = row.camp >= 0 ? `${campName(row.camp)} · ${fmtAlt(CAMPS[row.camp].m)}` : row.mark >= 0 ? `${MARKS[row.mark][lang]} · ${fmtAlt(MARKS[row.mark].m)}` : '';
     if (label) {
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
@@ -717,6 +726,7 @@
       if (!row || row.sky) continue;
       const y = rowY(i);
       if (row.ledge) { drawLedge(i, y, row); continue; }
+      if (world) continue;
       const ice = TERRAIN[terrainOf(i)].ice;
       for (let c = 0; c < 3; c++) {
         const cell = row.cells[c];
@@ -797,7 +807,7 @@
         ctx.fillStyle = '#f5c518'; ctx.strokeStyle = '#2a1a14'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
         ctx.beginPath(); ctx.moveTo(x, ty - ts); ctx.lineTo(x + ts, ty + ts * 0.75); ctx.lineTo(x - ts, ty + ts * 0.75); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#2a1a14'; ctx.fillRect(x - ts * 0.08, ty - ts * 0.45, ts * 0.16, ts * 0.65); dot(x, ty + ts * 0.42, ts * 0.1);
-      } else {
+      } else if (!world) {
         const rad = colW * 0.22;
         ctx.save(); ctx.translate(x, r.y); ctx.rotate(r.rot);
         if (r.ice) { // a serac block: angular, glassy blue-white
@@ -878,14 +888,29 @@
     }
   }
 
+  // What the 3D view needs to draw this frame. Rows, columns and pixels stay exactly as the game uses them.
+  function snapshot(shakeX, shakeY) {
+    const alt = rowAlt(pr), a = altT();
+    return {
+      W, H, colW, playerY, camRow, rows, pr, rocks, time, armUp, animT, shakeX, shakeY, level: LV, summit: SUMMIT, summitRow: SUMMIT_ROW, ropeRow: ROPE_ROW, ropeX: ropeCol,
+      ledges: [...CAMP_AT.keys(), ...MARK_AT.keys()], terrain: terrainOf, icy: (r) => TERRAIN[terrainOf(clamp(r, 0, SUMMIT_ROW))].ice, stash: (m) => MARKS[m].note === 'swap',
+      col: dispCol(), colTo: pc, row: dispRow(), fall: falling ? fall : null, stun: stunT > 0, invuln: invulnT > 0, won: won > 0 && !isDemo, onO2: o2 > 0 && alt >= O2_ALT && !isDemo,
+      toX: (px) => (px - wallX) / colW - 1.5, toY: (py) => rowAtY(py) * 0.6,
+      sky: skyAt(camAlt()), altK: a, calm: reduceMotion, windX: 0.35 + 0.9 * a + (camAlt() > DEATH_ALT ? 1.6 : 0), snowAmt: 0.25 + 0.6 * a,
+      mist: { ice: 0.032, blueice: 0.02, moraine: 0.022 }[terrainOf(clamp(Math.round(camRow), 0, SUMMIT_ROW))] || (camAlt() > DEATH_ALT ? 0.034 : 0.018),
+    };
+  }
+
   function render() {
+    const sx = shake > 0 ? (Math.random() - 0.5) * shake : 0, sy = shake > 0 ? (Math.random() - 0.5) * shake : 0;
     ctx.save();
-    if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-    drawSky();
-    drawWall();
+    if (world) { world.render(frameDt, snapshot(sx, sy)); ctx.clearRect(0, 0, W, H); }
+    ctx.translate(sx, sy);
+    if (!world) { drawSky(); drawWall(); }
     drawRows();
     const s = rowH * 0.38;
-    if (falling) drawClimber(fall.x, fall.y, s, fall.rot);
+    if (world) { /* the climber is part of the 3D scene */ }
+    else if (falling) drawClimber(fall.x, fall.y, s, fall.rot);
     else {
       const jitter = stunT > 0 ? Math.sin(time * 60) * s * 0.15 : 0;
       const alpha = invulnT > 0 && Math.sin(time * 30) > 0 ? 0.45 : 1;
@@ -893,7 +918,7 @@
     }
     drawRocks();
     const sky = skyAt(camAlt());
-    if (sky.night > 0.02) { // night: only the headlamp lights the wall
+    if (!world && sky.night > 0.02) { // night: only the headlamp lights the wall
       const hx = falling ? fall.x : colX(dispCol()), hy = (falling ? fall.y : rowY(dispRow())) - rowH * 0.6;
       const g = ctx.createRadialGradient(hx, hy, rowH * 0.6, hx, hy, Math.max(W, H) * 0.75);
       g.addColorStop(0, 'rgba(7,11,36,0)'); g.addColorStop(0.35, `rgba(7,11,36,${0.45 * sky.night})`); g.addColorStop(1, `rgba(7,11,36,${0.7 * sky.night})`);
@@ -907,7 +932,7 @@
       ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, H + 40);
     }
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    const flakes = Math.floor(30 + 120 * altT());
+    const flakes = world ? 0 : Math.floor(30 + 120 * altT());
     for (let i = 0; i < flakes; i++) { const f = snow[i]; ctx.fillRect(f.x, f.y, f.s, f.s); }
     for (const p of particles) {
       ctx.globalAlpha = 1 - p.life / p.max; ctx.fillStyle = p.color;
@@ -951,7 +976,7 @@
   const climbed = (i) => !!(prog.rec[MOUNTAINS[i].id] || {}).time;
   function selectLevel(i, demo = true) {
     loadLevel(i); useRecord(); store.set('hc_level', LV);
-    buildPeaks();
+    if (!world) buildPeaks();
     if (demo) newRun(true); // the menu background climbs the chosen mountain
     renderPicker();
   }
@@ -996,6 +1021,7 @@
   function start() {
     if (!isOpen(LV)) return;
     audio.init();
+    if (loading) { startWhenReady = true; ui.play.textContent = t('loading'); return; }
     newRun(false);
     toasts.push({ text: MT[lang], sub: `${fmtAlt(MT.m)} · ${MT.route[L2()]}`, color: '#ffffff' });
     state = 'play';
@@ -1100,11 +1126,21 @@
   setMuteUI();
   applyLang();
 
-  let last = performance.now();
+  if (loading) {
+    HC.scene3d.load().then((ok) => {
+      loading = false;
+      if (ok) { world = HC.scene3d; world.resize(); } else { $('gl').remove(); buildPeaks(); }
+      ui.play.textContent = t('play');
+      if (startWhenReady) start();
+    });
+  }
+
+  let last = performance.now(), frameDt = 0;
   function frame(now) {
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
     update(dt);
+    frameDt = dt;
     render();
     requestAnimationFrame(frame);
   }
