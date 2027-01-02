@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Provenance: hand-authored for this repo; matches ring-road-race (Safa Tempo on the Ring Road at dusk, Swayambhu behind). -->
+  <defs><clipPath id="rr-c"><rect x="24" y="52" width="464" height="408" rx="44"/></clipPath><linearGradient id="rr-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f7c"/><stop offset=".55" stop-color="#e8875a"/><stop offset="1" stop-color="#ffd08a"/></linearGradient></defs>
+  <g clip-path="url(#rr-c)">
+    <rect width="512" height="512" fill="url(#rr-s)"/>
+    <path d="M0 236 60 176l34 30 52-74 40 52 44-34 58 66 50-70 46 50 34-28 94 80v70H0z" fill="#f7e6dc"/><path d="M146 132l40 52-22 40-34-36zM338 146l46 50-20 34-38-40z" fill="#c9a3ae"/>
+    <path d="M0 262q120-56 250-14t262-12v90H0z" fill="#5b4a5c"/>
+    <path d="M330 252h84l-8-14h-68z" fill="#f4efe4"/><path d="M340 238a32 30 0 0 1 64 0z" fill="#fff"/><path d="M362 190h20v20h-20zM364 190l8-34 8 34z" fill="#f2b51d"/><path d="M367 199h4M374 199h4" stroke="#17171a" stroke-width="3"/>
+    <g><path d="M24 210h74v110H24z" fill="#a04a34"/><path d="M98 232h56v84H98z" fill="#e7c07a"/><path d="M430 226h60v94h-60z" fill="#8fb9b4"/><g fill="#ffe2a0"><path d="M38 226h16v18H38zM68 258h16v18H68zM110 246h13v16h-13zM132 276h13v16h-13zM444 242h14v16h-14zM468 272h14v16h-14z"/></g><g fill="#33243a"><path d="M68 226h16v18H68zM38 258h16v18H38zM132 246h13v16h-13zM110 276h13v16h-13zM468 242h14v16h-14zM444 272h14v16h-14z"/></g></g>
+    <path d="M0 312h512v200H0z" fill="#3c3b40"/><g><path d="M0 304h512v24H0z" fill="#f2efe6"/><path d="M0 304h64v24H0zM128 304h64v24h-64zM256 304h64v24h-64zM384 304h64v24h-64z" fill="#1e5fae"/></g>
+    <path d="M0 436h90l-12 12H0zM150 436h110l-12 12H138zM320 436h110l-12 12H308z" fill="#f2efe6"/>
+    <g stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".6"><path d="M34 350h56M30 378h34M44 404h44"/></g>
+  </g>
+  <g transform="translate(252 318) scale(1.32)"><ellipse cx="4" cy="104" rx="138" ry="9" fill="#17171a" opacity=".5"/><path d="M-126 62V-62c0-12 7-18 18-18H18c10 0 14 4 18 12h34c12 0 19 6 24 18l22 58c5 13 6 26 4 42l-3 12z" fill="#f2efe6"/><path d="M-126 6H112l5 20h-243z" fill="#17963f"/><g fill="#1b242c"><path d="M-112-56h34v42h-34zM-70-56h34v42h-34zM-28-56H6v42h-34zM30-46h30v38H30zM70-46h4c6 0 10 3 13 10l12 28H70z"/></g><path d="M18-66V62" stroke="#a9a493" stroke-width="3"/><path d="M78 62h48c0-14-12-22-26-22s-22 8-22 22z" fill="#17963f"/><circle cx="112" cy="38" r="9" fill="#ffe7a6" stroke="#17963f" stroke-width="5"/><text x="-44" y="52" font-family="Mukta, sans-serif" font-weight="800" font-size="23" text-anchor="middle" fill="#c4161d">सफा टेम्पो</text><g><circle cx="-76" cy="76" r="27" fill="#17171a"/><circle cx="-76" cy="76" r="13" fill="#8a8173"/><circle cx="100" cy="78" r="25" fill="#17171a"/><circle cx="100" cy="78" r="12" fill="#8a8173"/></g></g>
+</svg>

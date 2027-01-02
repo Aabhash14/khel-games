@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#c0141d"/>
+  <rect x="40" y="40" width="432" height="432" rx="84" fill="none" stroke="#fff" stroke-width="14"/>
+  <path d="M196 404 226 190h60l30 214z" fill="#141416"/>
+  <path d="M252 210h8l3 40h-14zM246 272h20l4 50h-28zM240 346h32l3 52h-38z" fill="#ffb52e"/>
+  <path d="M116 190 184 122l28 30 44-50 44 50 28-30 68 68z" fill="#fff"/>
+  <g transform="translate(256 322) scale(1.2)"><ellipse cx="4" cy="104" rx="138" ry="9" fill="#17171a" opacity=".5"/><path d="M-126 62V-62c0-12 7-18 18-18H18c10 0 14 4 18 12h34c12 0 19 6 24 18l22 58c5 13 6 26 4 42l-3 12z" fill="#f2efe6"/><path d="M-126 6H112l5 20h-243z" fill="#17963f"/><g fill="#1b242c"><path d="M-112-56h34v42h-34zM-70-56h34v42h-34zM-28-56H6v42h-34zM30-46h30v38H30zM70-46h4c6 0 10 3 13 10l12 28H70z"/></g><path d="M18-66V62" stroke="#a9a493" stroke-width="3"/><path d="M78 62h48c0-14-12-22-26-22s-22 8-22 22z" fill="#17963f"/><circle cx="112" cy="38" r="9" fill="#ffe7a6" stroke="#17963f" stroke-width="5"/><text x="-44" y="52" font-family="Mukta, sans-serif" font-weight="800" font-size="23" text-anchor="middle" fill="#c4161d">सफा टेम्पो</text><g><circle cx="-76" cy="76" r="27" fill="#17171a"/><circle cx="-76" cy="76" r="13" fill="#8a8173"/><circle cx="100" cy="78" r="25" fill="#17171a"/><circle cx="100" cy="78" r="12" fill="#8a8173"/></g></g>
+</svg>

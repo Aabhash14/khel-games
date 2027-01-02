@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ring Road Race · रिङरोड रेस</title>
+  <meta name="description" content="3D car racing in Nepal. Race a Safa Tempo, a Sajha bus, a rickshaw or a dirt bike: Kathmandu's Ring Road at dusk, a loop round Phewa Lake, or gravel from Jomsom to Muktinath. English and Nepali.">
+  <meta name="theme-color" content="#c0141d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/mukta-800-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=18">
+</head>
+<body>
+  <canvas id="gl" aria-label="Ring Road Race"></canvas>
+
+  <div id="loading" class="screen show"><div class="plate red big"><span lang="ne">बा २ च</span><b lang="ne">५०२१</b></div><p data-t="loading">Closing the road…</p></div>
+
+  <main id="menu" class="screen">
+    <header class="bar">
+      <a class="ic" href="../" aria-label="Khel home" data-a="khel"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+      <span class="sp"></span>
+      <button class="ic txt" id="howBtn" type="button" aria-label="How to race" data-a="how">?</button>
+      <button class="ic txt" id="lang" type="button" aria-label="Change language" data-a="language">ने</button>
+      <button class="ic" id="snd" type="button" aria-label="Sound" data-a="sound"><svg viewBox="0 0 24 24"><path class="f" d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+    </header>
+    <div class="head"><h1 class="plate red title"><span id="title"></span></h1><p id="tag" data-t="tag"></p></div>
+    <div class="dock">
+      <section class="tracks" id="tracks" role="radiogroup" aria-label="Circuit" data-a="circuit"></section>
+      <section class="garage" aria-label="Vehicle" data-a="vehicle">
+        <div class="pick">
+          <button class="ic" id="prev" type="button" aria-label="Previous vehicle" data-a="prevCar"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <div class="who" aria-live="polite"><b id="cName"></b><small id="cSub"></small></div>
+          <button class="ic" id="nextCar" type="button" aria-label="Next vehicle" data-a="nextCar"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <div class="stats" id="stats"></div>
+        <div class="paints" id="paints" role="radiogroup" aria-label="Colour" data-a="colour"></div>
+      </section>
+      <section class="go">
+        <div class="seg" id="level" role="radiogroup" aria-label="Rivals" data-a="rivals"></div>
+        <button class="plate red race" id="race" type="button"><span data-t="race"></span></button>
+      </section>
+    </div>
+  </main>
+
+  <div id="hud" class="screen" aria-live="off">
+    <div class="tl"><div class="plate black pos"><b id="pos"></b><i>/<span id="of"></span></i></div><ol id="board" class="board"></ol></div>
+    <div class="tc"><div class="lap"><small data-t="lap"></small> <b id="lap"></b></div><div class="clock" id="clock"></div></div>
+    <div class="tr"><button class="ic" id="pauseBtn" type="button" aria-label="Pause" data-a="pause"><svg viewBox="0 0 24 24"><path class="f" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button><canvas id="map" width="300" height="300" aria-hidden="true"></canvas></div>
+    <div class="br" id="gauge"><div class="spd"><b id="spd">0</b><small>km/h</small></div><div class="nit"><i id="nit"></i></div><small class="nl"><span data-t="nitro"></span><em id="draft" data-t="draft"></em></small></div>
+    <div id="count" class="count" role="status"></div>
+    <div id="toast" class="toast" role="status"></div>
+    <div class="touch" aria-hidden="true">
+      <div class="lft"><button id="tL" type="button"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="tR" type="button"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      <div class="rgt"><button id="tB" type="button" data-t="brake"></button><button id="tD" type="button" data-t="drift"></button><button id="tN" type="button" data-t="nitro"></button></div>
+      <div class="mini"><button id="tReset" type="button" aria-label="Back to road"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg></button><button id="tCam" type="button" aria-label="Camera"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button></div>
+    </div>
+  </div>
+
+  <div id="pause" class="screen dim" role="dialog" aria-modal="true" aria-labelledby="pt"><div class="sheet"><h2 id="pt" data-t="paused"></h2><button class="plate red" id="resume" type="button" data-t="resume"></button><button class="plain" id="restart" type="button" data-t="restart"></button><button class="plain" id="quit" type="button" data-t="menu"></button></div></div>
+
+  <div id="over" class="screen" role="dialog" aria-labelledby="oTitle"><div class="sheet res">
+    <div class="rh"><div class="plate red big"><b id="oPos"></b></div><div><h2 id="oTitle"></h2><p id="oSub"></p></div></div>
+    <table><tbody id="rows"></tbody></table>
+    <div class="acts"><button class="plate red" id="again" type="button" data-t="again"></button><button class="plain" id="nextT" type="button" data-t="next"></button><button class="plain" id="share" type="button" data-t="share"></button><button class="plain" id="toMenu" type="button" data-t="menu"></button></div>
+  </div></div>
+
+  <div id="how" class="screen dim" role="dialog" aria-modal="true" aria-labelledby="ht"><div class="sheet"><h2 id="ht" data-t="how"></h2><ul><li data-t="h1"></li><li data-t="h2"></li><li data-t="h3"></li><li data-t="h4"></li><li data-t="h5"></li><li data-t="h6"></li></ul><button class="plate red" id="howOk" type="button" data-t="ok"></button></div></div>
+  <div id="nogl" class="screen dim"><div class="sheet"><p data-t="noGL"></p><a class="plain" href="../">Khel</a></div></div>
+
+  <script src="js/vendor/three.min.js"></script>
+  <script src="js/data.js?v=18"></script>
+  <script src="js/kit.js?v=18"></script>
+  <script src="js/ao.js?v=18"></script>
+  <script src="js/surface.js?v=18"></script>
+  <script src="js/shadow.js?v=18"></script>
+  <script src="js/grade.js?v=18"></script>
+  <script src="js/sky.js?v=18"></script>
+  <script src="js/water.js?v=18"></script>
+  <script src="js/audio.js?v=18"></script>
+  <script src="js/world.js?v=18"></script>
+  <script src="js/cars.js?v=18"></script>
+  <script src="js/dust.js?v=18"></script>
+  <script src="js/fog.js?v=18"></script>
+  <script src="js/race.js?v=18"></script>
+  <script src="js/main.js?v=18"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "Ring Road Race · रिङरोड रेस",
+  "short_name": "Ring Road Race",
+  "description": "Race a Safa Tempo, a Sajha bus or a rickshaw on Kathmandu's Ring Road, round Phewa Lake and up to Muktinath. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#141416",
+  "theme_color": "#c0141d",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
