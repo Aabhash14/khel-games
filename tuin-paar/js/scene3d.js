@@ -3,6 +3,7 @@
 // so taps, dragging, focus and screen readers keep working on the real buttons. Without WebGL2, or with 3D off, the flat scene stays.
 import { CAST } from './cast.js';
 import { createGfx, FOCAL } from './gfx.js';
+import { createModels } from './models.js';
 
 const KEY = 'tuin.3d';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -248,6 +249,7 @@ function buildBasket(root, M, wpx) {
   for (let i = 0; i < 5; i++) K.add(M.wood, new T.BoxGeometry(w * 1.94, 0.035, 0.165), [0, floor, -0.36 + i * 0.18], undefined, undefined, i % 2 ? 0x9b7048 : 0x86603c);
   const loop = (y, s, t, mat, color, wind) => { const c = new T.CatmullRomCurve3(peri.filter((_, i) => i % 2 === 0).map(([x, z]) => new T.Vector3(x * s, y, z * s)), true); K.add(mat, new T.TubeGeometry(c, N, t, 8, true), undefined, undefined, undefined, color, 3); if (wind) for (let i = 0; i < N; i += 3) { const p = c.getPointAt(i / N); const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), c.getTangentAt(i / N)); K.add(M.rope, new T.TorusGeometry(t + 0.006, 0.009, 5, 10), p.toArray(), q, undefined, 0xe6c48c); } };
   loop(rim + 0.03, 1.055, 0.034, M.bamboo, 0xb47c3a, true); loop(floor - 0.07, 1, 0.026, M.bamboo, 0x8a5a2a);
+  if (S.trim) S.trim.dispose();
   S.trim = new T.MeshBasicMaterial({ color: 0x000000 }); loop(rim + 0.074, 1.06, 0.014, S.trim);
   // spreader bar, ropes, pulley block with two grooved wheels
   const bar = -13 * m; K.bar(M.steel, [-w, bar, 0], [w, bar, 0], 0.024, 0x8b867f, 10); for (const s of [-1, 1]) { K.bar(M.steel, [s * 0.09, 0.02, 0.055], [s * 0.35, bar, 0], 0.012, 0x9a958e, 6); for (const z of [-1, 1]) K.bar(M.rope, [s * w * 0.97, bar, 0], [s * w * 1.02, rim, z * dz * 0.95], 0.015, 0xd6ad74, 7); K.add(M.rope, new T.TorusGeometry(0.036, 0.014, 6, 14), [s * w * 0.96, bar, 0], [0, Math.PI / 2, 0], undefined, 0xe6c48c); }
@@ -257,26 +259,32 @@ function buildBasket(root, M, wpx) {
 }
 
 // ---------- the cast ----------
-// Each picture gets a rounded relief (normals from its outline and shading), so the sun and the lanterns shape it, and it throws a real shadow.
-function reliefOf(img) {
-  const N = 128; const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, N, N); const im = x.getImageData(0, 0, N, N); const d = im.data;
-  const a = new Float32Array(N * N); const l = new Float32Array(N * N); for (let i = 0; i < N * N; i++) { a[i] = d[i * 4 + 3] / 255; l[i] = a[i] * (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 255; }
-  const blur = (s, r) => { let p = s; for (const k of [1, N]) { const o = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let q = 0; q < N; q++) { let sum = 0; const at = k === 1 ? q : y; for (let j = -r; j <= r; j++) { const t = at + j; if (t >= 0 && t < N) sum += p[k === 1 ? y * N + t : t * N + q]; } o[y * N + q] = sum / (2 * r + 1); } p = o; } return p; };
-  const b1 = blur(blur(a, 3), 3); const b2 = blur(blur(a, 9), 9); const b3 = blur(l, 1); const h = a.map((v, i) => (Math.sqrt(b2[i]) * 13 + b1[i] * 5) * v + b3[i] * 5);
-  for (let y = 0; y < N; y++) for (let q = 0; q < N; q++) { const i = y * N + q; const gx = h[y * N + Math.min(N - 1, q + 1)] - h[y * N + Math.max(0, q - 1)]; const gy = h[Math.min(N - 1, y + 1) * N + q] - h[Math.max(0, y - 1) * N + q]; const k = 1 / Math.hypot(gx, gy, 2); d[i * 4] = 127 - gx * k * 127; d[i * 4 + 1] = 127 + gy * k * 127; d[i * 4 + 2] = 127 + 2 * k * 127; d[i * 4 + 3] = 255; }
-  x.putImageData(im, 0, 0); return new T.CanvasTexture(c);
+// One material per character, so each can be dimmed alone. Fur, cloth and skin get fine noise and a soft sunlit edge; gloss comes from the models.
+function coat() {
+  return G.patch(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, metalness: 0, envMapIntensity: 0.9 }), 'cast', (s) => {
+    s.uniforms.tNoise = G.U.tNoise; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; uniform sampler2D tNoise;')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vColor.a; float soft = smoothstep(.45, .7, vColor.a); { float n = texture2D(tNoise, vec2(vRest.x * 2.2 + vRest.z * 1.3, vRest.y * 1.1)).a * .5 + texture2D(tNoise, vRest.zy * vec2(1.7, .9) + vRest.x).g * .5; diffuseColor.rgb = pow(diffuseColor.rgb, vec3(.74)) * (1. + (n - .5) * .34 * soft); }')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * (.2 + .3 * soft * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.));');
+  });
 }
 function actor(id) {
   if (S.actors[id]) return S.actors[id];
-  const a = S.actors[id] = { g: new T.Group(), flip: 1, d: 13, seen: 0, ready: false }; a.g.visible = false; S.scene.add(a.g);
-  const img = new Image(); img.onload = () => {
-    const map = new T.Texture(img); map.encoding = T.sRGBEncoding; map.anisotropy = 4; map.needsUpdate = true;
-    a.mat = new T.MeshStandardMaterial({ map, normalMap: reliefOf(img), emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.16, roughness: 0.5, transparent: true, alphaTest: 0.3, side: T.DoubleSide, envMapIntensity: 0.8 }); a.mat.normalScale.set(0.9, 0.9);
-    a.body = new T.Mesh(S.card, a.mat); a.shade = new T.Mesh(S.card, new T.MeshBasicMaterial({ map, alphaTest: 0.4, colorWrite: false, depthWrite: false, side: T.DoubleSide })); a.shade.castShadow = true; a.shade.rotation.y = 0.95; // turned to the sun
-    a.spot = new T.Mesh(S.disc, S.discMat); a.spot.position.y = 0.025; a.spot.renderOrder = -1; a.g.add(a.body, a.shade, a.spot); a.ready = true;
-  };
-  let tries = 0; img.onerror = () => { if (tries++ < 5) setTimeout(() => { img.src = `img/${id}.webp?r=${tries}`; }, 600 * tries); }; // a picture that failed to load would leave this one invisible
-  img.src = `img/${id}.webp`; return a;
+  const a = S.actors[id] = { g: new T.Group(), dir: 1, d: 13, seen: 0, walk: 0, x: 0, y: 0, mat: coat() }; a.g.visible = false; S.scene.add(a.g);
+  Object.assign(a, S.model(id, a.mat)); a.spot = new T.Mesh(S.disc, S.discMat); a.spot.position.y = 0.025; a.spot.renderOrder = -1; a.g.add(a.mesh, a.spot); return a;
+}
+// Make the characters not on screen yet one at a time while the page is idle, so a puzzle opens without a hitch.
+function prepare() {
+  const id = Object.keys(CAST).find((k) => !S.actors[k]); if (!id) return;
+  const go = () => { if (on && !getState().busy) actor(id); if (on) prepare(); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 200);
+}
+// Small life: breathing heads, wagging tails, legs that step when someone moves, arms that haul when the basket does.
+function pose3d(a, c, t, hauling) {
+  const B = a.bones; const p = t + c.n * 1.9; const w = a.walk; const st = Math.sin(t * 15 + c.n);
+  if (B.head) B.head.rotation.set(0, Math.sin(p * 0.7) * Math.sin(p * 0.31) * 0.35 - 0.12, Math.sin(p * 1.6) * 0.03 - (a.peck ? 0.9 * Math.max(0, Math.sin(p * 0.9) - 0.9) * 10 * Math.abs(Math.sin(p * 7)) : 0));
+  if (B.tail) { const k = a.flop ? 0.35 : B.head ? 0.22 : 0.05; B.tail.rotation.set(B.head ? Math.sin(p * 2.3) * 0.16 : Math.sin(p * 1.5) * k, Math.sin(p * (a.flop ? 5 : 2.9)) * k, B.head ? 0 : Math.sin(p * 1.2) * 0.05); }
+  for (const [n, s] of [['frontL', 1], ['frontR', -1], ['backL', -1], ['backR', 1]]) if (B[n]) B[n].rotation.z = st * s * 0.6 * w;
+  const haul = CAST[c.id].pull ? hauling : 0; for (const [n, s] of [['armL', 1], ['armR', -1]]) if (B[n]) { if (CAST[c.id].pull) B[n].rotation.set(0, 0, -st * s * 0.6 * w * (1 - haul) + haul * (2.3 + Math.sin(t * 6) * s * 0.35)); else B[n].rotation.set(s * (Math.sin(p * 3) * 0.06 - w * (0.5 + st * 0.4)), 0, 0); }
 }
 
 // ---------- where things are ----------
@@ -288,20 +296,20 @@ function readPlay(st) {
   const cx = r.left + r.width / 2 - o.left; const cy = r.top + r.height / 2 - o.top; const pose = { w: b.offsetWidth, x: cx + Math.sin(bt.ang) * h, y: cy - Math.cos(bt.ang) * h, ang: bt.ang };
   const cast = st.tokens.filter((el) => el.isConnected).map((el, n) => {
     const q = el.getBoundingClientRect(); const t = turn(el); const seated = el.parentElement === st.seats; const ang = t.ang + (seated ? bt.ang : 0); const drop = (el.offsetHeight / 2 - 12) * t.k; const id = st.ids[el.dataset.i];
-    return { id, n, size: CAST[id].size * t.k, x: q.left + q.width / 2 - o.left - Math.sin(ang) * drop, y: q.top + q.height / 2 - o.top + Math.cos(ang) * drop, ang, o: t.o, d: seated ? LANE : rowDepth(Math.round(el.offsetTop / ROW)), seated, dim: el.getAttribute('aria-disabled') === 'true' && !st.busy && !st.over, flip: Number(el.style.getPropertyValue('--flip')) || 1 };
+    return { id, n, size: CAST[id].size * t.k, x: q.left + q.width / 2 - o.left - Math.sin(ang) * drop, y: q.top + q.height / 2 - o.top + Math.cos(ang) * drop, ang, o: t.o, d: seated ? LANE : rowDepth(Math.round(el.offsetTop / ROW)), seated, dim: el.getAttribute('aria-disabled') === 'true' && !st.busy && !st.over, dir: Number(el.dataset.dir) || 1 };
   });
   return { pose, cast };
 }
 // On the home screen the goat and Didi ride back and forth on their own.
 function readHome(W, t) {
   const bw = 130; const p = 0.5 - 0.5 * Math.cos(t * 0.5); const v = Math.sin(t * 0.5); const x = 12 + p * (W - bw - 24); const u = (x + bw / 2) / W; const y = 4 + 64 * u * (1 - u); const ang = -v * 0.05 + Math.sin(t * 1.7) * 0.012; const cx = x + bw / 2;
-  const seat = (id, dx, n) => ({ id, n, size: CAST[id].size, x: cx + dx - Math.sin(ang) * 87, y: y + Math.cos(ang) * 87 + dx * Math.sin(ang), ang, o: 1, d: LANE, seated: true, flip: id === 'bakhra' ? (v < 0 ? 1 : -1) : 1 }); const stand = (id, px, n, flip) => ({ id, n, size: CAST[id].size, x: px, y: FEET, ang: 0, o: 1, d: 13, flip });
-  return { pose: { w: bw, x: cx, y, ang }, cast: [seat('bakhra', -30, 0), seat('didi', 30, 1), stand('bagh', 58, 2, -1), stand('ghans', W - 82, 3, 1), stand('kukhura', W - 34, 4, 1)] };
+  const seat = (id, dx, n) => ({ id, n, size: CAST[id].size, x: cx + dx - Math.sin(ang) * 87, y: y + Math.cos(ang) * 87 + dx * Math.sin(ang), ang, o: 1, d: LANE, seated: true, dir: v < 0 ? -1 : 1 }); const stand = (id, px, n, dir) => ({ id, n, size: CAST[id].size, x: px, y: FEET, ang: 0, o: 1, d: 13, dir });
+  return { pose: { w: bw, x: cx, y, ang }, cast: [seat('bakhra', -30, 0), seat('didi', 30, 1), stand('bagh', 58, 2, 1), stand('ghans', W - 88, 3, -1), stand('kukhura', W - 36, 4, -1)] };
 }
 
 // ---------- frame ----------
 const view = { w: 0, h: 0, rows: 0, bw: 0, host: null };
-function dispose(root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.clear(); }
+function dispose(root) { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); root.clear(); }
 function fitTo(host, rows) {
   if (canvas.parentElement !== host) host.prepend(canvas);
   const w = host.clientWidth; const h = host.clientHeight; if (!w || !h) return false;
@@ -328,12 +336,15 @@ function step3d(dt, st) {
   [M.lampL, M.lampR, M.lampB].forEach((mat, i) => { mat.color.setRGB(1, 0.46, 0.13).multiplyScalar(lamp[i] * 3.2); S.lamps[i].intensity = lamp[i] * 0.62; U.uLP.value[i].copy(S.lamps[i].position); U.uLC.value[i].setRGB(1, 0.5, 0.18).multiplyScalar(lamp[i] * 0.5); });
 
   // the cast
-  S.frame++;
+  S.frame++; const moving = Number.isFinite(roll) && Math.abs(roll) > 0.02 ? 1 : 0; S.haul += (moving - S.haul) * ease(7);
   for (const c of cast) {
-    const a = actor(c.id); const first = a.seen !== S.frame - 1; a.seen = S.frame; if (!a.ready) continue;
-    a.d = first ? c.d : a.d + (c.d - a.d) * ease(11); a.flip = first ? c.flip : a.flip + (c.flip - a.flip) * ease(9); const p = PX(a.d); const s = 70 * c.size * p * (calm ? 1 : 1 + Math.sin(S.t * 2 + c.n * 1.9) * 0.008);
-    a.g.visible = c.o > 0.02 && s > 0.01; a.g.position.set((c.x - view.w / 2) * p, (HORIZON - c.y) * p, -a.d + c.n * 0.004); a.body.rotation.z = -c.ang; const f = Math.abs(a.flip) < 0.06 ? 0.06 : a.flip; a.body.scale.set(s * f, s, s); a.shade.scale.set(s * f, s, s); a.spot.scale.setScalar(s * 0.36); a.spot.visible = Math.abs(a.d - c.d) < 0.1;
-    a.mat.opacity = c.o; const g = c.dim ? 0.5 : 1; a.mat.color.setScalar(g); a.mat.emissiveIntensity = 0.16 * g;
+    const a = actor(c.id); const first = a.seen !== S.frame - 1; a.seen = S.frame;
+    const gone = Math.hypot(c.x - a.x, c.y - a.y); a.x = c.x; a.y = c.y; a.walk += ((!first && !c.seated && gone > 0.6 ? 1 : 0) - a.walk) * ease(12); if (calm) a.walk = 0;
+    a.d = first ? c.d : a.d + (c.d - a.d) * ease(11); a.dir = first ? c.dir : a.dir + (c.dir - a.dir) * ease(8); const p = PX(a.d); const s = 70 * c.size * p; const breath = calm ? 1 : 1 + Math.sin(S.t * 2 + c.n * 1.9) * 0.01;
+    a.g.visible = c.o > 0.02 && s > 0.01; a.g.position.set((c.x - view.w / 2) * p, (HORIZON - c.y) * p, -a.d + c.n * 0.004); a.g.rotation.z = -c.ang; a.g.scale.setScalar(Math.max(s, 0.01));
+    // facing right, facing left, and through the camera in between; side-on in the basket so noses stay inside
+    const yaw = c.seated ? Math.min(a.yaw, 0.32) + (CAST[c.id].human ? 0.45 : 0) : a.yaw; a.mesh.rotation.y = -Math.PI / 2 + a.dir * (Math.PI / 2 - yaw); a.mesh.scale.set(1, breath, 1); pose3d(a, c, S.t, c.seated && !calm ? S.haul : 0);
+    a.spot.scale.setScalar(0.42); a.spot.visible = Math.abs(a.d - c.d) < 0.1; a.mat.color.setScalar(c.dim ? 0.5 : 1);
   }
   for (const id in S.actors) if (S.actors[id].seen !== S.frame) S.actors[id].g.visible = false;
 }
@@ -352,9 +363,9 @@ function kick() { if (on && !raf) { last = 0; lazy = performance.now() + 1500; r
 const script = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
 async function build() {
   G = createGfx(canvas); if (!G) throw new Error('no WebGL2'); await G.init();
-  S = { scene: G.scene, t: 3, frame: 1, actors: {}, near: new T.Group(), basket: new T.Group(), ready: 0, level: null, lastX: NaN, stones: [1, 5, 9, 14].map((s) => boulder(s)) }; S.M = materials(); const { scene } = G;
+  S = { scene: G.scene, t: 3, frame: 1, actors: {}, near: new T.Group(), basket: new T.Group(), ready: 0, haul: 0, level: null, lastX: NaN, stones: [1, 5, 9, 14].map((s) => boulder(s)) }; S.M = materials(); const { scene } = G;
   S.lamps = [0, 1, 2].map(() => { const l = new T.PointLight(0xff9440, 1, 6, 2); scene.add(l); return l; }); scene.add(new T.HemisphereLight(0xffe6d0, 0x3a4a48, 0.75)); const fill = new T.DirectionalLight(0xbcd0ff, 0.55); fill.position.set(-4, 5, 10); scene.add(fill);
-  S.card = new T.PlaneGeometry(1, 1).translate(0, 0.47, 0); S.disc = new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2).scale(1, 1, 0.5);
+  S.model = createModels(T); S.disc = new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2).scale(1, 1, 0.5);
   const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.anisotropy = 8; t.encoding = T.sRGBEncoding; return t; };
   S.discMat = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, map: cv(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#000000c8'); g.addColorStop(0.5, '#00000070'); g.addColorStop(1, '#00000000'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }) });
   // printed cotton: a framed block with a wind horse and lines of prayer
@@ -372,12 +383,12 @@ async function start() {
       await build(); const st = getState(); const home = document.querySelector('.hero-art'); let q = matchMedia('(pointer: coarse)').matches ? 1 : 2; G.setQuality(q);
       // draw once off the page to compile and to time this GPU, then pick the best level it holds with room to spare
       const w = document.getElementById('stage').clientWidth || 380; G.resize(w, 420, HORIZON); buildNear(S.near, S.M, w, 3); Object.assign(view, { w, h: 420, rows: 3, host: home });
-      const calmSt = { ...st, screen: 'home' }; step3d(0.016, calmSt); await Promise.all(Object.keys(S.actors).map((id) => new Promise((r) => { const t = setInterval(() => { if (S.actors[id].ready) { clearInterval(t); r(); } }, 20); setTimeout(() => { clearInterval(t); r(); }, 3000); }))); step3d(0.016, calmSt);
+      const calmSt = { ...st, screen: 'home' }; for (const c of readHome(w, 0).cast) { actor(c.id); await new Promise((r) => setTimeout(r)); } step3d(0.016, calmSt);
       await G.warm(); let ms; for (; ; q--) { if (q !== G.q) G.setQuality(q); G.render(); ms = 1e3; for (let i = 0; i < 4; i++) { await new Promise((r) => setTimeout(r, 30)); ms = Math.min(ms, G.bench()); } /* the best run counts: an idle GPU needs a moment to wake */ if (ms < 18 || q === 0) break; } fast = ms < 8; S.ms = ms;
       canvas.addEventListener('webglcontextrestored', kick);
     }
     if (!pref()) return; // switched off again while loading
-    on = true; document.documentElement.classList.add('has3d'); kick();
+    on = true; document.documentElement.classList.add('has3d'); kick(); prepare();
   } catch (e) { console.warn('3D gorge off:', e); G = null; if (button) button.hidden = true; } finally { loading = false; paint(); }
 }
 function stop() { on = false; cancelAnimationFrame(raf); raf = 0; canvas.remove(); document.documentElement.classList.remove('has3d'); paint(); }

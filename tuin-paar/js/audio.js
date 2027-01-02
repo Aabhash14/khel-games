@@ -20,9 +20,12 @@ function ac() {
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
   return ctx;
 }
+
+// quiet in the background: the river would otherwise keep running in a hidden tab
+document.addEventListener('visibilitychange', () => { if (ctx) { if (document.hidden) ctx.suspend(); else ctx.resume(); } });
 
 export const unlock = () => ac();
 export const isMuted = () => muted;

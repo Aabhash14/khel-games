@@ -21,7 +21,6 @@ const S = {
     pari: 'Other side',
     trips: 'Trips',
     par: 'Best',
-    flood: 'River',
     eats: 'eats',
     noHuman: 'if no human is there',
     canPull: 'can pull',
@@ -85,7 +84,6 @@ const S = {
     shareChallenge: "Crossed {name}'s tuin in {t} trips (best {p}) {stars}",
     shareMake: 'I made a river-crossing puzzle. Best is {p} trips. Bet you can’t.',
     storyCta: 'Can you do it in fewer?',
-    storyMade: 'everyone across, nobody eaten',
   },
   ne: {
     back: 'खेल',
@@ -108,7 +106,6 @@ const S = {
     pari: 'पारि',
     trips: 'पटक',
     par: 'उत्तम',
-    flood: 'नदी',
     eats: 'खान्छ',
     noHuman: 'मान्छे नभए',
     canPull: 'तान्न सक्छ',
@@ -172,7 +169,6 @@ const S = {
     shareChallenge: '{name}को तुइन {t} पटकमा पार गरेँ (उत्तम {p}) {stars}',
     shareMake: 'मैले नदी तार्ने पजल बनाएँ। उत्तम {p} पटक। सक्छौ भने गर।',
     storyCta: 'योभन्दा कममा सक्छौ?',
-    storyMade: 'सबै पारि, कोही खाइएन',
   },
 };
 

@@ -28,6 +28,7 @@ Finishing a puzzle gives a 1080×1920 story image and a short share line.
 | `js/engine.js` | Pure rules, BFS solver, seeded generator, daily + level puzzles, share-link encode/decode. No DOM, so it runs in Node. |
 | `js/main.js` | Screens, tokens, basket drag, undo/hint, result sheets, builder. |
 | `js/scene3d.js` | The gorge in 3D. Display only: every frame it reads where the page put the tokens and basket and draws them there. Also the 3D button and automatic quality. |
+| `js/models.js` | The 12 characters as jointed 3D models, built in code. |
 | `js/gfx.js` | Its renderer: PBR textures, light, river mirror, fog, bloom, colour grade. |
 | `js/vendor/three.min.js` | three.js r149 (MIT), loaded only when 3D is on. |
 | `js/share.js` | Story image canvas and Web Share / download fallback. |
@@ -46,11 +47,11 @@ Stored locally: `tuin.levels`, `tuin.daily`, `tuin.name`, `tuin.lang`, `tuin.mut
 - **Planar reflections:** the river mirrors the whole scene, bent by its waves and broken by foam.
 - **Emissive bloom:** sun, lanterns, lodge windows, the basket rim (lit when the load can go) and the flood gauge's ring (brighter as the river nears it).
 - **Volumetric fog:** ray-marched mist over the river with sun shafts and a halo round each lantern.
-- **Characters** are still the Fluent pictures, standing in the scene as cut-outs with a rounded relief, real shadows and reflections.
+- **Characters:** real 3D models coloured after the Fluent pictures. Soft shapes are melted together into one mesh, eyes, whiskers and kernels are added on top, and bones let them look round, wag, step and haul the basket. They turn in 3D toward where they are going. Built one at a time while the page is idle.
 - **Quality:** a short benchmark picks one of three levels, and it steps down if the device can't keep up. Without WebGL2, or with the **3D** button off, the flat scene is used. Reduced motion freezes water, wind and mist. `?debug` exposes `window.gorge`.
 
 ## Art
 
-- **Characters:** [Fluent Emoji 3D](https://github.com/microsoft/fluentui-emoji) by Microsoft, MIT License (`img/LICENSE-fluentui-emoji.txt`), 224px WebP, self-hosted. Didi and Bhai use the full-body standing/walking figures. Each character has a real-world size and a facing in `js/cast.js`; they turn toward where they are heading, get a warm rim light from the sun, a contact shadow and a cast shadow thrown left, and breathe slowly.
+- **Character pictures** (signs, sheets, level grid and the flat scene): [Fluent Emoji 3D](https://github.com/microsoft/fluentui-emoji) by Microsoft, MIT License (`img/LICENSE-fluentui-emoji.txt`), 224px WebP, self-hosted. Didi and Bhai use the full-body standing/walking figures. Each character has a real-world size and a facing in `js/cast.js`; they turn toward where they are heading, get a warm rim light from the sun, a contact shadow and a cast shadow thrown left, and breathe slowly.
 - **Sounds:** real recordings in `sfx/`, one per character plus `chomp` and `splash`, trimmed and loudness-matched. Sources and licences in `sfx/CREDITS.md`. The monkey (CC BY-SA 4.0) and Bhai (CC BY 3.0) clips need the visible credit at the bottom of the home screen; keep it. If a file is missing, the game falls back to its synthesised sound.
 - **Flat scene (3D off):** procedural SVG in `img/`: `gorge.svg` (sky, Himalaya, forest ridge, inner gorge), `rock.svg` (lit noise, tiles), `water.svg` (current and foam, tiles and scrolls), `weave.svg` (bamboo basket). No photos, no external requests.

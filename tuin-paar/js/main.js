@@ -8,7 +8,13 @@ import { attach3d } from './scene3d.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  /** The saved value, or `d` when there is none or it is not the same kind of thing as `d`. */
+  get(k, d) {
+    try {
+      const v = JSON.parse(localStorage.getItem(k));
+      return v !== null && typeof v === typeof d && Array.isArray(v) === Array.isArray(d) ? v : d;
+    } catch { return d; }
+  },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -33,7 +39,7 @@ let gorge = null; // the 3D scene; it only reads the page, see scene3d.js
 function go(name) {
   screen = name;
   $$('.screen').forEach((s) => s.classList.toggle('on', s.dataset.screen === name));
-  if (name !== 'play') { riverOff(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
+  if (name !== 'play') { run++; riverOff(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
   if (name === 'home') homeStats();
   if (name === 'levels') renderLevels();
   if (name === 'make') renderMake();
@@ -118,6 +124,9 @@ function flashSign(k) {
 /* ---------- the game ---------- */
 
 let G = null;
+/** Goes up when a game starts, restarts, steps back or is left, so rides and delayed steps from before are dropped. */
+let run = 0;
+function later(fn, ms) { const r = run; setTimeout(() => { if (r === run) fn(); }, ms); }
 let tokens = [];
 const seats = $('#seats');
 const banks = [$('#bank0'), $('#bank1')];
@@ -133,6 +142,7 @@ function label() {
 
 function startGame(kind, puzzle, extra = {}) {
   const P = E.compile(puzzle);
+  run++;
   G = { kind, puzzle, P, par: puzzle.par, limit: puzzle.par + LIMIT_EXTRA, s: { mask: 0, side: 0 }, load: 0, hist: [], oops: 0, hinted: false, busy: false, over: false, ...extra };
   closeSheet();
   go('play');
@@ -181,6 +191,7 @@ function place(animate = true) {
   tokens.forEach((b, i) => {
     const w = where(i);
     const wantRight = w === 2 ? G.s.side === 0 : w === 0;
+    b.dataset.dir = wantRight ? 1 : -1; // for the 3D models
     const faces = G.P.ents[i].faces;
     b.style.setProperty('--flip', faces === 'front' || (faces === 'right') === wantRight ? 1 : -1);
   });
@@ -271,7 +282,9 @@ function ride(from, to, done) {
   const dur = reduced ? 1 : 300 + 900 * Math.abs(to - from);
   const t0 = performance.now();
   let lastCreak = from;
+  const r = run;
   const frame = (now) => {
+    if (r !== run) return;
     const k = Math.min(1, (now - t0) / dur);
     const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
     const p = from + (to - from) * e;
@@ -350,8 +363,8 @@ function eaten([a, b]) {
   const A = G.P.ents[a]; const B = G.P.ents[b];
   flashSign(`eat-${A.id}-${B.id}`);
   tokens[a].classList.add('lunge'); voice(A.id);
-  setTimeout(() => { effect('chomp', sfx.chomp); tokens[b].classList.add('gone'); }, reduced ? 0 : 450);
-  setTimeout(() => {
+  later(() => { effect('chomp', sfx.chomp); tokens[b].classList.add('gone'); }, reduced ? 0 : 450);
+  later(() => {
     openSheet(`<div class="pics" aria-hidden="true">${pic(A.id, 'big')}${ICON.bite}${pic(B.id, 'big')}</div>
       <h3 id="sheetH">${t('eaten', { a: nameOf(A, true), b: nameOf(B, true) }).replace(/^the /, 'The ')}</h3>
       <p class="sub">${t('eatenSub')}</p>
@@ -376,6 +389,7 @@ function flood() {
 
 function undo() {
   if (!G || G.busy) return;
+  run++;
   closeSheet();
   tokens.forEach((b) => b.classList.remove('lunge', 'gone'));
   G.over = false;
@@ -394,6 +408,7 @@ function undo() {
 $('#undoBtn').addEventListener('click', undo);
 
 function restart() {
+  run++;
   closeSheet();
   tokens.forEach((b) => b.classList.remove('lunge', 'gone'));
   Object.assign(G, { s: { mask: 0, side: 0 }, load: 0, hist: [], over: false, busy: false });
@@ -448,7 +463,7 @@ function win() {
   tags.push(G.oops ? t('oops', { n: G.oops }) : t('firstTry'));
   if (G.hinted) tags.push(t('hinted'));
   const hasNext = G.kind === 'level' && G.n < E.levels().length;
-  setTimeout(() => openSheet(`<div class="pics crowd" aria-hidden="true">${G.puzzle.cast.map((id) => pic(id, 'mid')).join('')}</div>
+  later(() => openSheet(`<div class="pics crowd" aria-hidden="true">${G.puzzle.cast.map((id) => pic(id, 'mid')).join('')}</div>
     <h3 id="sheetH">${t('won')}</h3>
     <p class="sub">${t('wonSub', { t: trips, p: G.par })}</p>
     <div class="stars" role="img" aria-label="${stars}/3">${stars3(stars)}</div>
@@ -531,11 +546,12 @@ function toast(text) {
 
 /* ---------- make one for a friend ---------- */
 
-const make = { cast: new Set(['didi', 'bagh', 'bakhra', 'ghans']), cap: 2, judged: null };
+const make = { cast: new Set(['didi', 'bagh', 'bakhra', 'ghans']), cap: 2 };
 $('#makerName').value = store.get('tuin.name', '');
 
 function renderMake() {
   const grid = $('#pickGrid');
+  const focused = [...grid.children].indexOf(document.activeElement); // the grid is rebuilt, so keep the keyboard's place
   grid.replaceChildren(...IDS.map((id) => {
     const c = CAST[id];
     const b = document.createElement('button');
@@ -554,6 +570,7 @@ function renderMake() {
     });
     return b;
   }));
+  if (focused >= 0) grid.children[focused].focus({ preventScroll: true });
   $$('#capSeg button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.cap) === make.cap)));
   const p = makePuzzle();
   renderSigns($('#makeSigns'), p);
@@ -562,7 +579,6 @@ function renderMake() {
   if (p.cast.length < 3) text = t('stFew');
   else {
     const j = E.judge(p);
-    make.judged = j;
     if (!j.ok) text = j.why === 'noDriver' ? t('stNoDriver') : t('stImpossible');
     else { ok = true; text = j.par <= 5 || j.par === j.free ? t('stEasy', { p: j.par }) : t('stOk', { p: j.par }); }
   }
@@ -573,8 +589,7 @@ function renderMake() {
 }
 
 function makePuzzle() {
-  const cast = IDS.filter((id) => make.cast.has(id));
-  return { cast, cap: make.cap, par: make.judged && make.judged.ok ? make.judged.par : 0 };
+  return { cast: IDS.filter((id) => make.cast.has(id)), cap: make.cap };
 }
 
 $$('#capSeg button').forEach((b) => b.addEventListener('click', () => { make.cap = Number(b.dataset.cap); renderMake(); }));

@@ -1,8 +1,8 @@
 // Offline support, network first: online players always get the newest version,
 // and the last saved copy is used only when there is no connection.
-const CACHE = 'tuin-paar-v5';
-const ASSETS = ['./', './index.html', './style.css?v=5', './icon.svg', './manifest.webmanifest',
-  './js/main.js?v=5', './js/scene3d.js', './js/gfx.js', './js/vendor/three.min.js', './js/engine.js', './js/cast.js', './js/i18n.js', './js/audio.js', './js/share.js',
+const CACHE = 'tuin-paar-v7';
+const ASSETS = ['./', './index.html', './style.css?v=7', './icon.svg', './manifest.webmanifest',
+  './js/main.js?v=7', './js/scene3d.js', './js/models.js', './js/gfx.js', './js/vendor/three.min.js', './js/engine.js', './js/cast.js', './js/i18n.js', './js/audio.js', './js/share.js',
   './fonts/anton-400-latin.woff2', './fonts/mukta-500-latin.woff2', './fonts/mukta-500-devanagari.woff2',
   './fonts/mukta-800-latin.woff2', './fonts/mukta-800-devanagari.woff2',
   './img/gorge.svg', './img/rock.svg', './img/water.svg', './img/weave.svg',
