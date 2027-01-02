@@ -27,9 +27,9 @@ addEventListener('pointerdown', wake, { passive: true });
 addEventListener('keydown', wake);
 
 // Pause when the tab is hidden or Escape is pressed during a chapter.
-const restart = () => E.scene && go(E.scene);
-document.addEventListener('visibilitychange', () => { if (document.hidden && E.scene !== menuScene && !document.getElementById('hud').hidden) pause(restart); });
-addEventListener('keydown', (e) => { if ((e.key === 'Escape' || e.key === 'p') && E.scene !== menuScene && !document.getElementById('hud').hidden) pause(restart); });
+const pauseIfPlaying = () => { if (E.scene !== menuScene && !document.getElementById('hud').hidden) pause(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseIfPlaying(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' || e.key === 'p') pauseIfPlaying(); });
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

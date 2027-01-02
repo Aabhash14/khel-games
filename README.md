@@ -1,7 +1,7 @@
 # Khel · खेल
 
 Small, free browser games, shelved as boxes on one landing page. Turn a box over, then play.
-No accounts, no installs, no build step. Everything is plain HTML, CSS and JavaScript, and most games work offline as installable PWAs.
+No accounts, no installs, no build step. Everything is plain HTML, CSS and JavaScript, and every game works offline as an installable PWA.
 
 Made by **Aabhash Shahi**.
 
@@ -12,6 +12,7 @@ Made by **Aabhash Shahi**.
 | Himal Uddhar (हिमाल उद्धार) | 3D mountain rescue on real elevation data of the Everest region: land at Tengboche, winch climbers from the Khumbu Icefall and Ama Dablam, fly a storm to Gokyo, reach Camp Two. Volumetric clouds, real mountain shadows, film-style light | `himal-uddhar` |
 | Hawai Jahaj (हवाईजहाज) | 3D flight sim over all of Nepal, built from satellite photographs and real elevation, with real airports, runways and peaks. Fly Kathmandu to Pokhara, the Kali Gandaki gorge to Jomsom, land at Lukla, or take the Everest mountain flight | `hawai-jahaj` |
 | Bus Yatra (बस यात्रा) | 3D bus sim on Nepal's real highways: Prithvi (Kathmandu to Pokhara), Siddhartha (Pokhara to Butwal) and East-West. Stop at each bazaar, carry passengers, keep them comfortable and on time | `bus-yatra` |
+| Ring Road Race (रिङरोड रेस) | 3D race with a Safa Tempo, a Sajha bus, a cycle rickshaw or a dirt bike, six on the grid and one lap: Kathmandu's Ring Road at dusk, a loop round Phewa Lake, or Mustang gravel up to Muktinath. Drift and slipstream to fill the nitro, then choose when to spend it | `ring-road-race` |
 | IPL Auction (आईपीएल लिलामी) | Run one franchise through a full IPL mega auction against nine computer owners, then play the whole season ball by ball: live matches, scorecards, points table, Orange and Purple Caps | `ipl-auction` |
 | Phewa Glide (फेवा उडान) | 3D paragliding over Pokhara: run off Sarangkot, climb in thermals with the vultures, fly prayer-flag rings over Phewa Lake, flare onto the Lakeside target | `phewa-glide` |
 | Lakhey Run (लाखे दौड) | 3D runner: you teased Majipa Lakhey, now run old Kathmandu as a Newar boy or girl before he grabs you; pick Sun Gali or Mandir Bato at each fork | `lakhey-run` |
@@ -27,13 +28,14 @@ Made by **Aabhash Shahi**.
 | Momo Rush (मःम रश) | Run a Kathmandu momo stall for a week: buy stock, fold, steam and serve, and decide who gets udharo | `nepali-games/momo-rush` |
 | Tihar Diyo (तिहार दियो) | Turn the tiles so oil reaches every diyo without a drop spilling: 30 levels over the five nights of Tihar, plus a daily puzzle | `nepali-games/tihar-diyo` |
 | Chautari Quiz (चौतारी क्विज) | Fifteen questions, one crore rupees, under the pipal tree: four lifelines, two safe steps, walk away any time | `nepali-games/chautari-quiz` |
-| Umbra | 3D shadow puzzle: turn each plaster sculpture under the lamp until its shadow spells the hidden word, 12 sculptures | `shadow-puzzle` |
-| Sound Garden | Plant seeds that grow into singing plants and turn your garden into an ambient song; share it as a link | `sound-garden` |
+| Umbra (छायाँ पजल) | 3D shadow puzzle: turn each plaster sculpture under the lamp until its shadow spells the hidden word, 12 sculptures | `shadow-puzzle` |
+| Sound Garden (गाउने बगैँचा) | Plant seeds that grow into singing plants and turn your garden into an ambient song; share it as a link | `sound-garden` |
 | Know Me | Open a pack, pull your personality card, dare friends to guess your answers | `know-me` |
-| Pro Scout | Guess the athlete from their eyes, career path, nickname or flag | `pro-scout` |
-| Orbit Switch | One-button arcade: switch orbits, dodge blocks, grab stars | `orbit-switch` |
+| Pro Scout (प्रो स्काउट) | Guess the athlete from their eyes, career path, nickname or flag | `pro-scout` |
+| Orbit Switch (अर्बिट स्विच) | One-button arcade: switch orbits, dodge blocks, grab stars | `orbit-switch` |
+| Futsal (फुटसल) | 3D five-a-side, Kathmandu against Pokhara: formations, substitutions, fouls and cards. Early version | `futsal` |
 
-Several games are English and Nepali (use the EN / ने toggle). Each game folder has its own README with details.
+Every game is in English and Nepali (use the EN / ने toggle). Each game folder has its own README with details.
 
 ## Run locally
 
@@ -52,6 +54,7 @@ index.html        landing page (the shelf of boxes)
 assets/           landing page CSS, JS, fonts and box art
 nepali-games/     games with a Nepali theme
 himal-uddhar/                          3D rescue on real Everest terrain, with its own renderer
+ring-road-race/                         3D tempo, bus, rickshaw and dirt bike racing on three circuits
 hawai-jahaj/  bus-yatra/                3D simulators on the real Nepal map (hawai-jahaj/data holds about 130 MB of satellite and height tiles)
 lakhey-run/  duo/  tuin-paar/  imposter/  know-me/  pro-scout/  orbit-switch/
 shadow-puzzle/  sound-garden/                                                  other games

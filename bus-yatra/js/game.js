@@ -31,7 +31,8 @@
   G.start = function (idx, preview) {
     routeIdx = idx;
     const def = BY.ROUTES[idx];
-    if (world) { scene.remove(world); world.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+    if (world) { scene.remove(world); world.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
+    if (S) S.walkers.forEach((w) => scene.remove(w.m)); // passengers still walking away from the last trip
     traffic.forEach((v) => scene.remove(v.m)); traffic = [];
     P = BY.buildPath(def);
     world = BY.buildWorld(scene, P);
@@ -203,7 +204,7 @@
   }
   function doorWorld() { const p = new T.Vector3(1.6, 0, bus.userData.L / 2 - 1.3); return bus.localToWorld(p).setY(bus.position.y); }
 
-  function finish() {
+  function finish(wrecked) {
     if (S.ended) return;
     S.ended = true; state = 'over';
     const comfortAvg = S.comfortN ? S.comfortSum / S.comfortN : 100;
@@ -215,11 +216,10 @@
     let stars = 1;
     if (comfortAvg > 70 && S.damage < 35) stars++;
     if (S.onTime >= Math.ceil(stopsTotal * 0.6) && S.missed === 0) stars++;
-    res.stars = stars;
+    res.wrecked = !!wrecked; res.stars = wrecked ? 0 : stars;
     res.score = Math.max(0, Math.round(res.earnings + comfortAvg * 10 - S.damage * 10 + S.onTime * 50));
     if (G.on.over) G.on.over(res);
   }
-  G._finish = () => finish();
 
   // ---------- dynamics ----------
   const tmpW = {};
@@ -317,7 +317,7 @@
     updateTraffic(dt);
     updateStop(dt);
     if (S.s > P.len - 20) finish();
-    if (S.damage >= 100) { S.rs -= 500; finish(); }
+    if (S.damage >= 100) { S.rs -= 500; finish(true); }
   }
 
   // ---------- render placement ----------
@@ -513,7 +513,7 @@
     if (state === 'drive' && S) {
       const n = Math.ceil(dt / 0.02); for (let k = 0; k < n; k++) step(dt / n);
       if (BY.A) BY.A.engine(S.rpm, S.v, true);
-    } else if (BY.A) BY.A.engine(0, 0, state === 'pause' && false);
+    } else if (BY.A) BY.A.engine(0, 0, false);
     if (S && bus) {
       place(dt);
       hudT += dt; if (hudT > 1 / 30 && state === 'drive') { hudT = 0; hud(); }
@@ -532,6 +532,4 @@
     if (state === 'drive') return;
     G.start(idx, true);
   };
-  // keep rendering a gentle cinematic behind the menu
-  G.menuTick = function (dt) {};
 })();

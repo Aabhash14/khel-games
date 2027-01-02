@@ -76,7 +76,7 @@ Rules never touch the DOM, so the balance bot drives the exact same `step()` and
 
 Test hooks on `window.MR`: `MR.manual = true` stops the animation loop, `MR.step(dt, n)` advances it by hand, `MR.state()` returns a summary, `MR.pos(kind, i)` gives screen coordinates of stations for real pointer input, `MR.start(daily, opts)`, `MR.open(stock)`, `MR.act(name, ...args)`.
 
-Keyboard: 1 2 3 filling, Space fold, S steamer (load or pull the most cooked tier), A achar, J jhol, K tawa, Q W E R pick a plate, Enter serve, Backspace bin, ← → answer a card, Esc pause.
+Keyboard: 1 2 3 filling, Space fold, S steamer (load or pull the most cooked tier), A achar, J jhol, K tawa, Q W E R pick a plate, Enter serve, Backspace bin, ← → answer a card, Esc or P pause.
 
 ## Art and sound
 

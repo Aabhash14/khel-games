@@ -23,7 +23,7 @@ export function createLakhey(rand) {
 function resetRound(s) {
   s.x = 0; s.pot = 0; s.roundT = LAKHEY.roundTime; s.A = 1 + s.round * 0.55;
   s.mode = 'dance'; s.modeT = 2 + s.rand() * 1.5; s.tell = null; s.bluff = false; s.judged = false;
-  s.tauntCD = 0; s.end = null; s.endT = 0; s.left = false;
+  s.tauntCD = 0; s.end = null; s.endT = 0; s.left = false; s.pushT = 0;
   s.pulukAt = s.round >= 1 && !s.puluk && s.rand() < 0.6 ? 8 + s.rand() * 14 : -1;
 }
 

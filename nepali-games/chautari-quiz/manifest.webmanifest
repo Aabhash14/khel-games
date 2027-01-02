@@ -1,0 +1,14 @@
+{
+  "name": "Chautari Quiz · चौतारी क्विज",
+  "short_name": "Chautari",
+  "description": "Fifteen questions, one crore rupees. In English and Nepali.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#163f2f",
+  "theme_color": "#163f2f",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -10,7 +10,7 @@ A 3D airplane simulator over the real map of Nepal. Take off from Tribhuvan, hop
 - Take off: full throttle, flaps 1, when the speed turns green pull back. Gear up after lift-off.
 - Follow the magenta bug on the heading tape and the amber waypoint ring, then the cyan hoops down to the runway. The PAPI lights beside it show two red and two white on the right slope.
 - Land: gear down, flaps 2, just above stall, wings level, lined up with the runway. Under 2 m/s sink is a butter landing, under 3.5 firm, under 5.5 hard, more is a crash. Brake to a stop to finish.
-- Stars: one for landing at the destination, one for a butter or firm touchdown, one for beating the par time. Each mission unlocks the next. Free flight: any airport to any airport, either aircraft.
+- Stars: one for landing at the destination, one for a butter or firm touchdown, one for beating the par time (a hard landing gets neither of the last two). Each mission unlocks the next. Free flight: any airport to any airport, either aircraft.
 
 ## How it is made
 
@@ -24,7 +24,7 @@ A 3D airplane simulator over the real map of Nepal. Take off from Tribhuvan, hop
 
 ### Map data (`data/`, about 130 MB)
 
-Players download only the tiles near their route; those are cached for offline play, so a place must be visited online once.
+Players download only the tiles near their route; those are cached for offline play, so a place must be visited online once. The cache holds the last 1600 files (about 65 MB), enough for all five missions.
 
 | Folder | What | Detail |
 | --- | --- | --- |
@@ -48,4 +48,4 @@ Changes made to the sources: elevation is levelled under the runways, and patche
 
 `HJ.G.place(lon, lat, alt, heading, camera, light)` puts the aircraft anywhere.
 
-When shipping changes, bump `CACHE` in `sw.js` and the `?v=` numbers in `index.html` together. If map tiles change, also bump `V` in `js/terrain.js` and `TILES` in `sw.js`.
+When shipping changes, bump `CACHE` and the `.js` / `.css` `?v=` numbers in `sw.js`, the `?v=` numbers in `index.html` and `WORKER` in `js/terrain.js` together. The map data has its own version: only when tiles change, bump `V` in `js/terrain.js`, the `data/` `?v=` numbers (`sw.js`, `js/game.js`, `js/world.js`) and `TILES` in `sw.js`; that makes every player download the map again.

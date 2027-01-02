@@ -43,6 +43,9 @@
     if (master) master.gain.setTargetAtTime(m ? 0 : 0.85, ctx.currentTime, 0.05);
   };
 
+  // hidden tab: timers are throttled and the drum scheduler falls behind, so stop the whole clock
+  A.sleep = function (on) { if (ctx) { if (on) ctx.suspend(); else ctx.resume(); } };
+
   // ---------- building blocks ----------
   function env(g, t, a, peak, d) {
     g.gain.setValueAtTime(0.0001, t);
@@ -137,11 +140,12 @@
   A.music = function (on, menu) {
     if (!ctx) return;
     menuMode = !!menu;
+    if (menuMode) bpm = 96; // the tempo the menu dance is animated to
     if (on && !playing) { playing = true; nextT = ctx.currentTime + 0.08; step = 0; timer = setInterval(tick, 25); }
     if (!on && playing) { playing = false; clearInterval(timer); timer = null; }
   };
   A.drive = function (speedFrac, lvl) { // speedFrac 0..1
-    bpm = menuMode ? 96 : 104 + speedFrac * 52;
+    bpm = 104 + speedFrac * 52;
     intensity = lvl;
   };
 
@@ -189,5 +193,4 @@
   };
   A.yomari = function () { if (!ctx) return; const t = now(); [0, 4, 7, 11, 14].forEach((n, k) => osc('sine', 660 * Math.pow(2, n / 12), 0, t + k * 0.07, 0.35, 0.13)); };
   A.click = function () { if (!ctx) return; osc('triangle', 880, 660, now(), 0.06, 0.08); };
-  A.close = function () { if (!ctx) return; const t = now(); dhin(t, 1); dhin(t + 0.18, 1); };
 })();

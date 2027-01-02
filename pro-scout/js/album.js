@@ -4,8 +4,9 @@
 
   window.PS = window.PS || {};
   const { SPORTS, PLAYERS } = window.PS_DATA;
-  const { BY, $, esc, store, flag } = PS.Core;
+  const { BY, $, esc, store, sName, flag } = PS.Core;
   const { photoFrame } = PS.Draw;
+  const { t: tr, n: num } = I18N;
 
   // ---------- Album ----------
   const ALBUM_KEY = 'ps-album';
@@ -22,13 +23,13 @@
   let albumIO = null; // photo lazy-loader from the last render, disconnected on re-render
   function renderAlbum() {
     const n = albumCount(), golds = Object.values(album).filter((v) => v === 2).length;
-    $('albumSummary').textContent = `${n} of ${PLAYERS.length} cards · ${golds} gold`;
+    $('albumSummary').textContent = tr('{0} of {1} cards · {2} gold', n, PLAYERS.length, golds);
     const sports = Object.keys(SPORTS).filter((s) => PLAYERS.some((p) => p.s === s));
-    const filters = [['all', 'All'], ...sports.map((s) => [s, SPORTS[s].name])];
+    const filters = [['all', tr('All')], ...sports.map((s) => [s, sName(s)])];
     $('albumFilters').innerHTML = filters.map(([k, label]) => {
       const total = k === 'all' ? PLAYERS.length : PLAYERS.filter((p) => p.s === k).length;
       const have = k === 'all' ? n : PLAYERS.filter((p) => p.s === k && album[p.id]).length;
-      return `<button type="button" data-f="${k}" aria-pressed="${albumFilter === k}">${esc(label)} ${have}/${total}</button>`;
+      return `<button type="button" data-f="${k}" aria-pressed="${albumFilter === k}">${esc(label)} ${num(have)}/${num(total)}</button>`;
     }).join('');
     $('albumFilters').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { albumFilter = b.dataset.f; renderAlbum(); }));
 
@@ -41,9 +42,9 @@
       const el = document.createElement('div');
       el.className = 'sticker' + (have === 2 ? ' gold' : '') + (have ? '' : ' empty');
       if (have) {
-        el.innerHTML = `<div data-photo="${p.id}"></div><div class="cap"><div class="nm">${esc(p.n)}</div><div class="meta">${flag(p.c)} ${esc(SPORTS[p.s].name)}</div></div>`;
+        el.innerHTML = `<div data-photo="${p.id}"></div><div class="cap"><div class="nm">${esc(p.n)}</div><div class="meta">${flag(p.c)} ${esc(sName(p.s))}</div></div>`;
       } else {
-        el.innerHTML = `<div class="photo-frame"></div><span class="num">#${String(idx + 1).padStart(3, '0')}</span><div class="cap"><div class="nm">???</div><div class="meta">${esc(SPORTS[p.s].name)}</div></div>`;
+        el.innerHTML = `<div class="photo-frame"></div><span class="num">#${num(String(idx + 1).padStart(3, '0'))}</span><div class="cap"><div class="nm">???</div><div class="meta">${esc(sName(p.s))}</div></div>`;
       }
       grid.appendChild(el);
     });

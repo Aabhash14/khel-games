@@ -56,8 +56,6 @@ let g = null;
     gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(0.28, `rgba(${col},${a * 0.55})`); gr.addColorStop(1, `rgba(${col},${a})`);
     g.fillStyle = gr; g.fillRect(0, top, W, H - top);
   }
-  function shade(W, H, a, col) { g.fillStyle = col || 'rgba(8,6,20,' + a + ')'; g.fillRect(0, 0, W, H); }
-
   /* ---------- ground: brick-and-stone paving in perspective ---------- */
   function ground(W, by, H, phase, scroll) {
     const gr = g.createLinearGradient(0, by, 0, H);
@@ -281,57 +279,6 @@ let g = null;
     poly([cx - s * .35, y - s * .7, cx + s * .35, y - s * .7, cx, y - s * 2.2], '#e3b23c');
     circle(cx, y - s * 2.2, s * .18, '#fff0a8');
   }
-  // A tiered Newar pagoda: stepped brick plinth, brick sanctum, tiled or gilded roofs, gilded finial.
-  function pagoda(cx, by, w, tiers, o) {
-    o = o || {};
-    const steps = o.steps || 3;
-    let y = by;
-    for (let i = 0; i < steps; i++) {
-      const sw = w * (1.7 - i * (.5 / steps)), sh = w * .07;
-      rect(cx - sw / 2, y - sh, sw, sh, i % 2 ? '#8a3f26' : '#9c4c2f');
-      line(cx - sw / 2, y - sh, cx + sw / 2, y - sh, 'rgba(255,220,180,.25)', 1);
-      y -= sh;
-    }
-    const gold = o.gold;
-    for (let k = 0; k < tiers; k++) {
-      const bw = w * (1 - k * .24), bh = w * (k === 0 ? .44 : .2);
-      rect(cx - bw / 2, y - bh, bw, bh, k === 0 ? (o.white ? '#efe9dc' : '#8f3d24') : '#5a2a18');
-      if (k === 0) {
-        const dw = bw * .22;
-        rect(cx - dw / 2, y - bh * .82, dw, bh * .82, '#3d1f0e');
-        rect(cx - dw * .3, y - bh * .7, dw * .6, bh * .7, '#120804');
-        rect(cx - bw * .36, y - bh * .7, bw * .08, bh * .55, '#3d1f0e');
-        rect(cx + bw * .28, y - bh * .7, bw * .08, bh * .55, '#3d1f0e');
-      }
-      y -= bh;
-      const rh = w * .2 * (1 - k * .1);
-      roof(cx, y, bw * 1.62, bw * .6, rh, (gold && (gold === 'all' || k === tiers - 1)) ? '#c99a2e' : '#3e2b22', gold ? '#ffe08a' : '#c99a5a');
-      // struts
-      g.strokeStyle = '#2b1408'; g.lineWidth = Math.max(1, w * .02); g.beginPath();
-      for (let s = 0; s < 4; s++) { const sx = cx - bw / 2 + bw * s / 3; g.moveTo(sx, y + bh * .1); g.lineTo(sx + (sx < cx ? -1 : 1) * bw * .12, y - rh * .15); }
-      g.stroke();
-      y -= rh * .55;
-    }
-    gajur(cx, y, w * .09);
-    return y;
-  }
-
-  // Hanuman Dhoka: the palace's white Gaddi Baithak wing and pagodas behind.
-  function durbar(W, by, scale, phase) {
-    const s = scale;
-    pagoda(W * .14, by - 40 * s, 120 * s, 3, { gold: 'top' });
-    pagoda(W * .86, by - 30 * s, 110 * s, 3, { gold: 'top', steps: 5 });
-    pagoda(W * .5, by - 70 * s, 90 * s, 3, { gold: 'all', steps: 4 }); // Taleju rising behind
-    // Gaddi Baithak: white, colonnaded
-    const gw = Math.min(W * .62, 330 * s), gx = W * .5 - gw / 2, gh = 92 * s;
-    rect(gx, by - gh, gw, gh, '#ece6d8');
-    rect(gx - 6 * s, by - gh - 8 * s, gw + 12 * s, 9 * s, '#d8d0bf');
-    poly([gx + gw * .3, by - gh - 8 * s, gx + gw * .7, by - gh - 8 * s, gx + gw * .5, by - gh - 30 * s], '#e4ddcc');
-    for (let i = 0; i <= 8; i++) { const px = gx + gw * (i / 8); rect(px - 3 * s, by - gh + 10 * s, 6 * s, gh - 10 * s, '#fbf8f0'); }
-    for (let i = 0; i < 8; i++) rect(gx + gw * ((i + .3) / 8), by - gh + 18 * s, gw / 8 * .4, gh * .5, '#38302a');
-    if (phase > 1.5) shade(W, by, Math.min(.55, (phase - 1.5) * .35));
-  }
-
   /* ---------- the Yosin pole and Indra's flag ---------- */
   function pole(bx, by, L, rise, lean, t, wind) {
     // True 3D: the pole lies across the ground and swings up to vertical.
@@ -599,45 +546,4 @@ let g = null;
     return { front: x + w * .3 + h * .52, ropeY: deckY - h * .12, topY, w };
   }
 
-  /* ---------- shrines for the Upaku walk ---------- */
-  function chaitya(cx, by, s) {
-    rect(cx - s * .6, by - s * .2, s * 1.2, s * .2, '#9a9286');
-    rect(cx - s * .45, by - s * .45, s * .9, s * .25, '#b0a898');
-    g.beginPath(); g.arc(cx, by - s * .45, s * .4, Math.PI, TAU); g.fillStyle = '#c8c0b0'; g.fill();
-    rect(cx - s * .15, by - s * 1.05, s * .3, s * .2, '#b0a898');
-    poly([cx - s * .14, by - s * 1.05, cx + s * .14, by - s * 1.05, cx, by - s * 1.5], '#a89e8e');
-  }
-  function bhairavMask(cx, cy, s, kind) {
-    const face = kind === 'akash' ? '#2a4aa8' : '#e8c460';
-    const dark = kind === 'akash' ? '#16286a' : '#a6801e';
-    // crown of five points
-    for (let k = -2; k <= 2; k++) poly([cx + k * s * .2 - s * .1, cy - s * .45, cx + k * s * .2 + s * .1, cy - s * .45, cx + k * s * .2, cy - s * (.8 - Math.abs(k) * .06)], '#e3b23c');
-    rect(cx - s * .5, cy - s * .5, s, s * .1, '#e3b23c');
-    ell(cx, cy, s * .46, s * .48, face);
-    for (const sx of [-1, 1]) {
-      g.beginPath(); g.moveTo(cx + sx * s * .05, cy - s * .16); g.quadraticCurveTo(cx + sx * s * .25, cy - s * .38, cx + sx * s * .42, cy - s * .2); g.strokeStyle = '#120804'; g.lineWidth = s * .06; g.stroke();
-      circle(cx + sx * s * .19, cy - s * .08, s * .1, '#fffbea');
-      circle(cx + sx * s * .19, cy - s * .07, s * .05, '#120804');
-    }
-    poly([cx - s * .04, cy - s * .32, cx + s * .04, cy - s * .32, cx, cy - s * .22], '#c4231b');
-    ell(cx, cy + s * .08, s * .1, s * .06, dark);
-    g.beginPath(); g.moveTo(cx - s * .26, cy + s * .2); g.quadraticCurveTo(cx, cy + s * .48, cx + s * .26, cy + s * .2); g.quadraticCurveTo(cx, cy + s * .26, cx - s * .26, cy + s * .2); g.fillStyle = '#5a0a05'; g.fill();
-    for (const sx of [-1, 1]) poly([cx + sx * s * .18, cy + s * .22, cx + sx * s * .12, cy + s * .22, cx + sx * s * .15, cy + s * .36], '#fffbea');
-  }
-  function shrine(type, cx, by, s, t) {
-    if (type === 'ganesh') { pagoda(cx, by, s * .8, 2, { gold: 'all', steps: 2 }); }
-    else if (type === 'jaisi') { pagoda(cx, by, s, 3, { steps: 6 }); }
-    else if (type === 'lagan') { chaitya(cx - s * .5, by, s * .7); chaitya(cx + s * .5, by, s * .55); }
-    else if (type === 'akash') {
-      rect(cx - s * .9, by - s * 1.5, s * 1.8, s * 1.5, '#8f3d24');
-      lattice(cx - s * .6, by - s * 1.25, s * 1.2, s * .3, '#3d1f0e', true, true);
-      eave(cx - s * .9, by - s * 1.5, s * 1.8, s * .2);
-      rect(cx - s * .5, by - s * .55, s, s * .55, '#3d1f0e');
-      bhairavMask(cx, by - s * .9, s * .7, 'akash');
-    } else if (type === 'jana') {
-      pagoda(cx, by, s * .85, 2, { gold: 'all', white: true, steps: 3 });
-      for (let k = 0; k < 9; k++) { const px = cx - s + hash(k * 5) * s * 2, py = by - hash(k * 9) * s * .1; ell(px, py - 3, 4, 3, '#8a8a96'); circle(px + 3, py - 5, 2, '#6a6a76'); }
-    } else if (type === 'annapurna') { pagoda(cx, by, s * .9, 3, { gold: 'all', steps: 3 }); }
-  }
-
-export const ART = { use, stage, hash, mix, lerp, rect, poly, circle, line, ell, sky, moon, glow, shade, ground, person, makeCrowd, crowd, diyo, house, street, pagoda, durbar, pole, rope, pennant, lakhey, rath, wheel, kumari, shrine, bhairavMask, chaitya, lattice };
+export const ART = { use, stage, hash, mix, lerp, rect, poly, circle, line, ell, sky, moon, glow, ground, person, makeCrowd, crowd, diyo, house, street, pole, rope, pennant, lakhey, rath, wheel, kumari, lattice };

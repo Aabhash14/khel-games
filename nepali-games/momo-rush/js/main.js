@@ -13,7 +13,8 @@
 
   let store = {};
   try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { store = {}; }
-  if (!store.daily) store.daily = {};
+  if (typeof store !== 'object' || Array.isArray(store)) store = {};
+  if (!store.daily || typeof store.daily !== 'object') store.daily = {};
   const save = () => {
     // during service the week's cash already has today's stock taken off; today replays from the bazaar
     // after a quit or reload, so save the cash from before the bazaar
@@ -81,8 +82,25 @@
     if (wk && !wk.done) $('contSub').textContent = t('contSub', { d: MR.num(wk.day + 1), cash: wk.cash });
     $('bestLine').textContent = store.best ? t('best', { p: store.best.profit }) : t('noBest');
   }
-  $('goWeek').addEventListener('click', () => startWeek(false));
-  $('goDaily').addEventListener('click', () => startWeek(true));
+  // only one week is kept, so ask before a new one replaces it
+  let asked = null; // the button that opened the question
+  function askWeek(daily, btn) {
+    const wk = store.week;
+    if (!wk || wk.done) { startWeek(daily); return; }
+    asked = { daily, btn };
+    au.unlock(); au.tap();
+    $('replaceSub').textContent = t('contSub', { d: MR.num(wk.day + 1), cash: wk.cash });
+    $('replaceSheet').hidden = false; $('replaceNo').focus();
+  }
+  function keepWeek() { $('replaceSheet').hidden = true; asked.btn.focus(); }
+  $('goWeek').addEventListener('click', () => askWeek(false, $('goWeek')));
+  $('goDaily').addEventListener('click', () => askWeek(true, $('goDaily')));
+  $('replaceNo').addEventListener('click', () => { au.tap(); keepWeek(); });
+  $('replaceYes').addEventListener('click', () => { $('replaceSheet').hidden = true; startWeek(asked.daily); });
+  $('replaceSheet').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') keepWeek();
+    if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === $('replaceNo') ? $('replaceYes') : $('replaceNo')).focus(); }
+  });
   $('goCont').addEventListener('click', () => {
     au.unlock(); au.tap(); G.W = store.week;
     if (G.W.evening) { renderUpgrades(); show('upgrade'); } else goBazaar();
@@ -331,12 +349,12 @@
           if (e.mood === 'frown' && sayOnce('wait', 5)) say(t(Math.random() < 0.5 ? 's_wait' : 's_wait2'));
           break;
         case 'leave': {
-          const c = { id: e.id }; const lk = G.looks[e.id];
+          const lk = G.looks[e.id];
           if (e.slot >= 0 && lk) G.leavers.push({ lk, x: L.slots[e.slot].x, dir: e.slot === 0 ? -1 : 1, t0: G.vt, face: e.why === 'happy' ? (e.face || 'yum') : e.why === 'angry' ? 'angry' : 'ok', mood: e.why === 'angry' ? 'frown' : 'happy' });
           if (e.why === 'angry') { au.angry(); say(t('s_angry')); if (e.slot >= 0) emit('smoke', L.slots[e.slot].x, L.cTop - 120, 8, { sp: 30, r: 6, life: 0.8 }); kick(4); buzz(40); }
           if (e.why === 'soldout') { say(t('s_soldout', { f: fname(e.fill) })); au.wrong(); }
           if (G.cardSlot === e.slot) hideCard();
-          delete G.enter[c.id];
+          delete G.enter[e.id];
           break;
         }
         case 'select': au.select(['buff', 'chicken', 'veg'].indexOf(e.fill)); break;
@@ -524,7 +542,7 @@
     }
     if (h.kind === 'tier') {
       const tr = S.tiers[h.i];
-      if (!tr) { if (S.board.ready) R.load(S, h.i); else R.tierTap(S, h.i); return; }
+      if (!tr) { R.load(S, h.i); return; }
       G.drag = { kind: 'tier', i: h.i, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false };
       return;
     }
@@ -593,12 +611,12 @@
 
   // keyboard
   document.addEventListener('keydown', (e) => {
-    if (G.screen !== 'play' || !G.S) return;
+    if (G.screen !== 'play' || !G.S || e.ctrlKey || e.metaKey || e.altKey) return; // leave Ctrl+R and friends to the browser
     const S = G.S; const k = e.key.toLowerCase();
     if (k === 'escape' || k === 'p') { e.preventDefault(); if (G.paused) resume(); else pause(); return; }
     if (G.paused || S.over) return;
     if (G.cardSlot >= 0 && (k === 'arrowright' || k === 'arrowleft' || k === 'y' || k === 'n')) { e.preventDefault(); decideCard(k === 'arrowright' || k === 'y'); return; }
-    if (e.target.closest && e.target.closest('.card')) return;
+    if (e.target.closest && (e.target.closest('.card') || ((k === ' ' || k === 'enter') && e.target.closest('button')))) return; // that key presses the focused button
     const plateIdx = () => (G.sel >= 0 && S.pass[G.sel] ? G.sel : S.pass.findIndex(Boolean));
     let used = true;
     if (k === '1' || k === '2' || k === '3') R.select(S, S.fills[+k - 1]);
@@ -629,9 +647,10 @@
   });
 
   // ---- pause ----
+  function quietStall() { au.musicStop(); au.ambience(false); au.steam(0); au.sizzle(false); }
   function pause() {
     if (G.screen !== 'play' || G.paused || !G.S || G.S.over) return;
-    G.paused = true; au.musicStop(); au.steam(0); au.sizzle(false); au.ambience(false);
+    G.paused = true; quietStall();
     $('pauseSheet').hidden = false; $('resumeBtn').focus();
   }
   function resume() {
@@ -642,7 +661,7 @@
   $('pauseBtn').addEventListener('click', pause);
   $('resumeBtn').addEventListener('click', resume);
   $('quitBtn').addEventListener('click', () => {
-    G.paused = false; $('pauseSheet').hidden = true; au.musicStop(); au.ambience(false); au.steam(0); au.sizzle(false);
+    G.paused = false; $('pauseSheet').hidden = true; quietStall();
     if (G.S && !G.S.over) G.W.cash += G.S.cost; // today starts again from the bazaar
     G.S = null; hideCard();
     store.week = G.W; save();
@@ -688,7 +707,7 @@
     hideCard();
     const rep = R.endDay(G.W, S);
     G.report = rep;
-    au.musicStop(); au.ambience(false); au.steam(0); au.sizzle(false);
+    quietStall();
     G.S = null;
     if (G.W.done) recordWeek();
     else G.W.evening = true; // a reload now still offers tonight's upgrades
@@ -715,6 +734,8 @@
     ctx.drawImage(back, sx, sy);
     col();
     const vt = G.vt;
+    // 0 to 1 while a customer walks in
+    const enterK = (c) => { const en = G.enter[c.id]; return en ? Math.min(1, (vt - en.t0) / 0.45) : 1; };
     A.nightCity(ctx, L, nk, vt, reduce);
     if (!reduce) A.traffic(ctx, L, vt);
     A.reflections(ctx, L, vt);
@@ -737,8 +758,7 @@
       if (!c) return;
       const lk = G.looks[c.id] || (G.looks[c.id] = A.look(c.look, c.special));
       const en = G.enter[c.id];
-      const kk = en ? Math.min(1, (vt - en.t0) / 0.45) : 1;
-      let x = L.slots[i].x + (1 - ease(kk)) * (en ? en.dir : 1) * 220;
+      let x = L.slots[i].x + (1 - ease(enterK(c))) * (en ? en.dir : 1) * 220;
       if (G.nope && G.nope.e.why === 'cust' && G.nope.e.slot === i && vt - G.nope.t0 < 0.35) x += Math.sin((vt - G.nope.t0) * 60) * 5;
       const mood = R.mood(c);
       A.customer(ctx, x, L.cTop, lk, mood, vt, null);
@@ -747,9 +767,7 @@
     A.sign(ctx, 200, 60, 124, reduce ? 0 : Math.sin(vt * 0.9) * 0.025);
     // bubbles on top of the heads
     S.slots.forEach((c, i) => {
-      if (!c) return;
-      const en = G.enter[c.id]; const kk = en ? Math.min(1, (vt - en.t0) / 0.45) : 1;
-      if (kk < 1) return;
+      if (!c || enterK(c) < 1) return;
       const lk = G.looks[c.id];
       A.bubble(ctx, L.slots[i].x, L.cTop - 92 * (lk ? lk.h : 1) - 58, c, R.frac(c), vt, c.pat / c.patMax < 0.25);
     });
@@ -763,10 +781,9 @@
     ctx.drawImage(front, sx, sy);
     col();
     S.slots.forEach((c, i) => {
-      if (!c) return;
-      const en = G.enter[c.id]; const kk = en ? Math.min(1, (vt - en.t0) / 0.45) : 1;
+      if (!c || enterK(c) < 1) return;
       const lk = G.looks[c.id];
-      if (kk >= 1 && lk) A.hands(ctx, L.slots[i].x, L.cTop, lk, R.mood(c), vt);
+      if (lk) A.hands(ctx, L.slots[i].x, L.cTop, lk, R.mood(c), vt);
     });
     // counter stations
     const dragPlate = G.drag && G.drag.kind === 'plate' ? G.drag.slot : -1;
@@ -904,8 +921,7 @@
     const g = c.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, A.C.sky1); g.addColorStop(0.6, A.C.sky2); g.addColorStop(1, A.C.sky3);
     c.fillStyle = g; c.fillRect(0, 0, w, h);
-    const save = ctx; // reuse art functions on the hero context
-    A.bulbs.call(null, c, { ox: 0 }, G.vt, reduce);
+    A.bulbs(c, { ox: 0 }, G.vt, reduce);
     const L = { pot: { x: 139, y: 148, w: 122, h: 30 }, flame: { x: 200, y: 186 }, tiers: [0, 1, 2].map((i) => ({ x: 147, y: 148 - (i + 1) * 30, w: 106, h: 30 })), lid: { x: 147, y: 148 - 90 - 20, w: 106, h: 20 } };
     c.fillStyle = '#9aa4ae'; c.fillRect(0, 160, w, 30); c.fillStyle = '#eef2f5'; c.fillRect(0, 158, w, 3);
     A.steamer(c, L, [{ fill: 'buff', t: 7.4 }, { fill: 'veg', t: 5.4 }, { fill: 'chicken', t: 2.4 }], G.vt, R.COOK);
@@ -918,7 +934,6 @@
       p.y -= 18 * dt; p.x += Math.sin(G.vt * 2 + p.y * 0.1) * 8 * dt; p.r += 7 * dt;
       c.fillStyle = `rgba(255,255,255,${0.3 * (1 - p.life / p.max)})`; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fill();
     }
-    void save;
   }
 
   // ---------- evening report ----------
@@ -1015,25 +1030,26 @@
     if (n.stud) out.push(['good', t('c_student', { n: MR.num(n.stud) }), 2]);
     return out;
   }
+  const platesSold = (W) => R.FILLS.reduce((n, f) => n + W.stats.sold[f], 0);
+  // a week closed early shows the days actually played
+  const daysPlayed = (W) => (W.reports.length >= R.DAYS ? t('days5') : W.reports.length === 1 ? t('days1') : t('daysN', { n: MR.num(W.reports.length) }));
   function storyData() {
-    const W = G.W; const res = W.result; const st = W.stats;
-    const plates = st.sold.buff + st.sold.chicken + st.sold.veg;
+    const W = G.W; const res = W.result;
     const mode = W.daily ? t('daily', { n: MR.num(W.dailyN) }) : t('weekMode');
     const stars = starStr(res.stars);
     const url = /^https?:/.test(location.protocol) ? location.origin + location.pathname : '';
     return {
       mode, title: t('t_' + res.title), profit: res.profit, money: MR.money(Math.abs(res.profit)), stars: res.stars,
       calls: weekCalls(W).slice().sort((a, b) => b[2] - a[2]).slice(0, 2).map((c) => c[1]),
-      sub: (W.reports.length >= R.DAYS ? t('days5') : W.reports.length === 1 ? t('days1') : t('daysN', { n: MR.num(W.reports.length) })) + ' · ' + (res.rentOk ? t('rentPaid', { n: R.RENT }) : t('rentFail', { n: R.RENT })),
-      stats: t('soldTotal', { n: MR.num(plates) }) + ' · ' + t('perfectN', { n: MR.num(st.perfect) }),
+      sub: daysPlayed(W) + ' · ' + (res.rentOk ? t('rentPaid', { n: R.RENT }) : t('rentFail', { n: R.RENT })),
+      stats: t('soldTotal', { n: MR.num(platesSold(W)) }) + ' · ' + t('perfectN', { n: MR.num(W.stats.perfect) }),
       cta: t('storyCta'), file: 'momo-rush-' + (W.dailyKey || 'week') + '.png',
-      text: t('shareText', { mode, title: t('t_' + res.title), p: MR.money(Math.abs(res.profit)), pl: res.profit >= 0 ? t('profit').toLowerCase() : t('loss').toLowerCase(), stars }) + (url ? '\n' + url : ''),
+      text: t('shareText', { mode, title: t('t_' + res.title), d: daysPlayed(W), p: MR.money(Math.abs(res.profit)), pl: res.profit >= 0 ? t('profit').toLowerCase() : t('loss').toLowerCase(), stars }) + (url ? '\n' + url : ''),
     };
   }
   let prevToken = 0;
   function renderWeek() {
     const W = G.W; const res = W.result; if (!res) return;
-    const st = W.stats;
     $('wkMode').textContent = W.daily ? t('daily', { n: MR.num(W.dailyN) }) : t('weekMode');
     $('wkH').textContent = t('t_' + res.title);
     $('wkBest').hidden = !res.newBest;
@@ -1041,11 +1057,10 @@
     $('wkProfit').textContent = (res.profit >= 0 ? '+' : '−') + MR.rs() + ' ' + MR.money(Math.abs(res.profit));
     $('wkProfit').className = res.profit >= 0 ? 'up' : 'down';
     $('wkStars').textContent = starStr(res.stars);
-    const plates = st.sold.buff + st.sold.chicken + st.sold.veg;
     const lines = [
       [res.rentOk ? 'good' : 'bad', t(res.rentOk ? 'rentPaid' : 'rentFail', { n: R.RENT })],
       ['', t('finalCash') + ': ' + (res.final < 0 ? '−' : '') + MR.rs() + ' ' + MR.money(Math.abs(res.final))],
-      ['', t('soldTotal', { n: MR.num(plates) }) + ' · ' + t('perfectN', { n: MR.num(st.perfect) })],
+      ['', t('soldTotal', { n: MR.num(platesSold(W)) }) + ' · ' + t('perfectN', { n: MR.num(W.stats.perfect) })],
       res.unpaid ? ['bad', t('unpaid', { n: res.unpaid })] : null,
     ].filter(Boolean);
     $('wkLines').innerHTML = lines.map(([c, s]) => `<li class="${c}">${s}</li>`).join('');

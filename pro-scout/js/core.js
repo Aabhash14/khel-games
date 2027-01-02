@@ -5,14 +5,15 @@
   window.PS = window.PS || {};
   const { SPORTS, COUNTRIES, PLAYERS } = window.PS_DATA;
   const BY = Object.fromEntries(PLAYERS.map((p) => [p.id, p]));
+  const { t: tr, n: num } = I18N;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const fmt = (n) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-US');
+  const fmt = (n) => num((n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-US'));
   const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   // ---------- Storage ----------
   const store = {
-    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
   };
 
@@ -25,13 +26,15 @@
 
   // ---------- Data helpers ----------
   const sex = (p) => p.g || 'm';
-  const cName = (c) => COUNTRIES[c][0];
+  const cName = (c) => tr(COUNTRIES[c][0]);
+  const sName = (s) => tr(SPORTS[s].name);
   const flag = (c, cls = '') => `<img class="flag ${cls}" src="https://flagcdn.com/w80/${COUNTRIES[c][2]}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
-  const sportTag = (s) => `<span class="sport-tag" style="--sc:${SPORTS[s].color}">${esc(SPORTS[s].name)}</span>`;
+  const sportTag = (s) => `<span class="sport-tag" style="--sc:${SPORTS[s].color}">${esc(sName(s))}</span>`;
   const clubsOf = (p) => new Set([...(p.path || []), ...(p.first ? [p.first] : []), ...(p.also || [])]);
   const UK = new Set(['ENG', 'WLS', 'GB']);
   const sameNation = (a, b) => a === b || (UK.has(a) && UK.has(b));
   const POS = { GK: 'Goalkeeper', DF: 'Defender', MF: 'Midfielder', FW: 'Forward' };
+  const posName = (k) => tr(POS[k]);
   const initials = (n) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join('');
 
   // ---------- Icons ----------
@@ -54,5 +57,5 @@
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 
-  PS.Core = { BY, $, esc, fmt, reduceMotion, store, mulberry32, shuffle, pick, sex, cName, flag, sportTag, clubsOf, sameNation, POS, initials, svg };
+  PS.Core = { BY, $, esc, fmt, reduceMotion, store, mulberry32, shuffle, pick, sex, cName, sName, flag, sportTag, clubsOf, sameNation, posName, initials, svg };
 })();

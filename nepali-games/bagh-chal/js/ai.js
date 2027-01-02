@@ -207,8 +207,7 @@
     if (rnd() < lv.blunder) return { move: ms[Math.floor(rnd() * ms.length)], blunder: true };
     var r = search(s, { level: level, seen: opts.seen, exact: true, time: opts.time, depth: opts.depth });
     var list = r.scores && r.scores.length ? r.scores : [{ m: r.move, v: r.score }];
-    var top = -INF;
-    list.forEach(function (x) { if (x.v > top) top = x.v; });
+    var top = topScore(list);
     if (top > WIN - 1000) return { move: r.move, score: top };
     var w = list.map(function (x) { return Math.exp((Math.max(x.v, top - 2000) - top) / lv.temp); });
     var sum = w.reduce(function (a, b) { return a + b; }, 0), pick = rnd() * sum;
@@ -225,6 +224,14 @@
   }
   function mix(a, b) { var h = Math.imul(a ^ 0x9E3779B9, 0x85EBCA6B) ^ Math.imul(b + 0x632BE5AB, 0xC2B2AE35); h ^= h >>> 15; return h >>> 0; }
 
+  // A seeded pick among the moves that score within slack of the best one (fixed depth, no clock).
+  function nearBest(g, slack, rnd) {
+    var scores = search(g.s, { depth: 3, time: 0, exact: true, seen: g.seen }).scores, best = topScore(scores);
+    var near = scores.filter(function (x) { return x.v >= best - slack; });
+    return near[Math.floor(rnd() * near.length)].m;
+  }
+  function topScore(list) { return list.reduce(function (top, x) { return Math.max(top, x.v); }, -INF); }
+
   // Two seeded engines play a seeded game until every goat is down and the hunt is on.
   // We keep a position where it is the goats' move, at most one goat is gone, and the goats
   // are a little ahead: a sharp middle game that good play can win against Hard in a few
@@ -232,7 +239,7 @@
   // (Tiger days were dropped: in engine tests Hard goats held every tiger start we tried,
   // even with 4 goats already eaten, so a tiger Daily was a guaranteed loss or a long draw.)
   function daily(n) {
-    var side = 'G', want = R.G, TARGET = 450;
+    var TARGET = 450;
     var spare = null, sv = -INF;
     for (var attempt = 0; attempt < 40; attempt++) {
       var rnd = R.rng(mix(n, attempt + 1000));
@@ -248,16 +255,12 @@
           var pool = safe.length ? safe : ms;
           m = pool[Math.floor(rnd() * pool.length)];
         } else {
-          var r = search(g.s, { depth: 3, time: 0, exact: true, seen: g.seen });
-          var best = -INF;
-          r.scores.forEach(function (x) { if (x.v > best) best = x.v; });
           // the goat engine plays its best, the tiger engine a little loose, so the herd reaches the hunt mostly whole
           var slack = g.s.turn === R.G ? 0 : 90;
-          var near = r.scores.filter(function (x) { return x.v >= best - slack; });
-          m = near[Math.floor(rnd() * near.length)].m;
+          m = nearBest(g, slack, rnd);
         }
         g.play(m);
-        if (!g.result && g.s.turn === want && g.s.hand === 0 && g.s.cap <= 1 && plies - p <= 12 &&
+        if (!g.result && g.s.turn === R.G && g.s.hand === 0 && g.s.cap <= 1 && plies - p <= 12 &&
           g.repCount() < 2 && R.moves(g.s).length >= 3 && R.trapped(g.s).length < 3) cands.push(R.clone(g.s));
       }
       var pick = null, pv = INF;
@@ -268,33 +271,28 @@
         if (v > 150 && v < 1200 && dist < pv) { pv = dist; pick = cands[c]; }
         if (v > sv) { sv = v; spare = cands[c]; }
       }
-      if (pick) return pack(n, side, pick, attempt);
+      if (pick) return pack(n, pick, attempt);
     }
-    if (spare) return pack(n, side, spare, 99);
+    if (spare) return pack(n, spare, 99);
     return dailyEarly(n);
   }
-  function pack(n, side, s, attempt) {
-    return { n: n, side: side, state: { b: s.b.slice(), hand: s.hand, cap: s.cap, turn: s.turn }, attempt: attempt };
+  function pack(n, s, attempt) {
+    return { n: n, side: 'G', state: { b: s.b.slice(), hand: s.hand, cap: s.cap, turn: s.turn }, attempt: attempt };
   }
   // Fallback: a late placement-phase board (the first Daily design), then the opening.
   function dailyEarly(n) {
-    var want = R.G;
     for (var attempt = 0; attempt < 40; attempt++) {
       var rnd = R.rng(mix(n, attempt));
       var g = new R.Game(R.initial());
       var plies = 20 + Math.floor(rnd() * 26);
       var cands = [];
       for (var p = 0; p < plies && !g.result; p++) {
-        var r = search(g.s, { depth: 3, time: 0, exact: true, seen: g.seen });
-        var best = -INF;
-        r.scores.forEach(function (x) { if (x.v > best) best = x.v; });
-        var near = r.scores.filter(function (x) { return x.v >= best - 35; });
-        g.play(near[Math.floor(rnd() * near.length)].m);
-        if (!g.result && g.s.turn === want && p >= 14 && g.s.cap <= 1 && plies - p <= 10) cands.push(R.clone(g.s));
+        g.play(nearBest(g, 35, rnd));
+        if (!g.result && g.s.turn === R.G && p >= 14 && g.s.cap <= 1 && plies - p <= 10) cands.push(R.clone(g.s));
       }
-      if (cands.length) return pack(n, 'G', cands[cands.length - 1], -2);
+      if (cands.length) return pack(n, cands[cands.length - 1], -2);
     }
-    return pack(n, 'G', R.initial(), -1);
+    return pack(n, R.initial(), -1);
   }
 
   var API = { LEVELS: LEVELS, WIN: WIN, evalTiger: evalTiger, search: search, choose: choose, daily: daily, dayNumber: dayNumber, EPOCH: EPOCH };

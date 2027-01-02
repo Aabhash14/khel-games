@@ -1,3 +1,10 @@
+/* Fonts: SIL Open Font License, see fonts/ */
+@font-face { font-family: 'Young Serif'; src: url(fonts/young-serif-400-latin.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Hanken Grotesk'; src: url(fonts/hanken-grotesk-latin.woff2) format('woff2'); font-weight: 400 600; font-display: swap; }
+
+@font-face { font-family: Mukta; font-weight: 500; src: url(fonts/mukta-500-devanagari.woff2) format('woff2'); font-display: swap; unicode-range: U+0900-097F, U+200C-200D, U+25CC; }
+@font-face { font-family: Mukta; font-weight: 800; src: url(fonts/mukta-800-devanagari.woff2) format('woff2'); font-display: swap; unicode-range: U+0900-097F, U+200C-200D, U+25CC; }
+
 :root {
   --ink: #f1ecff;
   --ink-dim: rgba(241, 236, 255, 0.64);
@@ -9,8 +16,8 @@
   --accent: #ffc978;
   --accent-ink: #1d1406;
   --night: #070a1f;
-  --font-display: "Young Serif", Georgia, "Times New Roman", serif;
-  --font-ui: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Young Serif", Mukta, Georgia, "Times New Roman", serif;
+  --font-ui: "Hanken Grotesk", Mukta, system-ui, -apple-system, "Segoe UI", sans-serif;
   --radius: 999px;
 }
 
@@ -58,6 +65,9 @@ canvas {
   line-height: 1.05;
 }
 
+html[lang="ne"] .masthead h1 { font-weight: 800; line-height: 1.25; letter-spacing: 0; }
+html[lang="ne"] button { line-height: 1.25; }
+
 .masthead p {
   margin: 0.5rem 0 0;
   font-size: 0.9rem;
@@ -78,6 +88,16 @@ kbd {
   border-radius: 5px;
   background: var(--chip);
   color: var(--ink-dim);
+}
+
+#lang {
+  position: fixed;
+  top: max(20px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  min-width: 44px;
+  height: 36px;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
 }
 
 /* ---------- Hint ---------- */

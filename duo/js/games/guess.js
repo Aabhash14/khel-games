@@ -1,6 +1,7 @@
 // Who Is It?: each player has a secret person; ask yes/no questions, the phone answers,
 // faces that don't fit fall down. Guess wrong and you lose.
 import { PEOPLE, QUESTIONS, faceSVG } from '../faces.js';
+import { el } from '../util.js';
 
 export default {
   id: 'guess',
@@ -16,8 +17,7 @@ export default {
     const timers = [];
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 
-    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-    const button = (label, cls, fn) => { const b = el('button', 'btn ' + cls, label); b.type = 'button'; b.addEventListener('click', () => { api.sfx.tap(); fn(); }); return b; };
+    const { button } = api;
 
     const gw = el('div', 'gw'); root.append(gw);
     let faces = [];
@@ -32,8 +32,7 @@ export default {
 
     function render() {
       const p = turn;
-      api.face(p); api.turn(p);
-      api.msg(p, api.t('yourTurn')); api.msg(1 - p, api.t('waiting'));
+      api.face(p); api.yourTurn(p);
       gw.innerHTML = ''; gw.classList.remove('picking');
       const grid = el('div', 'gw-grid');
       faces = PEOPLE.map((person, i) => {

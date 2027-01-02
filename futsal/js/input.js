@@ -109,7 +109,7 @@ export class InputCore {
 const KEYS = { KeyJ: 'A', KeyK: 'B', KeyL: 'C', ShiftLeft: 'D', ShiftRight: 'D' };
 const DIRS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 
-export function bindInput(core, { zone, stickEl, knobEl, buttons, floating = () => true }) {
+export function bindInput(core, { zone, stickEl, knobEl, buttons, floating = () => true, active = () => true }) {
   const lat = { sum: 0, n: 0, max: 0, wait: [] }; // event time -> the tick that used it
   const stamp = (e) => { if (lat.wait.length < 32) lat.wait.push(e.timeStamp); };
   let sid = null, ox = 0, oy = 0; const held = new Set();
@@ -139,8 +139,8 @@ export function bindInput(core, { zone, stickEl, knobEl, buttons, floating = () 
   }
 
   const keyStick = () => { let x = 0, y = 0; for (const c of held) if (DIRS[c]) { x += DIRS[c][0]; y += DIRS[c][1]; } const m = Math.hypot(x, y) || 1, s = held.has('AltLeft') ? 0.45 : 1; core.stick(x / m * s, y / m * s); };
-  addEventListener('keydown', (e) => {
-    if (e.repeat || e.ctrlKey || e.metaKey) return; const slot = KEYS[e.code];
+  addEventListener('keydown', (e) => { // on the menu, Space and the letters belong to the page
+    if (!active() || e.repeat || e.ctrlKey || e.metaKey) return; const slot = KEYS[e.code];
     if (slot) { core.down(slot); buttons[slot].classList.add('on'); if (held.has('Space')) core.drag(slot, 0, -99); else if (held.has('KeyI')) core.drag(slot, 0, 99); }
     else if (!DIRS[e.code] && !['Space', 'KeyI', 'AltLeft'].includes(e.code)) return;
     held.add(e.code); if (DIRS[e.code]) keyStick(); stamp(e); e.preventDefault();

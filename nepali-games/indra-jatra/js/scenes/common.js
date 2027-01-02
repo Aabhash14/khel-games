@@ -12,7 +12,7 @@ const RESULT_PHOTO = { yosin: 'start', upaku: 'indra', lakhey: 'night', rath: 'p
 
 export const SCENES = {}; // filled by main.js: { menu, yosin, upaku, lakhey, rath, finale }
 
-export function goChapter(id) { UI.closeSheet(); go(SCENES[id], { id }); }
+export function goChapter(id) { UI.closeSheet(); go(SCENES[id]); }
 export function goMenu() { UI.closeSheet(); UI.hideHud(); UI.hideControls(); UI.hush(); go(SCENES.menu); }
 export const unlocked = (id) => { const i = CHAPTERS.indexOf(id); return i <= 0 || !!save.done[CHAPTERS[i - 1]]; };
 export const totalLamps = () => SCORED.reduce((a, k) => a + (save.best[k] || 0), 0);
@@ -29,16 +29,17 @@ export async function intro(id, rows) {
   E.photoOnly = false;
 }
 
-export function pause(restart) {
-  if (UI.sheetOpen) return;
+export function pause() {
+  if (UI.sheetOpen || E.ending) return;
+  const level = AU.level;
   E.paused = true;
   AU.intensity(0.08);
   UI.sheet((b, mk) => {
     b.append(mk('h2', '', t('paused')));
     const row = mk('div', 'row col');
     row.append(
-      UI.button(t('resume'), 'main', () => { UI.closeSheet(); E.paused = false; }),
-      UI.button(t('restart'), '', () => { UI.closeSheet(); restart(); }),
+      UI.button(t('resume'), 'main', () => { UI.closeSheet(); E.paused = false; AU.intensity(level); }),
+      UI.button(t('restart'), '', () => { UI.closeSheet(); go(E.scene); }),
       UI.button(t('menu'), 'ghost', goMenu),
     );
     b.appendChild(row);
@@ -53,6 +54,7 @@ function unlockNotes(id) {
 
 // lamps: 1..3, or 0 for an unscored chapter
 export function finish(id, lamps, text) {
+  E.ending = true;
   UI.hideControls(); UI.hush();
   save.done[id] = true;
   if (lamps) save.best[id] = Math.max(save.best[id] || 0, lamps);

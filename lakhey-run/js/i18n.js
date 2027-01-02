@@ -14,9 +14,7 @@
     buy: ['Buy', 'किन'],
     shopTitle: ['Yomari stall', 'योमरी पसल'],
     shopNote: ['A Yomari lets you keep running after you get caught.', 'समातिएपछि पनि दौडिरहन योमरी चाहिन्छ।'],
-    shopCost: ['for {n} mohar', '{n} मोहरमा'],
     notEnough: ['Not enough mohar yet', 'अझै मोहर पुगेन'],
-    sound: ['Sound', 'आवाज'],
     howTitle: ['How to run', 'कसरी दौडने'],
     how1: ['Swipe left or right to switch lanes', 'लेन बदल्न दायाँ-बायाँ स्वाइप'],
     how2: ['Swipe up to jump the pots and poles', 'माटोको भाँडा र बाँस नाघ्न माथि स्वाइप'],
@@ -78,10 +76,15 @@
   };
 
   const KEY = 'lakhey-run-v1';
-  const def = { who: 'm', lang: (navigator.language || '').startsWith('ne') ? 'ne' : 'en', muted: false, best: 0, daily: { d: '', best: 0 }, bank: 0, yomari: 1, tut: false, runs: 0 };
+  let hub = null; try { hub = localStorage.getItem('khel.lang'); } catch (e) { /* storage blocked */ }
+  const def = { who: 'm', lang: hub === 'ne' || hub === 'en' ? hub : (navigator.language || '').startsWith('ne') ? 'ne' : 'en', muted: false, best: 0, daily: { d: '', best: 0 }, bank: 0, yomari: 1, tut: false, runs: 0 };
   LR.save = function () { try { localStorage.setItem(KEY, JSON.stringify(LR.D)); } catch (e) { /* storage blocked */ } };
   LR.D = (function () {
-    try { return Object.assign({}, def, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return Object.assign({}, def); }
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { /* blocked or damaged */ }
+    const d = Object.assign({}, def, saved);
+    if (!d.daily || typeof d.daily !== 'object') d.daily = def.daily;
+    return d;
   })();
 
   LR.t = function (k, vars) {

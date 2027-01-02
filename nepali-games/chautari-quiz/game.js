@@ -116,7 +116,8 @@
   };
 
   /* ---------- state ---------- */
-  let lang = store.get('cq-lang') === 'np' ? 'np' : 'en';
+  // own choice first, then the one made on the Khel landing page (which calls Nepali 'ne')
+  let lang = ['np', 'ne'].includes(store.get('cq-lang') || store.get('khel.lang')) ? 'np' : 'en';
   let g = null; // current game
 
   /* ---------- no repeats: remember every question this device has been asked ---------- */
@@ -217,7 +218,7 @@
       btn.setAttribute('aria-pressed', String(g.selected === slot));
       const gone = g.gone.has(slot) || g.tried.has(slot);
       btn.classList.toggle('gone', g.gone.has(slot));
-      btn.classList.toggle('wrong', g.tried.has(slot) || (g.phase === 'revealed' && g.end && g.selected === slot && slot !== correctSlot()));
+      btn.classList.toggle('wrong', g.tried.has(slot) || (g.phase === 'over' && g.selected === slot));
       btn.disabled = gone || g.phase !== 'choose';
       const pct = g.poll ? g.poll[slot] : null;
       btn.querySelector('.pct').textContent = pct === null || pct === undefined ? '' : digits(String(pct), lang) + '%';
@@ -288,7 +289,6 @@
     if (right) {
       els.answers[correctSlot()].classList.add('right');
       const won = LADDER[g.level];
-      saveBest(won);
       if (g.level === 14) { sfx.win(); setTimeout(() => finish('won', won), 1200); return; }
       sfx.right();
       g.phase = 'revealed';
@@ -311,9 +311,9 @@
       return;
     }
     sfx.wrong();
-    btn.classList.add('wrong');
-    els.answers[correctSlot()].classList.add('right');
     g.phase = 'over';
+    renderGame();
+    els.answers[correctSlot()].classList.add('right');
     setTimeout(() => finish('wrong', safeFloor()), 2000);
   }
 
@@ -341,7 +341,7 @@
 
   function finish(how, amount) {
     clearTimeout(g.timer);
-    g.end ={ how, amount, answer: cur().q.a[cur().q.c], correctCount: how === 'won' ? 15 : g.level };
+    g.end = { how, amount, answer: cur().q.a[cur().q.c], correctCount: how === 'won' ? 15 : g.level };
     saveBest(amount);
     show(els.end);
     renderEnd();
@@ -417,7 +417,7 @@
 
   // keyboard: A-D or 1-4 answers straight away
   document.addEventListener('keydown', (e) => {
-    if (!g || els.game.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!g || els.game.hidden || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     const map = { a: 0, b: 1, c: 2, d: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
     if (k in map) select(map[k]);

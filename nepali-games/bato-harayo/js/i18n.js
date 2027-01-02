@@ -5,7 +5,8 @@
   const { store } = BH.Util;
 
   // ---------- Language ----------
-  let lang = store.get('bh_lang', 'ne') === 'en' ? 'en' : 'ne';
+  let hub = null; try { hub = localStorage.getItem('khel.lang'); } catch (e) { /* storage blocked */ }
+  let lang = store.get('bh_lang', hub) === 'en' ? 'en' : 'ne';
   const L = (o) => (o && typeof o === 'object' && 'ne' in o ? o[lang] : o);
   const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
   const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (k === 'Path' ? cap(v.path) : v[k] ?? ''));

@@ -4,7 +4,8 @@
 (function () {
   const HJ = window.HJ, R = HJ.R, U = R.U, T = HJ.T = { nodes: 0 };
   const X0 = -480000, Z0 = -300000, ROOT = 1024000, X1 = 480000, Z1 = 276000;
-  const GRID = 32, MAXL = 12, NMAX = 256, V = '2';
+  const GRID = 32, MAXL = 12, NMAX = 256;
+  const V = '2', WORKER = 'js/tile-worker.js?v=3'; // V: map data. Players keep the tiles they have, so only bump it when the tiles change
   const Q = { base: 1, 5: 4, 6: 2, 7: 1, 8: 0.25 };
   let have = {}, base = null, work = [], nextW = 0, scene = null;
   const tiles = new Map(), ready = []; let inflight = 0;
@@ -12,12 +13,20 @@
 
   // ---------- loading ----------
   function makeTile(l, i, j) { const s = ROOT / (1 << l); return { l, i, j, s, x: X0 + i * s, z: Z0 + j * s, cell: s / 256, bd: 1, sx: s, sz: s, state: 0, used: 0, fade: 0, parent: null }; }
-  function send(t, msg) { t.state = 1; inflight++; const id = nextW++; const w = work[id % work.length]; w.jobs.set(id, t); w.postMessage(Object.assign({ id }, msg)); }
+  function send(t, msg) { if (!work.length) { t.err = 'no worker'; return; } t.state = 1; inflight++; const id = nextW++; const w = work[id % work.length]; w.jobs.set(id, t); w.postMessage(Object.assign({ id }, msg)); }
+  function addWorker() {
+    const w = new Worker(WORKER), answer = (id, m) => { const t = w.jobs.get(id); w.jobs.delete(id); arrived(t, m); };
+    w.jobs = new Map();
+    w.onmessage = (e) => answer(e.data.id, e.data);
+    // the script itself could not be loaded: hand back its jobs and never ask it again
+    w.onerror = () => { work = work.filter((o) => o !== w); for (const id of [...w.jobs.keys()]) answer(id, { err: 'worker' }); };
+    work.push(w);
+  }
   const abs = (u) => new URL(u, document.baseURI).href;
   function request(t) { send(t, { h: abs(`data/h/${key(t.l, t.i, t.j)}.webp?v=${V}`), s: abs(`data/s/${key(t.l, t.i, t.j)}.webp?v=${V}`), q: Q[t.l], cell: t.cell }); }
   function arrived(t, m) {
     inflight--;
-    if (m.err) { t.state = 0; t.retry = performance.now() + 4000; return; }
+    if (m.err) { t.state = 0; t.err = m.err; t.retry = performance.now() + 4000; return; }
     t.H = m.h; t.Nn = m.n; t.W = m.W; t.HH = m.H; t.mm = m.mm; t.rgb = m.rgb; t.bmp = m.sat; t.nm = m.nm; t.state = 2; ready.push(t);
   }
   function chainTex(m) { const x = new THREE.DataTexture(m[0].data, m[0].width, m[0].height, THREE.RGBAFormat); x.mipmaps = m; x.generateMipmaps = false; x.minFilter = THREE.LinearMipmapLinearFilter; x.magFilter = THREE.LinearFilter; return x; }
@@ -32,12 +41,11 @@
   // Which map tiles matter from here: the same distance rule as the mesh, seen from where the
   // aircraft is and where it will be in a few seconds, in every direction.
   const want = [];
-  function plan(px, py, pz, vx, vz) {
+  function plan(px, pz, vx, vz) {
     want.length = 0; const now = performance.now(), seen = new Set();
     const pts = [[px, pz, 0], [px + vx * 3, pz + vz * 3, 1], [px + vx * 8, pz + vz * 8, 2]];
     for (const [x, z, w] of pts) (function rec(l, i, j) {
-      const s = ROOT / (1 << l), ax = X0 + i * s, az = Z0 + j * s, dx = Math.max(ax - x, 0, x - ax - s), dz = Math.max(az - z, 0, z - az - s), gy = 0;
-      const d = Math.hypot(dx, dz, gy);
+      const s = ROOT / (1 << l), ax = X0 + i * s, az = Z0 + j * s, dx = Math.max(ax - x, 0, x - ax - s), dz = Math.max(az - z, 0, z - az - s), d = Math.hypot(dx, dz);
       if (l >= 5) { const k = key(l, i, j); if (!have[l].has(k)) return; if (!seen.has(k)) { seen.add(k); want.push([d / s + w * 0.6 + (l - 5) * 0.25, l, i, j]); } }
       if (l < 8 && d < s * 2.3) for (let q = 0; q < 4; q++) rec(l + 1, i * 2 + (q & 1), j * 2 + (q >> 1));
     })(0, 0, 0);
@@ -45,14 +53,13 @@
     const cap = T.cap; let n = 0;
     for (const [, l, i, j] of want) { if (n++ > cap) break; const k = key(l, i, j); let t = tiles.get(k); if (!t) { t = makeTile(l, i, j); tiles.set(k, t); } t.used = now; if (t.state === 0 && inflight < 10 && !(t.retry > now)) request(t); }
     if (tiles.size > cap * 1.15) { const old = [...tiles.values()].filter((t) => t.state !== 1 && t.state !== 2 && t.used < now - 4000).sort((a, b) => a.used - b.used); for (let q = 0; q < old.length && tiles.size > cap; q++) drop(old[q]); }
-    void py;
   }
   T.cap = 110;
   T.pending = (x, z, r) => { let n = 0; for (let l = 5; l <= 8; l++) { const s = ROOT / (1 << l); for (let j = Math.floor((z - r - Z0) / s); j <= Math.floor((z + r - Z0) / s); j++) for (let i = Math.floor((x - r - X0) / s); i <= Math.floor((x + r - X0) / s); i++) { const k = key(l, i, j); if (have[l].has(k)) { const t = tiles.get(k); if (!t || t.state !== 3) n++; } } } return n; };
 
   let planT = 0;
   T.update = function (dt, p, v) {
-    planT -= dt; if (planT <= 0) { planT = 0.2; plan(p.x, p.y, p.z, v ? v.x : 0, v ? v.z : 0); }
+    planT -= dt; if (planT <= 0) { planT = 0.2; plan(p.x, p.z, v ? v.x : 0, v ? v.z : 0); }
     if (ready.length) { if (!ready[0].th) ready.sort((a, b) => a.l - b.l); if (upload(ready[0])) ready.shift(); }
     for (const t of tiles.values()) if (t.state === 3 && t.fade < 1) t.fade = Math.min(1, t.fade + dt * 1.6);
     local(p);
@@ -236,11 +243,11 @@
   // ---------- boot ----------
   T.load = async function (progress) {
     const man = await (await fetch('data/tiles.json?v=' + V)).json(); for (let l = 5; l <= 8; l++) have[l] = new Set(man[l].map((k) => l + '_' + k));
-    for (let i = 0; i < Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)); i++) { const w = new Worker('js/tile-worker.js?v=' + V); w.jobs = new Map(); w.onmessage = (e) => { const t = w.jobs.get(e.data.id); w.jobs.delete(e.data.id); arrived(t, e.data); }; work.push(w); }
+    for (let i = 0; i < Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)); i++) addWorker();
     progress(0.1);
     base = { l: 0, x: X0, z: Z0, cell: 500, bd: 0, sx: 960000, sz: 576000, s: ROOT, fade: 1, state: 0 };
     send(base, { h: abs('data/base-h.webp?v=' + V), s: abs('data/base-s.webp?v=' + V), q: Q.base, cell: 500, base: 1 });
-    await new Promise((ok, no) => { const t0 = performance.now(), f = () => { if (base.state === 2) ok(); else if (performance.now() - t0 > 60000) no(new Error('map did not load')); else setTimeout(f, 30); }; f(); });
+    await new Promise((ok, no) => { const t0 = performance.now(), f = () => { if (base.state === 2) ok(); else if (base.err) no(new Error(base.err)); else if (performance.now() - t0 > 60000) no(new Error('map did not load')); else setTimeout(f, 30); }; f(); });
     progress(0.5); T.base = base;
   };
   T.start = function (sc) { scene = sc; ready.length = 0; upload(base, true); base.fade = 1; base.parent = null; U.tH.value = base.th; buildMinMax(); buildGeo(); while (pool.length < 64) pool.push(batch()); T.dirty = false; };

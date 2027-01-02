@@ -487,15 +487,4 @@
     g.fillStyle = '#fff'; g.beginPath(); g.ellipse(16, 16, 13, 8, 0.5, 0, 7); g.fill();
     return new THREE.CanvasTexture(c);
   };
-  T.env = function () { // small equirect sky for reflections on gold and the glossy mask
-    const c = cv(256, 128), g = c.getContext('2d');
-    const gr = g.createLinearGradient(0, 0, 0, 128);
-    gr.addColorStop(0, '#3b3f7a'); gr.addColorStop(0.42, '#d77a6a'); gr.addColorStop(0.5, '#ffcf8a'); gr.addColorStop(0.56, '#7a3b26'); gr.addColorStop(1, '#2a140c');
-    g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
-    const s = g.createRadialGradient(64, 60, 0, 64, 60, 30); s.addColorStop(0, 'rgba(255,250,220,1)'); s.addColorStop(1, 'rgba(255,200,120,0)');
-    g.fillStyle = s; g.fillRect(0, 20, 140, 80);
-    g.fillStyle = 'rgba(255,190,110,0.8)'; for (let i = 0; i < 30; i++) g.fillRect(Math.random() * 256, 70 + Math.random() * 10, 3, 2);
-    const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding;
-    return t;
-  };
 })();

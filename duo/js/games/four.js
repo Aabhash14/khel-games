@@ -42,8 +42,7 @@ export default {
     };
     const ro = new ResizeObserver(size); ro.observe(root); size();
 
-    const setTurn = () => { api.turn(turn); api.msg(turn, api.t('yourTurn')); api.msg(1 - turn, api.t('waiting')); };
-    setTurn();
+    api.yourTurn(turn);
 
     function line(c, k, p) {
       for (const [dc, dk] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
@@ -82,7 +81,7 @@ export default {
         const win = line(c, k, turn);
         if (win) { cut(win); return; }
         if (moves === COLS * H) { done = true; api.over(null); return; }
-        turn = 1 - turn; setTurn(); lock = false;
+        turn = 1 - turn; api.yourTurn(turn); lock = false;
       }, ms);
     }
 

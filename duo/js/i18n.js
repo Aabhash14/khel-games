@@ -10,8 +10,7 @@ const S = {
     paused: 'Paused', pause: 'Pause',
     youWin: 'YOU WIN', youLose: 'YOU LOSE', draw: 'DRAW',
     yourTurn: 'Your turn', waiting: 'Wait…', starts: '{name} starts',
-    winsOf: '{a} – {b} in this game',
-    shareTitle: 'Duo rivalry', shareFoot: 'Play it free on Khel', saved: 'Image saved',
+    shareFoot: 'Play it free on Khel', saved: 'Image saved',
 
     'memory.name': 'Memory', 'memory.tag': 'Flip · Match',
     'memory.r1': 'Flip two cards. Same picture? Keep them and go again.',
@@ -36,7 +35,7 @@ const S = {
     'guess.yes': 'YES', 'guess.no': 'NO', 'guess.pick': 'Tap who you think it is',
     'guess.cancel': 'Cancel', 'guess.sure': "Sure it's {name}?", 'guess.yesSure': 'Yes, lock it',
     'guess.left': '{n} left', 'guess.right': 'Yes! It was {name}', 'guess.wrong': 'No! It was {name}',
-    'guess.askTitle': 'Does their person have…', 'guess.yourPerson': 'Your person',
+    'guess.askTitle': 'Does their person have…',
 
     'four.name': 'Four in a Row', 'four.tag': 'Drop · Block',
     'four.r1': 'Tap a row to slide your coin in from the left.',
@@ -54,13 +53,12 @@ const S = {
     'sea.imReady': "I'm ready", 'sea.fire': 'Fire at their sea', 'sea.hit': 'HIT!', 'sea.miss': 'Splash',
     'sea.sunk': 'Sunk a {n}-boat!', 'sea.theirs': 'Their boats', 'sea.mine': 'Hold: your boats', 'sea.mineTip': 'Your sea',
 
-
-
     'stack.name': 'Animal Stack', 'stack.tag': 'Drop · Balance',
     'stack.r1': 'Drag to place your animal, turn it, then drop it on the tempo roof.',
     'stack.r2': "The board turns to face whoever's dropping.", 'stack.r3': 'Make the pile topple and you lose.',
     'stack.turn': 'Turn', 'stack.drop': 'Drop', 'stack.your': 'Your {a}', 'stack.steady': 'Steady…',
     'stack.fell': 'TOPPLED!', 'stack.note': '{n} animals stacked',
+    'stack.noLoad': "Couldn't load. Go back and try again",
   },
   ne: {
     back: 'खेल', sound: 'आवाज',
@@ -72,8 +70,7 @@ const S = {
     paused: 'रोकियो', pause: 'रोक',
     youWin: 'तिमी जित्यौ', youLose: 'तिमी हार्‍यौ', draw: 'बराबरी',
     yourTurn: 'तिम्रो पालो', waiting: 'पर्ख…', starts: '{name} पहिले',
-    winsOf: 'यो खेलमा {a} – {b}',
-    shareTitle: 'Duo भिडन्त', shareFoot: 'Khel मा फ्रीमा खेल', saved: 'फोटो सेभ भयो',
+    shareFoot: 'Khel मा फ्रीमा खेल', saved: 'फोटो सेभ भयो',
 
     'memory.name': 'जोडी मिलाऊ', 'memory.tag': 'पल्टाऊ · मिलाऊ',
     'memory.r1': 'दुईटा कार्ड पल्टाऊ। उस्तै चित्र? राख र फेरि खेल।',
@@ -98,7 +95,7 @@ const S = {
     'guess.yes': 'हो', 'guess.no': 'होइन', 'guess.pick': 'जसलाई लाग्छ, उसलाई थिच',
     'guess.cancel': 'रद्द', 'guess.sure': 'पक्का {name} नै हो?', 'guess.yesSure': 'हो, पक्का',
     'guess.left': '{n} बाँकी', 'guess.right': 'हो! {name} नै थियो', 'guess.wrong': 'होइन! {name} थियो',
-    'guess.askTitle': 'उसको मान्छेको…', 'guess.yourPerson': 'तिम्रो मान्छे',
+    'guess.askTitle': 'उसको मान्छेको…',
 
     'four.name': 'चार मिलाऊ', 'four.tag': 'खसाल · छेक',
     'four.r1': 'एउटा लाइन थिच, सिक्का बायाँबाट चिप्लिन्छ।',
@@ -116,19 +113,21 @@ const S = {
     'sea.imReady': 'म तयार', 'sea.fire': 'अर्काको समुद्रमा हान', 'sea.hit': 'लाग्यो!', 'sea.miss': 'छप्लक',
     'sea.sunk': '{n}-कोठे डुङ्गा डुब्यो!', 'sea.theirs': 'उसका डुङ्गा', 'sea.mine': 'थिचिराख: तिम्रा डुङ्गा', 'sea.mineTip': 'तिम्रो समुद्र',
 
-
-
     'stack.name': 'जनावरको थाक', 'stack.tag': 'खसाल · सन्तुलन',
     'stack.r1': 'जनावरलाई तानेर ठाउँ मिलाऊ, घुमाऊ, अनि टेम्पोको छानामा खसाल।',
     'stack.r2': 'जसको पालो, बोर्ड उतै फर्किन्छ।', 'stack.r3': 'थाक ढलायौ भने हार।',
     'stack.turn': 'घुमाऊ', 'stack.drop': 'खसाल', 'stack.your': 'तिम्रो {a}', 'stack.steady': 'थामिँदै…',
     'stack.fell': 'ढल्यो!', 'stack.note': '{n} जनावर थाकिए',
+    'stack.noLoad': 'लोड भएन। फर्केर फेरि प्रयास गर',
   },
 };
 
 const NE_DIGITS = '०१२३४५६७८९';
 let lang = 'en';
-try { lang = localStorage.getItem('duo.lang') || ((navigator.language || '').startsWith('ne') ? 'ne' : 'en'); } catch { /* private mode */ }
+try {
+  const saved = localStorage.getItem('duo.lang') || localStorage.getItem('khel.lang');
+  lang = saved === 'ne' || saved === 'en' ? saved : (navigator.language || '').toLowerCase().startsWith('ne') ? 'ne' : 'en';
+} catch { /* private mode */ }
 
 export const getLang = () => lang;
 export function setLang(l) {

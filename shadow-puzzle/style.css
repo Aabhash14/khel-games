@@ -1,3 +1,13 @@
+/* Fonts: SIL Open Font License, see fonts/ */
+@font-face { font-family: 'Instrument Serif'; src: url(fonts/instrument-serif-400-latin.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url(fonts/instrument-serif-400-italic-latin.woff2) format('woff2'); font-weight: 400; font-display: swap; font-style: italic; }
+@font-face { font-family: 'IBM Plex Mono'; src: url(fonts/ibm-plex-mono-400-latin.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url(fonts/ibm-plex-mono-500-latin.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url(fonts/ibm-plex-mono-600-latin.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+
+@font-face { font-family: Mukta; font-weight: 500; src: url(fonts/mukta-500-devanagari.woff2) format('woff2'); font-display: swap; unicode-range: U+0900-097F, U+200C-200D, U+25CC; }
+@font-face { font-family: Mukta; font-weight: 800; src: url(fonts/mukta-800-devanagari.woff2) format('woff2'); font-display: swap; unicode-range: U+0900-097F, U+200C-200D, U+25CC; }
+
 :root {
   --room: #15120f;
   --room-2: #221d18;
@@ -8,8 +18,8 @@
   --vermilion-ink: #a8361b; /* vermilion dark enough for small text on paper (~7.9:1) */
   --line: rgba(236, 226, 207, 0.22);
 
-  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --font-display: "Instrument Serif", Mukta, Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", Mukta, ui-monospace, "SFMono-Regular", Consolas, monospace;
 
   --gutter: clamp(16px, 3vw, 36px);
   --radius: 10px;
@@ -247,6 +257,28 @@ button:focus-visible {
   white-space: nowrap;
   transition: opacity .6s var(--ease);
 }
+.lang {
+  position: fixed;
+  left: calc(var(--gutter) + env(safe-area-inset-left));
+  top: calc(var(--gutter) + env(safe-area-inset-top) + 92px);
+  min-width: 44px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(21, 18, 15, 0.72);
+  font-size: 13px;
+}
+/* on the first visit the language can be changed above the intro card */
+body:has(#intro:not([hidden])) .lang { z-index: 20; color: var(--paper); }
+.lang:hover { border-color: var(--paper); }
+/* letter spacing breaks Devanagari's joined letters */
+html[lang="ne"] :is(h1, h2, p, button, span, li, .meter-head) { letter-spacing: 0; }
+html[lang="ne"] :is(p, li, button, .meter-head) { word-spacing: -.25em; }
+html[lang="ne"] :is(.level-line, .word-label, .gesture, .keys li, .tools button, .level-grid .num, .level-grid .t) { font-size: 13px; }
+html[lang="ne"] :is(.card p, .meter-head) { font-size: 15px; }
+html[lang="ne"] :is(h1, h2) { font-weight: 800; line-height: 1.25; }
+html[lang="ne"] h1 { font-size: clamp(30px, 4vw, 46px); }
+html[lang="ne"] h2 { font-size: clamp(25px, 3.2vw, 32px); }
 .gesture.gone { opacity: 0; }
 
 /* ---------- Overlays ---------- */

@@ -74,16 +74,20 @@
     }
     R.head.rotation.set(cur.headX, cur.head, 0);
   }
-  function blobShadow(size) {
+  let blobMat = null;
+  function blobMaterial() {
+    if (blobMat) return blobMat;
     const c = document.createElement('canvas'); c.width = c.height = 64;
     const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, 'rgba(20,8,4,0.55)'); gr.addColorStop(0.6, 'rgba(20,8,4,0.25)'); gr.addColorStop(1, 'rgba(20,8,4,0)');
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+    return (blobMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+  }
+  function blobShadow(size) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), blobMaterial());
     m.rotation.x = -Math.PI / 2; m.position.y = 0.03; m.renderOrder = 1;
     return m;
   }
-  LR.blobShadow = blobShadow;
 
   // ===================================================================================
   // Majipa Lakhey

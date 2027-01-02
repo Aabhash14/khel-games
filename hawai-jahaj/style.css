@@ -12,7 +12,9 @@
   --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--ink); font-family: 'Mukta', system-ui, sans-serif; font-weight: 500; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--ink); font-family: 'Mukta', system-ui, sans-serif; font-weight: 500; overscroll-behavior: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+/* pinch to zoom works on the menus; the play surface takes every finger itself */
+#gl, #hud { touch-action: none; }
 canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 button, select { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
@@ -26,7 +28,7 @@ button, select { font: inherit; color: inherit; border: 0; background: none; cur
 @keyframes sp { to { transform: rotate(360deg); } }
 
 /* menu */
-#menu { flex-direction: column; padding: calc(12px + var(--safe-t)) calc(16px + var(--safe-r)) calc(14px + var(--safe-b)) calc(16px + var(--safe-l)); background: linear-gradient(180deg, rgba(8, 20, 40, .55), rgba(8, 20, 40, 0) 34%, rgba(8, 20, 40, .2) 55%, rgba(8, 20, 40, .9)); overflow-y: auto; touch-action: pan-y; }
+#menu { flex-direction: column; padding: calc(12px + var(--safe-t)) calc(16px + var(--safe-r)) calc(14px + var(--safe-b)) calc(16px + var(--safe-l)); background: linear-gradient(180deg, rgba(8, 20, 40, .55), rgba(8, 20, 40, 0) 34%, rgba(8, 20, 40, .2) 55%, rgba(8, 20, 40, .9)); overflow-y: auto; touch-action: pan-y pinch-zoom; }
 .top { display: flex; align-items: center; gap: 10px; }
 .sp { flex: 1; }
 .round { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--glass); border: 1px solid var(--line); color: var(--ink); font-weight: 800; font-size: 18px; text-decoration: none; backdrop-filter: blur(8px); }
@@ -154,7 +156,7 @@ body.touch .tape.alt { right: calc(14px + var(--safe-r)); }
   h1 .en, h1 .ne { font-size: 30px; }
   .tag { display: none; }
   .dock { margin-top: 10px; gap: 9px; }
-  .missions { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 178px; overflow-x: auto; touch-action: pan-x pan-y; padding: 3px; scrollbar-width: none; }
+  .missions { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 178px; overflow-x: auto; touch-action: pan-x pan-y pinch-zoom; padding: 3px; scrollbar-width: none; }
   .mcard { min-height: 92px; padding: 8px 10px; }
   .freebox { flex-wrap: nowrap; gap: 6px; }
   .freebox label { padding: 3px 8px; min-width: 0; }

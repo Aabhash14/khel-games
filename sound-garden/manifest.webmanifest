@@ -1,0 +1,14 @@
+{
+  "name": "Sound Garden",
+  "short_name": "Sound Garden",
+  "description": "Plant seeds that grow into singing plants.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0f26",
+  "theme_color": "#0b0f26",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

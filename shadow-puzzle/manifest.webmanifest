@@ -1,0 +1,14 @@
+{
+  "name": "Umbra",
+  "short_name": "Umbra",
+  "description": "Turn the sculpture until its shadow spells each letter.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#15120f",
+  "theme_color": "#15120f",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

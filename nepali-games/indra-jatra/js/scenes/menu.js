@@ -1,6 +1,5 @@
 // Title screen: Basantapur at night, the Yosin standing, Lakhey dancing in the square.
 import { E } from '../core/engine.js';
-import { ART as A } from '../art/side.js';
 import { Particles, vignette } from '../core/fx.js';
 import { UI, lampSVG, ICON } from '../core/ui.js';
 import { AU, SFX } from '../core/audio.js';
@@ -13,12 +12,11 @@ import { Photo } from '../core/photo.js';
 
 
 const $ = (q) => document.querySelector(q);
-let P, crowd, lay = {};
+let P, lay = {};
 function layout() {
   const { W, H } = E;
   lay.GY = Math.round(H * (H > W ? 0.5 : 0.62));
   lay.S = Math.max(0.6, Math.min(1.8, Math.min(W / 420, lay.GY / 380)));
-  crowd = A.makeCrowd(26, -30, W + 30, 61);
 }
 
 export const menuScene = {
@@ -37,9 +35,7 @@ export const menuScene = {
     if (Math.random() < 0.25) P.emit('ember', Math.random() * E.W, lay.GY + 40 * lay.S, 1, { speed: 12, angle: -Math.PI / 2, spread: 0.6, life: 4, size: 2 });
   },
   draw(g) {
-    const { W, H } = E, { GY, S: sc } = lay, tm = E.t;
-    A.use(g);
-    g.clearRect(0, 0, W, H);
+    g.clearRect(0, 0, E.W, E.H);
     P.draw(g);
     vignette(g, 0.35);
   },
@@ -67,6 +63,7 @@ function render() {
   $('#lampTotal span').textContent = t('lampsOf', { n: totalLamps() });
   $('#lang').onclick = () => { SFX.ui(); setLang(L === 'ne' ? 'en' : 'ne'); render(); };
   $('#mute').innerHTML = AU.muted ? ICON.mute : ICON.sound;
+  $('#mute').setAttribute('aria-label', t('sound'));
   $('#mute').setAttribute('aria-pressed', String(AU.muted));
   $('#mute').onclick = () => { AU.setMuted(!AU.muted); render(); };
   $('#notesBtn').onclick = () => { SFX.ui(); notes(); };
@@ -99,6 +96,6 @@ function notes() {
       pc.appendChild(p);
     }
     b.appendChild(pc);
-    const row = mk('div', 'row'); row.append(UI.button(t('close'), 'main', () => UI.closeSheet())); b.appendChild(row);
+    const row = mk('div', 'row'); row.append(UI.button(t('close'), 'main', () => { UI.closeSheet(); $('#notesBtn').focus(); })); b.appendChild(row);
   }, 'tall');
 }

@@ -5,18 +5,29 @@
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
-  function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
 
-  var prefs = load('bagh.prefs', { side: 'G', level: 'medium', hints: false });
-  var stats = load('bagh.stats', {});
-  var dailyRec = load('bagh.daily', {});
+  // saved maps: anything that is not an object of objects is dropped, so a damaged save can't stop the game
+  function loadMap(k) {
+    var raw = load(k, {}), out = {};
+    Object.keys(raw).forEach(function (id) { if (raw[id] && typeof raw[id] === 'object') out[id] = raw[id]; });
+    return out;
+  }
+  function loadPrefs() {
+    var p = load('bagh.prefs', {});
+    return { side: p.side === 'T' ? 'T' : 'G', level: AI.LEVELS.hasOwnProperty(p.level) ? p.level : 'medium', hints: !!p.hints };
+  }
+
+  var prefs = loadPrefs();
+  var stats = loadMap('bagh.stats');
+  var dailyRec = loadMap('bagh.daily');
   var learned = load('bagh.learned', false);
   var FAST = false;
   var THINK = { easy: 520, medium: 650, hard: 300 };
 
   var view = new window.BCView.View($('#cv'), $('#pts'));
-  view.hints = !!prefs.hints;
+  view.hints = prefs.hints;
   var S = null;          // current session
   var aiToken = 0;
   var subTimer = null;
@@ -190,20 +201,20 @@
     clearTimeout(subTimer); subTimer = null;
     if (hold) subTimer = setTimeout(function () { subTimer = null; prompt(); }, hold);
   }
+  var WHY = { trapped: 'whyTrapped', caps: 'whyCaps', stuck: 'whyStuck', repeat: 'whyRepeat' };
+  function winnerText(r) { return t(r.w === 'G' ? 'winG' : r.w === 'T' ? 'winT' : 'draw'); }
   function resultLine() {
     var r = S.game.result;
-    return t(r.w === 'G' ? 'winG' : r.w === 'T' ? 'winT' : 'draw') + ' ' + t({ trapped: 'whyTrapped', caps: 'whyCaps', stuck: 'whyStuck', repeat: 'whyRepeat' }[r.why]) + (I.get() === 'ne' ? '।' : '.');
+    return winnerText(r) + ' ' + t(WHY[r.why]) + (I.get() === 'ne' ? '।' : '.');
   }
   function prompt() {
     if (!S) return;
     var s = S.game.s, el = $('#sub');
     if (subTimer) { if (lastSub) el.textContent = t(lastSub.k, lastSub.vars); return; }
-    el.classList.remove('goal');
-    if (S.game.result) { el.classList.remove('thinking'); el.textContent = resultLine(); return; }
-    el.classList.remove('thinking');
+    el.classList.remove('goal', 'thinking');
+    if (S.game.result) { el.textContent = resultLine(); return; }
     if (S.mode === 'learn') { el.textContent = t(['learn1', 'learn2', 'learn3'][S.step]); return; }
     if (!humanTurn()) { el.textContent = t(sideToMove() === 'T' ? 'thinkT' : 'thinkG'); el.classList.add('thinking'); return; }
-    el.classList.remove('thinking');
     if (S.mode === 'pass') { el.textContent = t(sideToMove() === 'G' ? 'tPassG' : 'tPassT'); return; }
     if (view.sel >= 0) { el.textContent = t('pickTarget'); return; }
     el.textContent = sideToMove() === 'T' ? t('tMoveT') : (s.hand > 0 ? t('tDrop') : t('tMoveG'));
@@ -218,10 +229,17 @@
     } else dropSession();
   }
   function dropSession() { try { localStorage.removeItem('bagh.session'); } catch (e) { /* fine */ } }
+  function isBoard(o) {
+    if (!o || !Array.isArray(o.b) || o.b.length !== R.N || !(o.hand >= 0 && o.hand <= R.GOATS) || !(o.cap >= 0) || (o.turn !== R.G && o.turn !== R.T)) return false;
+    return o.b.every(function (p) { return p === R.EMPTY || p === R.GOAT || p === R.TIGER; }) && R.tigers(o).length === 4;
+  }
   function savedSession() {
     var ss = load('bagh.session', null);
     if (!ss || ss.v !== 1 || !ss.cfg || !Array.isArray(ss.list) || !ss.list.length) return null;
-    if (['ai', 'pass', 'daily'].indexOf(ss.cfg.mode) < 0) return null;
+    var c = ss.cfg;
+    if (['ai', 'pass', 'daily'].indexOf(c.mode) < 0) return null;
+    if (c.mode !== 'pass' && ((c.human !== 'G' && c.human !== 'T') || !AI.LEVELS.hasOwnProperty(c.level))) return null;
+    if (c.mode === 'daily' ? !isBoard(c.start) : c.start) return null;
     return ss;
   }
 
@@ -253,7 +271,7 @@
     if (worker || workerBroken) return worker;
     if (location.protocol === 'file:' || typeof Worker === 'undefined') { workerBroken = true; return null; }
     try {
-      worker = new Worker('js/worker.js?v=3');
+      worker = new Worker('js/worker.js?v=4');
       worker.onmessage = function (e) { var cb = pending[e.data.id]; delete pending[e.data.id]; if (cb) cb(e.data); };
       worker.onerror = function () {
         workerBroken = true; worker = null;
@@ -324,7 +342,7 @@
     view.animate(m, opts, function (res) {
       animating = false;
       feedback(m, before, res);
-      if (S && S.mode === 'learn') { learnCheck(m); return; }
+      if (S && S.mode === 'learn') { learnCheck(); return; }
       next();
     });
   }
@@ -368,7 +386,10 @@
     cancelAI();
     g.undo(n);
     // taking back a finished game also takes back the result it put in your record
-    if (S.ended && S.rec) { if (S.rec.prev) stats[S.rec.k] = S.rec.prev; else delete stats[S.rec.k]; save('bagh.stats', stats); }
+    if (S.ended && S.rec) {
+      if (S.rec.prev) stats[S.rec.k] = S.rec.prev; else delete stats[S.rec.k];
+      save('bagh.stats', stats);
+    }
     S.ended = false; S.rec = null;
     closeSheet();
     view.thinking = null; view.over = false; view.reset();
@@ -396,16 +417,18 @@
     if (!S.game.list.length || S.game.result) { restart(); return; }
     confirmSheet(t('newQ'), '', t('newYes'), restart);
   });
-  function restart() {
-    if (!S) return;
-    var c = S.cfg;
-    startGame(c);
-  }
+  function restart() { if (S) startGame(S.cfg); }
   $('#playBack').addEventListener('click', function () {
     if (S && S.game.list.length && !S.game.result && S.mode !== 'learn') confirmSheet(t('leaveQ'), t('leaveSub'), t('leave'), leave);
     else leave();
   });
-  function leave() { if (S && S.mode !== 'learn') dropSession(); cancelAI(); view.reset(); animating = false; S = null; view.side = null; view.thinking = null; closeSheet(); show('home'); }
+  function leave() {
+    if (S && S.mode !== 'learn') dropSession();
+    cancelAI();
+    S = null; animating = false;
+    view.reset(); view.side = null; view.thinking = null;
+    closeSheet(); show('home');
+  }
 
   // ---------- end of game ----------
   function myMoves() {
@@ -417,8 +440,7 @@
   function outcome() {
     var r = S.game.result;
     if (!r) return null;
-    if (S.mode === 'pass') return r.w === 'D' ? 'D' : r.w;
-    if (r.w === 'D') return 'D';
+    if (S.mode === 'pass' || r.w === 'D') return r.w;
     return r.w === S.human ? 'W' : 'L';
   }
   function end() {
@@ -449,7 +471,8 @@
     $('#sub').classList.remove('thinking');
     $('#sub').textContent = resultLine();
     hud();
-    setTimeout(function () { if (S && S.ended) resultSheet(); }, FAST ? 0 : 1500);
+    var ended = S.game.result; // an undo or a new game in the meantime replaces it
+    setTimeout(function () { if (S && S.game.result === ended) resultSheet(); }, FAST ? 0 : 1500);
   }
 
   function shareData() {
@@ -458,7 +481,7 @@
     var head, text;
     if (S.mode === 'pass') {
       head = r.w === 'G' ? t('storyWinG') : r.w === 'T' ? t('storyWinT') : t('storyDraw');
-      text = t('sharePass', { w: t(r.w === 'G' ? 'winG' : r.w === 'T' ? 'winT' : 'draw').replace(/!$/, ''), n: S.game.list.length });
+      text = t('sharePass', { w: winnerText(r).replace(/!$/, ''), n: S.game.list.length });
     } else if (o === 'W') {
       head = S.human === 'G' ? t('storyWinG') : t('storyWinT');
       text = t(S.human === 'G' ? 'shareWinG' : 'shareWinT', { n: moves });
@@ -501,9 +524,9 @@
     wrap.classList.remove('on'); wrap.hidden = true; $('#sheet').innerHTML = '';
     if (lastFocus && lastFocus.focus && document.contains(lastFocus)) { try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
   }
-  $('#sheetWrap').addEventListener('click', function (e) { if (e.target.id === 'sheetWrap' && !$('#sheet').dataset.locked) closeSheet(); });
+  $('#sheetWrap').addEventListener('click', function (e) { if (e.target.id === 'sheetWrap') closeSheet(); });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !$('#sheetWrap').hidden && !$('#sheet').dataset.locked) closeSheet();
+    if (e.key === 'Escape' && !$('#sheetWrap').hidden) closeSheet();
     if (e.key === 'Tab' && !$('#sheetWrap').hidden) {
       var f = $$('#sheet button, #sheet a');
       if (!f.length) return;
@@ -514,8 +537,6 @@
   });
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function confirmSheet(q, subt, yes, onYes) {
-    $('#sheet').dataset.locked = '';
-    delete $('#sheet').dataset.locked;
     openSheet('<h2 id="sheetH" class="sheet-h">' + esc(q) + '</h2>' + (subt ? '<p class="sheet-p">' + esc(subt) + '</p>' : '') +
       '<div class="sheet-row"><button type="button" class="big-btn slim" data-a="no" autofocus>' + esc(t('stay')) + '</button><button type="button" class="big-btn slim brass" data-a="yes">' + esc(yes) + '</button></div>',
       function (sh) {
@@ -525,8 +546,6 @@
   }
   function resultSheet() {
     var r = S.game.result, o = outcome(), moves = myMoves();
-    var big = t(r.w === 'G' ? 'winG' : r.w === 'T' ? 'winT' : 'draw');
-    var why = t({ trapped: 'whyTrapped', caps: 'whyCaps', stuck: 'whyStuck', repeat: 'whyRepeat' }[r.why]);
     var you = S.mode === 'pass' ? '' : (o === 'W' ? t('youWon') : o === 'L' ? t('youLost') : '');
     var cls = o === 'W' || (S.mode === 'pass' && r.w !== 'D') ? 'win' : o === 'L' ? 'lose' : 'draw';
     var line = [t('movesN', { n: S.mode === 'pass' ? S.game.list.length : moves }), t('lostN', { n: S.game.s.cap })].join(' · ');
@@ -535,8 +554,8 @@
     openSheet(
       '<div class="res ' + cls + '">' +
       (you ? '<p class="res-you">' + esc(you) + '</p>' : '') +
-      '<h2 id="sheetH" class="res-big">' + esc(big) + '</h2>' +
-      '<p class="res-why">' + esc(why) + '</p>' +
+      '<h2 id="sheetH" class="res-big">' + esc(winnerText(r)) + '</h2>' +
+      '<p class="res-why">' + esc(t(WHY[r.why])) + '</p>' +
       '<p class="res-line">' + esc(line) + '</p>' + rec +
       '</div>' +
       '<button type="button" class="big-btn brass" data-a="share" autofocus><span class="bb-main">' + esc(t('share')) + '</span></button>' +
@@ -563,11 +582,11 @@
   }
 
   // ---------- Daily Bagh ----------
-  // The board is built by two engines playing it out (up to a second on a slow phone),
+  // The board is built by two engines playing it out (seconds, not milliseconds, on a slow phone),
   // so it runs in the worker when there is one, and is kept for the rest of the day.
   function dailyFor(n, cb) {
     var cache = load('bagh.dailyPos', null);
-    if (cache && cache.n === n && cache.v === 2) { cb(cache.d); return; }
+    if (cache && cache.n === n && cache.v === 2 && cache.d && isBoard(cache.d.state)) { cb(cache.d); return; }
     var done = function (d) { save('bagh.dailyPos', { n: n, v: 2, d: d }); cb(d); };
     var w = getWorker(), id = 'd' + n + '-' + Date.now();
     if (!w) { setTimeout(function () { done(AI.daily(n)); }, 30); return; }
@@ -627,10 +646,10 @@
   function learnCheck() {
     sub('nice', null, 900);
     SND.sfx('tick');
-    var step = S.step;
+    var lesson = S, step = S.step;
     view.side = null;
     setTimeout(function () {
-      if (!S || S.mode !== 'learn') return;
+      if (S !== lesson) return; // skipped or restarted meanwhile
       if (step < 2) { startLearn(step + 1); return; }
       learned = true; save('bagh.learned', true);
       SND.sfx('win');
@@ -675,8 +694,7 @@
     tap: function (i) { view.tapPoint(i); },
     pt: function (i) { var r = view.cv.getBoundingClientRect(), p = view.L.G.pts[i]; return { x: r.left + p.x, y: r.top + p.y }; },
     hand: function () {
-      var r = view.cv.getBoundingClientRect(), hp = null;
-      for (var k = view.pieces.length - 1; k >= 0; k--) if (view.pieces[k].where === 'h') { hp = view.pieces[k]; break; }
+      var r = view.cv.getBoundingClientRect(), hp = view.nextInHand();
       return hp ? { x: r.left + hp.x, y: r.top + hp.y } : null;
     },
     move: function (from, to) {

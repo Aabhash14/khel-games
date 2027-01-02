@@ -4,7 +4,7 @@
   HJ.STR = {
     loading: ['Fuelling up at Tribhuvan…', 'त्रिभुवनमा इन्धन भर्दै…'],
     tag: ['Fly the real map of Nepal. Take off, cross the Himalaya, land on the hardest runways in the world.', 'नेपालको साँचो नक्सामाथि उड। उडान भर, हिमाल पार गर, संसारकै कठिन धावनमार्गमा ओर्ल।'],
-    missions: ['Missions', 'मिसनहरू'], free: ['Free flight', 'स्वतन्त्र उडान'], freeSub: ['Any airport to any airport', 'जुनसुकै विमानस्थलबाट जुनसुकैमा'],
+    free: ['Free flight', 'स्वतन्त्र उडान'], freeSub: ['Any airport to any airport', 'जुनसुकै विमानस्थलबाट जुनसुकैमा'],
     from: ['From', 'बाट'], to: ['To', 'सम्म'], aircraft: ['Aircraft', 'विमान'],
     atr: ['Himal Air 72', 'हिमाल एयर ७२'], otter: ['Twin Otter', 'ट्विन अटर'],
     fly: ['Fly', 'उड'], locked: ['Land the mission before to unlock', 'अघिल्लो मिसन पूरा गर'], best: ['Best', 'उत्कृष्ट'],
@@ -24,9 +24,9 @@
     thr: ['THR', 'थ्रोटल'], flaps: ['FLAPS', 'फ्ल्याप'], gear: ['GEAR', 'पाङ्ग्रा'], brk: ['BRK', 'ब्रेक'], cam: ['CAM', 'क्यामेरा'], map: ['MAP', 'नक्सा'],
     down: ['DOWN', 'तल'], up: ['UP', 'माथि'], fixed: ['FIXED', 'स्थिर'],
     stall: ['STALL', 'स्टल'], pullUp: ['TERRAIN · PULL UP', 'जमिन · माथि तान'], gearWarn: ['GEAR UP', 'पाङ्ग्रा माथि छ'],
-    next: ['Next', 'अर्को'], km: ['km', 'कि.मि.'],
+    km: ['km', 'कि.मि.'],
     paused: ['Paused', 'रोकिएको'], resume: ['Resume', 'जारी राख'], restart: ['Restart', 'फेरि सुरु'], menu: ['Menu', 'मेनु'],
-    landed: ['Landed', 'अवतरण सफल'], crashed: ['Crashed', 'दुर्घटना'], wrong: ['Wrong airport', 'गलत विमानस्थल'],
+    landed: ['Landed', 'अवतरण सफल'], crashed: ['Crashed', 'दुर्घटना'], wrong: ['Wrong airport', 'गलत विमानस्थल'], missed: ['Waypoint missed', 'बिन्दु छुट्यो'],
     butter: ['Butter landing', 'मक्खन जस्तो अवतरण'], firm: ['Firm landing', 'ठिक्कको अवतरण'], hard: ['Hard landing', 'कडा अवतरण'],
     terrain: ['Flew into the terrain.', 'जमिनमा ठोक्कियो।'], gearW: ['Landed with the gear up.', 'पाङ्ग्रा नखोली ओर्लियो।'], hardW: ['Touched down far too hard.', 'धेरै कडा ठोक्कियो।'],
     attitude: ['Wings or nose were not level at touchdown.', 'छुँदा पखेटा वा नाक सिधा थिएन।'], overrun: ['Ran off the runway.', 'धावनमार्गबाट बाहिर गयो।'],
@@ -45,7 +45,8 @@
   const KEY = 'hawai-jahaj-v1';
   let D = {};
   try { D = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { D = {}; }
-  D = Object.assign({ lang: (navigator.language || '').startsWith('ne') ? 'ne' : 'en', muted: false, stars: {}, best: {}, sel: 0, seenHow: false, free: { from: 'KTM', to: 'PKR', plane: 'atr' } }, D);
+  let hub = null; try { hub = localStorage.getItem('khel.lang'); } catch (e) { /* storage blocked */ }
+  D = Object.assign({ lang: hub === 'ne' || hub === 'en' ? hub : (navigator.language || '').startsWith('ne') ? 'ne' : 'en', muted: false, stars: {}, best: {}, sel: 0, seenHow: false, free: { from: 'KTM', to: 'PKR', plane: 'atr' } }, D);
   HJ.D = D;
   HJ.save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { /* private mode */ } };
   HJ.t = (k) => { const s = HJ.STR[k]; if (!s) return k; return D.lang === 'ne' ? s[1] : s[0]; };

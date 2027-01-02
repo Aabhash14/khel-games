@@ -1,6 +1,6 @@
 // Offline support, network first: online players always get the newest version,
 // and the last saved copy is used only when there is no connection.
-const CACHE = 'bato-harayo-v3';
+const CACHE = 'bato-harayo-v4';
 const ASSETS = ['./', './index.html', './style.css', './icon.svg', './manifest.webmanifest',
   ...['util', 'i18n', 'story', 'world', 'audio', 'voice', 'art', 'main'].map((f) => './js/' + f + '.js')];
 

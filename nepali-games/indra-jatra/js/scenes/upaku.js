@@ -45,7 +45,7 @@ export const upakuScene = {
 function begin() {
   st.state = 'walk';
   streetPhoto();
-  UI.hud(t('c_upaku'), t('d_upaku'), () => pause(() => upakuScene.enter()));
+  UI.hud(t('c_upaku'), t('d_upaku'), pause);
   stopChip();
   walkControls();
   UI.say(t('u_go'), 'story', 3600);

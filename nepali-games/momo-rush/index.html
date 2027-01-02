@@ -17,7 +17,7 @@
       var l = document.createElement('link'); l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; l.href = 'fonts/' + f + '.woff2'; document.head.appendChild(l);
     });
   </script>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <div class="app" id="app">
@@ -181,6 +181,13 @@
       </section>
     </main>
 
+    <div class="sheet-wrap" id="replaceSheet" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="replaceH" aria-describedby="replaceSub">
+        <h2 id="replaceH" data-t="replaceH">Drop your week?</h2>
+        <button type="button" class="big-btn go" id="replaceNo"><span class="bb-main" data-t="replaceNo">Keep my week</span><span class="bb-sub" id="replaceSub"></span></button>
+        <button type="button" class="big-btn" id="replaceYes"><span class="bb-main" data-t="replaceYes">Start a new one</span></button>
+      </div>
+    </div>
     <div class="sheet-wrap" id="pauseSheet" hidden>
       <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pauseH" tabindex="-1">
         <h2 id="pauseH" data-t="paused">Paused</h2>
@@ -202,12 +209,12 @@
   </div>
 
   <noscript><p class="noscript">Momo Rush needs JavaScript. · मःम रश खेल्न JavaScript चाहिन्छ।</p></noscript>
-  <script src="js/rules.js?v=5"></script>
-  <script src="js/i18n.js?v=5"></script>
-  <script src="js/audio.js?v=5"></script>
-  <script src="js/art.js?v=5"></script>
-  <script src="js/share.js?v=5"></script>
-  <script src="js/main.js?v=5"></script>
+  <script src="js/rules.js?v=6"></script>
+  <script src="js/i18n.js?v=6"></script>
+  <script src="js/audio.js?v=6"></script>
+  <script src="js/art.js?v=6"></script>
+  <script src="js/share.js?v=6"></script>
+  <script src="js/main.js?v=6"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(function () {});
   </script>

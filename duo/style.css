@@ -23,7 +23,7 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { background: var(--green-3); color: var(--white); font: 600 16px/1.35 var(--body); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+body { background: var(--green-3); color: var(--white); font: 600 16px/1.35 var(--body); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; touch-action: manipulation; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 ::selection { background: var(--yellow); color: var(--ink); }

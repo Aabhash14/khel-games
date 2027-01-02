@@ -438,5 +438,5 @@
     while (first > 0 && s.lots[first - 1].set === setIdx) first--;
     return { set: s.sets[setIdx], pos: s.idx - first + 1, n: s.sets[setIdx].n };
   }
-  IPLA.engine = { P, ROLES, TARGET, isTarget, rivalry, noteRivalry, nemesis, jumpTo, applyFear, stillIn, limitFor, aiRetain, newGame, newMini, counts, blockReason, maxBid, BUDGET_REF, aiValue, startLot, lotNext, placeBid, aiNext, autoResolve, rtmHolder, aiWantsRtm, aiFinalRaise, aiMatches, assign, markUnsold, currentLot, advance, leftovers, fillAI, setProgress };
+  IPLA.engine = { P, h01, ROLES, TARGET, isTarget, rivalry, noteRivalry, nemesis, jumpTo, applyFear, stillIn, limitFor, aiRetain, newGame, newMini, counts, blockReason, maxBid, BUDGET_REF, aiValue, startLot, lotNext, placeBid, aiNext, autoResolve, rtmHolder, aiWantsRtm, aiFinalRaise, aiMatches, assign, markUnsold, currentLot, advance, leftovers, fillAI, setProgress };
 })();

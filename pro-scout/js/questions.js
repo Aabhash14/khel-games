@@ -4,9 +4,10 @@
 
   window.PS = window.PS || {};
   const { SPORTS, COUNTRIES, CONTINENTS, PLAYERS } = window.PS_DATA;
-  const { esc, mulberry32, shuffle, pick, sex, cName, flag, clubsOf, sameNation, POS } = PS.Core;
-  const { failedPhotos, pinFailed, loadImage } = PS.Photos;
+  const { esc, mulberry32, shuffle, pick, sex, cName, sName, flag, clubsOf, sameNation, posName } = PS.Core;
+  const { failedPhotos, pinFailed, loadImage, retryFailed } = PS.Photos;
   const { GEO, PART_NAME } = PS.Draw;
+  const { t: tr, n: num } = I18N;
 
   // Extra real teams used only as wrong answers, so small sports still get 4 options.
   const EXTRA_TEAMS = {
@@ -26,9 +27,9 @@
   // Stage fields: parts (face windows shown, or 'all'), cover (sticker over the face), add (clue chips), remove (wrong answers struck out), shown (career path clubs visible), label (button text).
   const avail = (used, f) => PLAYERS.filter((p) => !used.has(p.id) && f(p));
 
-  function clueCountry(p) { return { k: 'Country', html: `${flag(p.c)} ${esc(cName(p.c))}` }; }
-  function clueSport(p) { return { k: 'Sport', html: esc(SPORTS[p.s].name) }; }
-  function clueBorn(p) { return { k: 'Born', html: String(p.b) }; }
+  function clueCountry(p) { return { k: tr('Country'), html: `${flag(p.c)} ${esc(cName(p.c))}` }; }
+  function clueSport(p) { return { k: tr('Sport'), html: esc(sName(p.s)) }; }
+  function clueBorn(p) { return { k: tr('Born'), html: num(p.b) }; }
 
   function nameOpts(rng, ans, opts = {}) {
     const ok = (p) => p.id !== ans.id && sex(p) === sex(ans) && (!opts.filter || opts.filter(p));
@@ -53,24 +54,24 @@
     const opts = nameOpts(rng, ans);
     if (!opts) return null;
     const [a, b] = shuffle(rng, Object.keys(GEO(ans.id).parts));
-    const extra = footballOnly ? (ans.pos ? { k: 'Position', html: POS[ans.pos] } : clueBorn(ans)) : clueCountry(ans);
+    const extra = footballOnly ? (ans.pos ? { k: tr('Position'), html: posName(ans.pos) } : clueBorn(ans)) : clueCountry(ans);
     return {
-      subject: ans.id, view: 'parts', photo: ans.id, prompt: footballOnly ? 'Name the footballer' : 'Who is this?', opts,
-      stages: [{ parts: [a] }, { parts: [a, b], label: 'Add the ' + PART_NAME[b].toLowerCase() }, { parts: 'all', add: [extra], label: 'Whole face + ' + extra.k.toLowerCase() }],
+      subject: ans.id, view: 'parts', photo: ans.id, prompt: footballOnly ? tr('Name the footballer') : tr('Who is this?'), opts,
+      stages: [{ parts: [a] }, { parts: [a, b], label: tr('Add the ' + PART_NAME[b].toLowerCase()) }, { parts: 'all', add: [extra], label: tr('Whole face + {0}', extra.k.toLowerCase()) }],
     };
   }
   // "Who am I?" clues, from hardest to easiest.
   function whoPools(p) {
-    const hard = [{ k: 'Born', html: String(p.b) }];
-    if (p.pos) hard.push({ k: 'Position', html: POS[p.pos] });
+    const hard = [{ k: tr('Born'), html: num(p.b) }];
+    if (p.pos) hard.push({ k: tr('Position'), html: posName(p.pos) });
     const mid = (p.path || []).slice(1, -1).filter((c) => c !== p.first);
-    if (mid.length) hard.push({ k: 'Once played for', html: esc(mid[0]) });
+    if (mid.length) hard.push({ k: tr('Once played for'), html: esc(mid[0]) });
     const medium = [];
-    if (p.first) medium.push({ k: 'Started at', html: esc(p.first) });
-    if (p.num) medium.push({ k: 'Famous number', html: '#' + p.num });
-    if (p.path && p.path.length > 1) medium.push({ k: 'Latest club', html: esc(p.path[p.path.length - 1]) });
+    if (p.first) medium.push({ k: tr('Started at'), html: esc(p.first) });
+    if (p.num) medium.push({ k: tr('Famous number'), html: '#' + num(p.num) });
+    if (p.path && p.path.length > 1) medium.push({ k: tr('Latest club'), html: esc(p.path[p.path.length - 1]) });
     const easy = [clueCountry(p)];
-    if (p.nick) easy.push({ k: 'Nickname', html: '“' + esc(p.nick) + '”' });
+    if (p.nick) easy.push({ k: tr('Nickname'), html: '“' + esc(p.nick) + '”' });
     return { hard, medium, easy };
   }
 
@@ -85,9 +86,9 @@
       const ans = pick(rng, avail(used, (p) => p.s === s && ok(p)));
       const wrong = shuffle(rng, Object.keys(SPORTS).filter((k) => k !== s)).slice(0, 3);
       return {
-        subject: ans.id, view: 'cover', photo: ans.id, prompt: 'What sport do they play?',
-        opts: textOpts(rng, SPORTS[s].name, wrong.map((k) => SPORTS[k].name)),
-        stages: [{ cover: true }, { cover: false, label: 'Peel off the sticker' }, { cover: false, add: [clueCountry(ans)], label: 'Their country' }],
+        subject: ans.id, view: 'cover', photo: ans.id, prompt: tr('What sport do they play?'),
+        opts: textOpts(rng, sName(s), wrong.map(sName)),
+        stages: [{ cover: true }, { cover: false, label: tr('Peel off the sticker') }, { cover: false, add: [clueCountry(ans)], label: tr('Their country') }],
       };
     },
     who(rng, used) {
@@ -103,8 +104,8 @@
       const opts = nameOpts(rng, ans);
       if (!opts) return null;
       return {
-        subject: ans.id, view: 'who', sport: ans.s, prompt: 'Who am I?', opts,
-        stages: [{ add: cl.slice(0, 2) }, { add: [cl[2]], label: 'Another clue' }, { add: [cl[3]], label: 'The giveaway' }],
+        subject: ans.id, view: 'who', sport: ans.s, prompt: tr('Who am I?'), opts,
+        stages: [{ add: cl.slice(0, 2) }, { add: [cl[2]], label: tr('Another clue') }, { add: [cl[3]], label: tr('The giveaway') }],
       };
     },
     country(rng, used) {
@@ -115,9 +116,9 @@
       const far = shuffle(rng, others.filter((c) => COUNTRIES[c][1] !== cont));
       const wrong = [...near.slice(0, 2), ...far].slice(0, 3);
       return {
-        subject: ans.id, view: 'portrait', photo: ans.id, plate: { sport: true }, prompt: 'Which country do they represent?',
+        subject: ans.id, view: 'portrait', photo: ans.id, plate: { sport: true }, prompt: tr('Which country do they represent?'),
         opts: shuffle(rng, [ans.c, ...wrong]).map((c) => ({ label: cName(c), flagC: c, correct: c === ans.c })),
-        stages: [{}, { add: [{ k: 'Continent', html: esc(CONTINENTS[cont]) }], label: 'Continent' }, { remove: 1, label: 'Strike out a wrong answer' }],
+        stages: [{}, { add: [{ k: tr('Continent'), html: esc(tr(CONTINENTS[cont])) }], label: tr('Continent') }, { remove: 1, label: tr('Strike out a wrong answer') }],
       };
     },
     first(rng, used) {
@@ -129,11 +130,11 @@
       if (pool.length < 3) return null;
       const next = ans.path && ans.path.find((t) => t !== ans.first);
       const what = ans.s === 'football' ? 'club' : 'team';
-      const prompt = ans.s === 'f1' ? 'Their first F1 team?' : ans.s === 'football' ? 'Their first senior club?' : 'Their first pro team?';
+      const prompt = ans.s === 'f1' ? tr('Their first F1 team?') : ans.s === 'football' ? tr('Their first senior club?') : tr('Their first pro team?');
       return {
         subject: ans.id, view: 'portrait', photo: ans.id, plate: { sport: true, country: true }, prompt,
         opts: textOpts(rng, ans.first, pool.slice(0, 3)),
-        stages: [{}, next ? { add: [{ k: 'Next ' + what, html: esc(next) }], label: `Their next ${what}` } : { remove: 1, label: 'Strike out a wrong answer' }, { remove: 1, label: 'Strike out a wrong answer' }],
+        stages: [{}, next ? { add: [{ k: tr('Next ' + what), html: esc(next) }], label: tr(`Their next ${what}`) } : { remove: 1, label: tr('Strike out a wrong answer') }, { remove: 1, label: tr('Strike out a wrong answer') }],
       };
     },
     path(rng, used) {
@@ -145,8 +146,8 @@
       if (!opts) return null;
       const half = Math.ceil(ans.path.length / 2);
       return {
-        subject: ans.id, view: 'path', path: ans.path, prompt: 'Whose career is this?', opts,
-        stages: [{ shown: half }, { shown: ans.path.length, label: 'Full career' }, { shown: ans.path.length, add: [clueCountry(ans), clueBorn(ans)], label: 'Country + birth year' }],
+        subject: ans.id, view: 'path', path: ans.path, prompt: tr('Whose career is this?'), opts,
+        stages: [{ shown: half }, { shown: ans.path.length, label: tr('Full career') }, { shown: ans.path.length, add: [clueCountry(ans), clueBorn(ans)], label: tr('Country + birth year') }],
       };
     },
     nick(rng, used) {
@@ -156,8 +157,8 @@
       const opts = nameOpts(rng, ans, { sameSport: 1 });
       if (!opts) return null;
       return {
-        subject: ans.id, view: 'quote', quote: ans.nick, prompt: 'Who is known as this?', opts,
-        stages: [{}, { add: [clueSport(ans)], label: 'Their sport' }, { add: [clueCountry(ans)], label: 'Their country' }],
+        subject: ans.id, view: 'quote', quote: ans.nick, prompt: tr('Who is known as this?'), opts,
+        stages: [{}, { add: [clueSport(ans)], label: tr('Their sport') }, { add: [clueCountry(ans)], label: tr('Their country') }],
       };
     },
     older(rng, used) {
@@ -168,9 +169,9 @@
       const pair = shuffle(rng, [a, b]);
       const old = a.b < b.b ? a : b;
       return {
-        subject: old.id, pids: [a.id, b.id], view: 'duo', duo: pair.map((p) => p.id), prompt: 'Who is older?', values: [200, 100],
-        opts: pair.map((p) => ({ label: p.n, sub: SPORTS[p.s].name, pid: p.id, correct: p.id === old.id })),
-        stages: [{}, { add: [{ k: pair[0].n, html: 'born ' + pair[0].b }], label: `${pair[0].n.split(' ').pop()}'s birth year` }],
+        subject: old.id, pids: [a.id, b.id], view: 'duo', duo: pair.map((p) => p.id), prompt: tr('Who is older?'), values: [200, 100],
+        opts: pair.map((p) => ({ label: p.n, sub: sName(p.s), pid: p.id, correct: p.id === old.id })),
+        stages: [{}, { add: [{ k: pair[0].n, html: tr('born {0}', pair[0].b) }], label: tr("{0}'s birth year", pair[0].n.split(' ').pop()) }],
       };
     },
     year(rng, used) {
@@ -178,9 +179,9 @@
       const offs = shuffle(rng, [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]).slice(0, 3);
       const years = [ans.b, ...offs.map((o) => ans.b + o)].sort((x, y) => x - y);
       return {
-        subject: ans.id, view: 'portrait', photo: ans.id, plate: { sport: true, country: true }, prompt: 'What year were they born?', bigNum: true,
-        opts: years.map((y) => ({ label: String(y), correct: y === ans.b })),
-        stages: [{}, { remove: 1, label: 'Strike out a wrong answer' }, { remove: 1, label: 'Strike out another' }],
+        subject: ans.id, view: 'portrait', photo: ans.id, plate: { sport: true, country: true }, prompt: tr('What year were they born?'), bigNum: true,
+        opts: years.map((y) => ({ label: num(y), correct: y === ans.b })),
+        stages: [{}, { remove: 1, label: tr('Strike out a wrong answer') }, { remove: 1, label: tr('Strike out another') }],
       };
     },
     odd(rng, used) {
@@ -197,8 +198,8 @@
         const cand = pool.filter((p) => !sameNation(p.c, c) && sports.has(p.s));
         if (!cand.length) return null;
         odd = pick(rng, cand);
-        rule = `represent ${cName(c)}`;
-        why = `${odd.n} represents ${cName(odd.c)}.`;
+        rule = tr('represent {0}', cName(c));
+        why = tr('{0} represents {1}.', odd.n, cName(odd.c));
       } else if (variant === 'club') {
         const g = groups((p) => (p.s === 'football' && p.path ? [...clubsOf(p)] : []));
         if (!g.length) return null;
@@ -207,8 +208,8 @@
         const cand = pool.filter((p) => p.s === 'football' && p.path && !clubsOf(p).has(club));
         if (!cand.length) return null;
         odd = pick(rng, cand);
-        rule = `played for ${club}`;
-        why = `${odd.n} never did.`;
+        rule = tr('played for {0}', club);
+        why = tr('{0} never did.', odd.n);
       } else {
         const dec = (p) => Math.floor(p.b / 10) * 10;
         const g = groups((p) => [dec(p)]);
@@ -218,15 +219,15 @@
         const cand = pool.filter((p) => Math.abs(dec(p) - +d) === 10);
         if (!cand.length) return null;
         odd = pick(rng, cand);
-        rule = `were born in the ${d}s`;
-        why = `${odd.n} was born in ${odd.b}.`;
+        rule = tr('were born in the {0}s', +d);
+        why = tr('{0} was born in {1}.', odd.n, odd.b);
       }
       const showSport = variant !== 'club';
       return {
-        subject: odd.id, pids: [...three, odd].map((p) => p.id), view: 'odd', prompt: "Who's the odd one out?",
-        opts: shuffle(rng, [...three, odd]).map((p) => ({ label: p.n, sub: showSport ? SPORTS[p.s].name : '', pid: p.id, correct: p.id === odd.id })),
-        stages: [{}, { add: [{ k: 'The link', html: 'Three of them ' + esc(rule) }], label: 'Reveal the link' }, { remove: 1, label: 'Strike out a wrong answer' }],
-        why: `The other three ${rule}. ${why}`,
+        subject: odd.id, pids: [...three, odd].map((p) => p.id), view: 'odd', prompt: tr("Who's the odd one out?"),
+        opts: shuffle(rng, [...three, odd]).map((p) => ({ label: p.n, sub: showSport ? sName(p.s) : '', pid: p.id, correct: p.id === odd.id })),
+        stages: [{}, { add: [{ k: tr('The link'), html: tr('Three of them {0}', esc(rule)) }], label: tr('Reveal the link') }, { remove: 1, label: tr('Strike out a wrong answer') }],
+        why: tr('The other three {0}. {1}', rule, why),
       };
     },
     club(rng, used) {
@@ -238,9 +239,9 @@
       if (pool.length < 3) return null;
       const verb = ans.s === 'f1' ? 'drove for' : 'played for';
       return {
-        subject: ans.id, pids: [ans.id, ...pool.slice(0, 3).map((p) => p.id)], view: 'club', club, verb, prompt: `Who ${verb} this ${ans.s === 'f1' ? 'team' : 'club'}?`,
+        subject: ans.id, pids: [ans.id, ...pool.slice(0, 3).map((p) => p.id)], view: 'club', club, verb, prompt: ans.s === 'f1' ? tr('Who drove for this team?') : tr('Who played for this club?'),
         opts: shuffle(rng, [ans, ...pool.slice(0, 3)]).map((p) => ({ label: p.n, pid: p.id, correct: p.id === ans.id })),
-        stages: [{}, { add: [clueBorn(ans)], label: 'Birth year of the right one' }, { remove: 1, label: 'Strike out a wrong answer' }],
+        stages: [{}, { add: [clueBorn(ans)], label: tr('Birth year of the right one') }, { remove: 1, label: tr('Strike out a wrong answer') }],
       };
     },
     number(rng, used) {
@@ -254,9 +255,9 @@
       const wrong = [same, ...pool.filter((n) => n !== same)].slice(0, 3);
       return {
         subject: ans.id, view: 'portrait', photo: ans.id, plate: { sport: true, country: true }, bigNum: true,
-        prompt: ans.s === 'f1' ? 'Their race number?' : 'Their iconic shirt number?',
-        opts: textOpts(rng, String(ans.num), wrong.map(String)),
-        stages: [{}, { add: [{ k: 'Hint', html: ans.num % 2 ? 'It’s an odd number' : 'It’s an even number' }], label: 'Odd or even?' }, { remove: 1, label: 'Strike out a wrong answer' }],
+        prompt: ans.s === 'f1' ? tr('Their race number?') : tr('Their iconic shirt number?'),
+        opts: textOpts(rng, num(ans.num), wrong.map(num)),
+        stages: [{}, { add: [{ k: tr('Hint'), html: ans.num % 2 ? tr('It’s an odd number') : tr('It’s an even number') }], label: tr('Odd or even?') }, { remove: 1, label: tr('Strike out a wrong answer') }],
       };
     },
     position(rng, used) {
@@ -264,9 +265,9 @@
       if (!c.length) return null;
       const ans = pick(rng, c);
       return {
-        subject: ans.id, view: 'portrait', photo: ans.id, plate: { country: true }, prompt: 'What position?', values: [200, 100],
-        opts: ['GK', 'DF', 'MF', 'FW'].map((k) => ({ label: POS[k], correct: k === ans.pos })),
-        stages: [{}, { remove: 1, label: 'Strike out a wrong answer' }],
+        subject: ans.id, view: 'portrait', photo: ans.id, plate: { country: true }, prompt: tr('What position?'), values: [200, 100],
+        opts: ['GK', 'DF', 'MF', 'FW'].map((k) => ({ label: posName(k), correct: k === ans.pos })),
+        stages: [{}, { remove: 1, label: tr('Strike out a wrong answer') }],
       };
     },
   };
@@ -288,7 +289,7 @@
     { key: 'position', name: 'Position', desc: 'Keeper, defender, midfielder or forward?', color: '#00838f' },
   ];
   const CAT = Object.fromEntries(CATS.map((c) => [c.key, c]));
-  const MODE_NAME = (k) => (k === 'daily' ? 'Daily Scout' : k === 'mix' ? 'Quick Mix' : CAT[k].name);
+  const MODE_NAME = (k) => (tr(k === 'daily' ? 'Daily Scout' : k === 'mix' ? 'Quick Mix' : CAT[k].name));
   const ROUND = 10;
   const VALUES = [300, 200, 100];
 
@@ -308,6 +309,7 @@
   }
 
   async function buildRound(mode, seed, onProgress) {
+    retryFailed();
     const rng = mulberry32(seed);
     const plan = mode === 'daily' || mode === 'mix' ? shuffle(rng, CATS.map((c) => c.key)).slice(0, ROUND) : Array(ROUND).fill(mode);
     const used = new Set();

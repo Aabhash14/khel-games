@@ -86,6 +86,8 @@
       muted = m;
       if (master) master.gain.setTargetAtTime(m ? 0 : 0.55, ctx.currentTime, 0.05);
     },
+    // hidden tab: no frames run, so the wind would hold its last level; stop the whole clock
+    sleep(on) { if (ctx) { if (on) ctx.suspend(); else ctx.resume(); } },
     click() { tone(1400, 'sine', 0.05, 0.002, 0.05); },
     pad(on) {
       padOn = on;

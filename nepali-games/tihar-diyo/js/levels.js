@@ -1,6 +1,6 @@
 // Tihar Diyo: the 30 hand-picked levels, 6 per night of Tihar.
 // Each was chosen offline from seeded candidates (spanning-tree generator in rules.js), checked by the
-// solver to have exactly one answer, and frozen here. Don't edit by hand: par and uniqueness are tested.
+// solver to have exactly one answer, and frozen here. Don't edit by hand: par and the single answer were checked as a set.
 // Format: 'WxH[wN]:sol:rot:it:mod' (see TDR.parse), par, the mechanic this level introduces.
 (function (root) {
   'use strict';

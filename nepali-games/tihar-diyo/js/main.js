@@ -9,13 +9,20 @@
   var HERO_DEMO = 2;
 
   // ---------- saved progress ----------
+  function isMap(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+  function map(o) { return isMap(o) ? o : {}; }
   function load() {
-    var d = {};
-    try { d = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { d = {}; }
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(STORE)); } catch (e) { /* damaged or blocked */ }
+    if (!isMap(d)) {
+      d = {};
+      // save() and audio.js both read before they write, so a damaged save would block every later one
+      try { localStorage.removeItem(STORE); } catch (e) { /* storage blocked */ }
+    }
     return {
-      stars: d.stars || {}, best: d.best || {}, hinted: d.hinted || {},
+      stars: map(d.stars), best: map(d.best), hinted: map(d.hinted),
       coins: typeof d.coins === 'number' ? d.coins : 3,
-      daily: d.daily || {}, dailyTries: d.dailyTries || {}, lastDaily: d.lastDaily || '', streak: d.streak || 0,
+      daily: map(d.daily), dailyTries: map(d.dailyTries), lastDaily: d.lastDaily || '', streak: d.streak || 0,
       muted: !!d.muted
     };
   }
@@ -53,7 +60,7 @@
   // ---------- screens ----------
   function show(name) {
     st.screen = name;
-    if (name !== 'play') closeSheet();
+    if (name !== 'play') { closeSheet(); clearTimeout(resultTimer); }
     document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('on', s.getAttribute('data-screen') === name); });
     document.body.setAttribute('data-screen', name);
     S.setScene(name === 'play' ? 'play' : 'menu');
@@ -106,7 +113,9 @@
   }
 
   // ---------- playing ----------
+  function palKey() { return A.NIGHT_IDS[st.mode === 'daily' ? (st.L.n - 1) % 5 : st.L.night]; }
   function startLevel(L, mode) {
+    clearTimeout(resultTimer);
     st.mode = mode; st.L = L;
     st.board = R.parse(L); st.start = R.parse(L);
     st.moves = 0; st.won = false; st.armed = false; st.busy = false; st.result = null; st.stake = null;
@@ -118,9 +127,8 @@
       save();
     } else st.tries = 1;
     show('play');
-    var palKey = mode === 'daily' ? A.NIGHT_IDS[(L.n - 1) % 5] : A.NIGHT_IDS[L.night];
-    document.body.setAttribute('data-night', palKey);
-    stage.setBoard(st.board, palKey, mode === 'daily' ? L.n : L.id * 13);
+    document.body.setAttribute('data-night', palKey());
+    stage.setBoard(st.board, palKey(), mode === 'daily' ? L.n : L.id * 13);
     var f = R.flow(st.board);
     st.prevOn = f.on;
     stage.sync(f);
@@ -223,8 +231,9 @@
     stage.hintMark(h.i);
     say(tk('hintUsed'), 2500);
     st.busy = true;
-    var left = h.n;
+    var left = h.n, board = st.board;
     (function step() {
+      if (st.board !== board) return; // another level was opened meanwhile
       if (left-- <= 0 || st.won) { st.busy = false; return; }
       doTap(h.i, h.dir);
       setTimeout(step, 260);
@@ -253,17 +262,18 @@
     }
     return m;
   }
+  var resultTimer = null;
   function win() {
     st.won = true;
     var L = st.L, stars = R.stars(st.moves, L.par, st.hints > 0);
-    var before = totalStars(), earned = false, nightMsg = '';
+    var before = totalStars(), earned = false, opened = 0;
     if (st.mode === 'level') {
       var prev = P.stars[L.id] || 0;
       if (stars === 3 && prev < 3) { P.coins++; earned = true; }
       P.stars[L.id] = Math.max(prev, stars);
       P.best[L.id] = Math.min(P.best[L.id] || 999, st.moves);
       var after = totalStars();
-      for (var n = 1; n < LV.NIGHTS.length; n++) if (before < LV.NIGHTS[n].need && after >= LV.NIGHTS[n].need) nightMsg = I.t('nightOpen', { night: nightName(n) });
+      for (var n = 1; n < LV.NIGHTS.length; n++) if (before < LV.NIGHTS[n].need && after >= LV.NIGHTS[n].need) opened = n;
     } else {
       var key = L.key;
       if (!P.daily[key]) {
@@ -280,14 +290,14 @@
     st.result = {
       daily: st.mode === 'daily', n: L.n, levelLabel: st.mode === 'daily' ? '' : I.t('levelN', { n: L.id }), night: st.mode === 'daily' ? '' : nightShort(L.night),
       moves: st.moves, par: L.par, stars: stars, hints: st.hints, tries: st.tries, streak: st.mode === 'daily' ? P.streak : 0,
-      w: L.w, h: L.h, map: moveMap(), palKey: st.mode === 'daily' ? A.NIGHT_IDS[(L.n - 1) % 5] : A.NIGHT_IDS[L.night], diyos: nd,
-      earned: earned, nightMsg: nightMsg
+      w: L.w, h: L.h, map: moveMap(), palKey: palKey(), diyos: nd,
+      earned: earned, opened: opened // opened: index of the night this win unlocked, 0 = none
     };
     say(tk('s_lit', { a: nd, b: nd }));
     stage.waitForWin(function () {
       S.win(); buzz([30, 60, 30, 60, 120]);
       S.setIntensity(1);
-      setTimeout(showResult, reduced ? 700 : 2500);
+      resultTimer = setTimeout(showResult, reduced ? 700 : 2500);
     });
   }
 
@@ -312,7 +322,7 @@
         '<button type="button" class="btn ghost" id="rHome">' + I.t('home') + '</button>';
     } else {
       var next = LV.LEVELS[L.id];
-      if (r.nightMsg) nightLine = r.nightMsg;
+      if (r.opened) nightLine = I.t('nightOpen', { night: nightName(r.opened) });
       else if (L.id % 6 === 0) nightLine = L.id === 30 ? I.t('allDone') : I.t('nightDone', { night: nightName(L.night) });
       if (next && !levelOpen(next)) {
         var need = LV.NIGHTS[next.night].need - totalStars();
@@ -404,11 +414,13 @@
     $('mute').classList.toggle('muted', m);
   }
 
+  function litSound() { var f = stage.flow; if (f) S.setIntensity(stage.countLit() / Math.max(1, f.diyos)); }
+
   function boot() {
     stage = new root.TDStage($('cv'), {
       interactive: true, onTap: onTap,
-      onLight: function (i, n) { S.light(n); buzz(12); var f = stage.flow; if (f) S.setIntensity(stage.countLit() / Math.max(1, f.diyos)); },
-      onDark: function () { S.dark(); var f = stage.flow; if (f) S.setIntensity(stage.countLit() / Math.max(1, f.diyos)); },
+      onLight: function (i, n) { S.light(n); buzz(12); litSound(); },
+      onDark: function () { S.dark(); litSound(); },
       onHold: function () { buzz(14); },
       onFocus: function (i) { if (st.board) $('srLive').textContent = I.t('s_cell', { r: Math.floor(i / st.board.w) + 1, c: i % st.board.w + 1 }); }
     });
@@ -422,7 +434,12 @@
       b.addEventListener('click', function () { I.setLang(b.getAttribute('data-set-lang')); applyLang(); });
     });
     $('mute').addEventListener('click', function () { S.init(); S.setMuted(!S.isMuted()); syncMute(); });
-    $('goDaily').addEventListener('click', function () { S.init(); S.ui(); var key = R.dateKey(); if (P.daily[key] && st.result && st.result.daily && st.L && st.L.key === key) { show('play'); showResult(); return; } openDaily(); });
+    $('goDaily').addEventListener('click', function () {
+      S.init(); S.ui();
+      // today's result is still on the board: show it again instead of starting over
+      if (st.result && st.result.daily && st.L.key === R.dateKey()) { show('play'); showResult(); return; }
+      openDaily();
+    });
     $('goNights').addEventListener('click', function () { S.init(); S.ui(); if (isFresh()) startLevel(LV.LEVELS[0], 'level'); else show('nights'); });
     $('nightsBack').addEventListener('click', function () { S.ui(); show('home'); });
     $('playBack').addEventListener('click', function () { S.ui(); closeSheet(); show(st.mode === 'daily' ? 'home' : 'nights'); });
@@ -444,7 +461,7 @@
     document.addEventListener('keydown', function (e) {
       if (st.screen !== 'play' || e.target.closest('.sheet')) return;
       if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey) restart();
-      if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey) useHint();
+      if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.repeat) useHint(); // a held key must not confirm the spend
     });
     var unlock = function () { S.init(); S.setScene(st.screen === 'play' ? 'play' : 'menu'); };
     document.addEventListener('pointerdown', unlock, { once: true });

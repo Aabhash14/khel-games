@@ -78,7 +78,7 @@ export const SKILL = {
 
 export const DEFEND = {
   MATCHUP_R: 2.1, MATCHUP_HALF: 0.96, INTERCEPT_REACH: 0.95, // cone radius, half angle, and how far a leg gets
-  JOCKEY_GAP: 1.5, STEAL_R: 0.72, TACKLE_R: 1.0, TACKLE_CD: 0.6, CHARGE_R: 0.85,
+  JOCKEY_GAP: 1.5, STEAL_R: 0.72, TACKLE_R: 1.0, TACKLE_CD: 0.6,
 };
 
 export const TACTICS = { SHOOT_R: 15, MARK: 0.45, AUTO_SWITCH: 3.5, AUTO_SWITCH_T: 0.35 }; // shooting range (m); how far a defender leaves the shape for a rival (0..1); hand the user a nearer defender after this gap and delay

@@ -1,5 +1,7 @@
 // Pool (8-ball, simplified). Drag back from the white ball, let go to shoot.
 // Table space: felt is 1 wide, 2 tall; y grows towards the bottom player.
+import { shuffle } from '../util.js';
+
 const R = 0.036;
 const POCKETS = [[0, 0, 0.078], [1, 0, 0.078], [0, 1, 0.066], [1, 1, 0.066], [0, 2, 0.078], [1, 2, 0.078]];
 const COLORS = { red: '#d41f16', yellow: '#ffcb1f', black: '#141414', cue: '#fbf6ea' };
@@ -33,7 +35,7 @@ export default {
     (() => {
       const kinds = [];
       for (let i = 0; i < 7; i++) kinds.push('red', 'yellow');
-      for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
+      shuffle(kinds);
       const spots = [];
       for (let row = 0; row < 5; row++) for (let j = 0; j <= row; j++) spots.push([row, j]);
       const blackIdx = spots.findIndex(([r, j]) => r === 2 && j === 1);

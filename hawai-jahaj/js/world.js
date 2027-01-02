@@ -4,7 +4,7 @@
 (function () {
   const HJ = window.HJ, R = HJ.R, U = R.U, T = HJ.T, N = window.NEPAL, W = (HJ.W = {});
   const V3 = THREE.Vector3; let scene, over, RWY = [], quality = 2;
-  W.EX = 1; W.VF = 1; W.bounds = { X0: -480, X1: 480, Z0: -300, Z1: 276 };
+  W.bounds = { X0: -480, X1: 480, Z0: -300, Z1: 276 };
 
   // ---------- runways ----------
   W.setAirports = function (A) {
@@ -100,22 +100,23 @@
         vec2 tk = abs(vL.xz - vS.xz * .22); if (tin < .5 && vS.y > 7. && max(tk.x, tk.y) < .9) a = vec3(.02, .02, .025); }
       else { float u = abs(nl0.x) > .5 ? vL.z : vL.x, w = abs(nl0.x) > .5 ? vS.z : vS.x; float nx = max(1., floor(w / 3.)), fx = fract((u / w + .5) * nx), fy = fract(vL.y / 3.1); float win = step(.26, fx) * step(fx, .74) * step(.30, fy) * step(fy, .78) * step(.2, vL.y); float id = h21(vec2(floor((u / w + .5) * nx) + r * 91., floor(vL.y / 3.1))); a = mix(wall * mix(1., .55, step(.93, fy)), mix(vec3(.02, .028, .035), vec3(.10, .12, .13), step(.7, id)), win * fd * .9); a = mix(a, wall * .72, (1. - fd) * .55); sp = win * fd * .6; a *= .62 + .38 * smoothstep(-.5, 4., vL.y); }
       col = light(a, n, sp, 60., 0.);`);
-  let hm = null, chunks = [], bCode = null, bBusy = false; const files = new Map();
+  let hm = null, chunks = [], bCode = null, bBusy = false, bWait = 0; const files = new Map();
   async function loadTown(r) {
-    if (bBusy) return; bBusy = true; bCode = r.code;
+    if (bBusy || performance.now() < bWait) return; bBusy = true; bCode = r.code;
     try {
-      let buf = files.get(r.code); if (!buf) { const q = await fetch('data/b/' + r.code + '.bin?v=2'); buf = q.ok ? await q.arrayBuffer() : new ArrayBuffer(0); files.set(r.code, buf); }
+      let buf = files.get(r.code); if (!buf) { const q = await fetch('data/b/' + r.code + '.bin?v=2'); if (!q.ok && q.status !== 404) throw new Error('town ' + q.status); buf = q.ok ? await q.arrayBuffer() : new ArrayBuffer(0); files.set(r.code, buf); }
       for (const c of chunks) { if (c.o) { scene.remove(c.o); c.o.geometry.dispose(); } } chunks = [];
       const n = buf.byteLength / 8, dv = new DataView(buf), p = N.project(...N.AIRPORTS.find((a) => a[0] === r.code).slice(3, 5)), m = new Map(), D = 900;
       for (let i = 0; i < n; i++) { if (i % 6000 === 5999) await new Promise((q) => setTimeout(q, 0)); const o = i * 8, x = dv.getInt16(o, true) / 3 + p.x * 1000, z = dv.getInt16(o + 2, true) / 3 + p.z * 1000, k = Math.floor(x / D) + '_' + Math.floor(z / D); let c = m.get(k); if (!c) m.set(k, (c = { x: (Math.floor(x / D) + 0.5) * D, z: (Math.floor(z / D) + 0.5) * D, b: [], o: null })); const w = dv.getUint8(o + 4), d = dv.getUint8(o + 5); c.b.push([x, z, w, d, dv.getUint8(o + 6) / 255 * Math.PI, dv.getUint8(o + 7) / 4, w * d]); }
       chunks = [...m.values()]; chunks.forEach((c) => c.b.sort((a, b) => b[6] - a[6]));
-    } catch (e) { bCode = null; } bBusy = false;
+    } catch (e) { bCode = null; bWait = performance.now() + 5000; } // offline: this runs every frame, so do not ask again at once
+    bBusy = false;
   }
   function makeChunk(c) {
     const n = c.b.length, A = new Float32Array(n * 4), B = new Float32Array(n * 4), y0 = T.heightAt(c.x, c.z); let top = 0;
     c.b.forEach((b, i) => { const y = T.heightAt(b[0], b[1]) - y0; A.set([b[0] - c.x, b[1] - c.z, b[2], b[3]], i * 4); B.set([y, b[5], b[4], R.rnd(Math.round(b[0]), Math.round(b[1]), 5)], i * 4); top = Math.max(top, Math.abs(y) + b[5]); });
     const g = new THREE.InstancedBufferGeometry(); g.index = boxG.index; g.attributes.position = boxG.attributes.position; g.attributes.normal = boxG.attributes.normal; g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new V3(), 700 + top);
-    hm = hm || houseMat(); const o = c.o = new THREE.Mesh(g, hm); o.position.set(c.x, y0, c.z); scene.add(o); c.b = c.b.length; c.lv = T.tileAt(c.x, c.z).l;
+    hm = hm || houseMat(); const o = c.o = new THREE.Mesh(g, hm); o.position.set(c.x, y0, c.z); scene.add(o); c.b = c.b.length;
   }
 
   // ---------- trees ----------

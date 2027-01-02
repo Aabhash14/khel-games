@@ -24,7 +24,7 @@
     this.hints = false; this.thinking = null; this.lastMove = 0;
     this.trapped = {}; this.shakeAmp = 0; this.speed = reduce ? 0.55 : 1;
     this.on = { move: function () {}, msg: function () {}, sfx: function () {} };
-    this.time = 0; this.running = false; this.manual = false;
+    this.time = 0; this.running = false;
     this.btns = [];
     this.gen = 0;
     this._bind();
@@ -189,6 +189,12 @@
     return null;
   };
 
+  // The next goat to leave the trough.
+  V.prototype.nextInHand = function () {
+    for (var k = this.pieces.length - 1; k >= 0; k--) if (this.pieces[k].where === 'h') return this.pieces[k];
+    return null;
+  };
+
   // ---- tweens ----
   V.prototype.tween = function (dur, fn, ez, done) {
     dur = dur * this.speed;
@@ -244,9 +250,7 @@
     };
     if (f < 0) {
       // a goat leaves the trough and drops onto the point
-      var hp = null;
-      for (var k = this.pieces.length - 1; k >= 0; k--) if (this.pieces[k].where === 'h') { hp = this.pieces[k]; break; }
-      if (opts.piece) hp = opts.piece;
+      var hp = opts.piece || this.nextInHand();
       if (!hp) { finish(); return; }
       var x0 = hp.x, y0 = hp.y, z0 = hp.z;
       var sc0 = (hp.where === 'h' ? L.handR : L.G.rg) * hp.sc / L.G.rg;
@@ -399,20 +403,20 @@
   V.prototype._inHand = function (x, y) {
     var h = this.L.hand; return x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h;
   };
-  V.prototype.canAct = function () { return !!this.side && !this.busy() && !this.locked; };
+  V.prototype.canAct = function () { return !!this.side && !this.busy(); };
 
   V.prototype._bind = function () {
-    var self = this, cv = this.cv;
+    var self = this, cv = this.cv, dragId = -1; // the finger that holds the piece; others are ignored until it lifts
+    var mine = function (e) { return self.drag && e.pointerId === dragId; };
     cv.addEventListener('pointerdown', function (e) {
-      if (e.button > 0) return;
+      if (e.button > 0 || self.drag) return;
       var p = self._xy(e);
-      self.down(p.x, p.y, e.pointerId);
-      if (self.drag) { try { cv.setPointerCapture(e.pointerId); } catch (er) { /* fine */ } }
+      self.down(p.x, p.y);
+      if (self.drag) { dragId = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* fine */ } }
     });
-    cv.addEventListener('pointermove', function (e) { if (self.drag) { var p = self._xy(e); self.moveTo(p.x, p.y); } });
-    var end = function (e) { if (self.drag) { var p = self._xy(e); self.up(p.x, p.y); } };
-    cv.addEventListener('pointerup', end);
-    cv.addEventListener('pointercancel', function () { if (self.drag) self.cancelDrag(); });
+    cv.addEventListener('pointermove', function (e) { if (mine(e)) { var p = self._xy(e); self.moveTo(p.x, p.y); } });
+    cv.addEventListener('pointerup', function (e) { if (mine(e)) self.up(); });
+    cv.addEventListener('pointercancel', function (e) { if (mine(e)) self.cancelDrag(); });
     cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   };
 
@@ -423,8 +427,7 @@
     if (!myTurn) return;
     if (side === 'G' && s.hand > 0) {
       if (this._inHand(x, y)) {
-        var hp = null;
-        for (var k = this.pieces.length - 1; k >= 0; k--) if (this.pieces[k].where === 'h') { hp = this.pieces[k]; break; }
+        var hp = this.nextInHand();
         if (hp) { this.drag = { kind: 'hand', piece: hp, x0: x, y0: y, px: hp.x, py: hp.y, moved: false }; this.on.sfx('pick'); this.start(); }
         return;
       }
@@ -469,7 +472,7 @@
     if (ok && i !== this.hover) this.on.sfx('hover');
     this.hover = ok ? i : -1;
   };
-  V.prototype.up = function (x, y) {
+  V.prototype.up = function () {
     var d = this.drag; if (!d) return;
     this.drag = null; this.hover = -1;
     if (!d.moved) {
@@ -503,26 +506,24 @@
   V.prototype.tapPoint = function (i) {
     var p = this.L.G.pts[i];
     this.down(p.x, p.y);
-    if (this.drag) this.up(p.x, p.y);
+    if (this.drag) this.up();
   };
 
   // ---- loop ----
   V.prototype.start = function () {
-    if (this.running || this.manual) return;
+    if (this.running) return;
     this.running = true;
     var self = this, last = performance.now();
     var frame = function (now) {
-      if (!self.running) return;
       var dt = Math.min(0.05, (now - last) / 1000); last = now;
       self.step(dt);
       if (self.alive()) requestAnimationFrame(frame); else self.running = false;
     };
     requestAnimationFrame(frame);
   };
-  V.prototype.stop = function () { this.running = false; };
   // keep drawing while anything moves, glows or the computer is thinking
   V.prototype.alive = function () {
-    return this.visible && (this.tweens.length || this.parts.length || this.drag || this.shakeAmp > 0.2 || this.sel >= 0 || this.thinking || this.hints || this.dropTargets().length || (this.only && this.side) || this.pulse);
+    return this.visible && (this.tweens.length || this.parts.length || this.drag || this.shakeAmp > 0.2 || this.sel >= 0 || this.thinking || this.hints || this.dropTargets().length || (this.only && this.side));
   };
   V.prototype.step = function (dt) {
     this.time += dt * 1000;
@@ -588,7 +589,7 @@
         }
       });
       // the next goat in the trough lifts a little: pick me up
-      if (!this.drag) for (var hk = this.pieces.length - 1; hk >= 0; hk--) if (this.pieces[hk].where === 'h') { this.topHand = this.pieces[hk]; break; }
+      if (!this.drag) this.topHand = this.nextInHand();
     }
     // tutorial: point at the piece to move, and where it should go
     if (this.only && this.side && this.sel < 0 && !this.busy() && !this.drag) {
@@ -626,8 +627,7 @@
     var danger = {};
     var showHints = this.hints && !this.busy() && !this.over;
     if (showHints) R.inDanger(this.s).forEach(function (g) { danger[g] = 1; });
-    var mob = showHints;
-    P.forEach(function (p) { self._drawPiece(p, t, danger, mob); });
+    P.forEach(function (p) { self._drawPiece(p, t, danger, showHints); });
     // brass ring around the picked-up piece
     if (this.sel >= 0 && !this.drag) {
       var sq = G.pts[this.sel], rr = (this.s.b[this.sel] === R.TIGER ? G.rt : G.rg) * (1.14 + 0.04 * pulse);

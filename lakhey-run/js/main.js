@@ -33,16 +33,15 @@
   }
 
   // ---------- menu ----------
-  function startRun(daily) {
+  function startRun() { // G.prepare has already laid out the streets
     A.init();
-    if (daily) G.prepare(true);
     show('hud');
     resetHud();
     G.start();
   }
-  tap($('play'), () => startRun(false));
-  tap($('daily'), () => startRun(true));
-  G.on.startKey = () => startRun(false);
+  tap($('play'), startRun);
+  tap($('daily'), () => { G.prepare(true); startRun(); });
+  G.on.startKey = () => { if (!$('how').classList.contains('show') && !$('shop').classList.contains('show')) startRun(); };
   tap($('lang'), () => { D.lang = D.lang === 'ne' ? 'en' : 'ne'; LR.save(); relang(); });
   tap($('snd'), () => { D.muted = !D.muted; LR.save(); A.setMuted(D.muted); refreshMenu(); });
   document.querySelectorAll('.pick').forEach((b) => tap(b, () => {
@@ -52,14 +51,14 @@
   tap($('howBtn'), () => show('menu', 'how'));
   tap($('shopBtn'), () => { openShop(); });
   document.querySelectorAll('.close').forEach((b) => tap(b, () => { show('menu'); refreshMenu(); }));
-  // first touch on the menu starts the menu music on first touch
+  // the first touch on the menu starts the menu music (browsers block sound before that)
   let menuMusic = false;
   window.addEventListener('pointerdown', () => { if (!menuMusic && G.state() === 'menu') { menuMusic = true; A.init(); A.music(true, true); } }, { once: false });
 
+  const icon = (kind) => Object.assign(document.createElement('i'), { className: 'ico ' + kind });
   function openShop() {
     $('shopYom').textContent = LR.num(D.yomari); $('shopBank').textContent = LR.num(D.bank);
-    $('buyBtn').innerHTML = '';
-    $('buyBtn').append(document.createTextNode(LR.t('buy') + ' ' + LR.num(1) + ' '), Object.assign(document.createElement('i'), { className: 'ico yom' }), document.createTextNode(' · ' + LR.num(YOMARI_PRICE) + ' '), Object.assign(document.createElement('i'), { className: 'ico coin' }));
+    $('buyBtn').replaceChildren(LR.t('buy') + ' ' + LR.num(1) + ' ', icon('yom'), ' · ' + LR.num(YOMARI_PRICE) + ' ', icon('coin'));
     $('buyWarn').hidden = true;
     show('menu', 'shop');
   }
@@ -70,7 +69,11 @@
 
   // ---------- HUD ----------
   let hudCache = {}, hintTimer = 0, toastTimer = 0;
-  function resetHud() { hudCache = {}; $('pw').innerHTML = ''; $('hint').classList.remove('on'); $('toast').classList.remove('on'); }
+  function resetHud() { // also draws the new run at once: the intro does not update the HUD
+    hudCache = {}; hudT = 0;
+    $('hint').classList.remove('on'); $('toast').classList.remove('on');
+    G.on.hud(G.player());
+  }
   function setText(id, v) { if (hudCache[id] !== v) { hudCache[id] = v; $(id).textContent = v; } }
   const PW = [['naach', 'naachp', 6.5], ['magnet', 'dhime', 9], ['mult', 'bhusya', 10], ['shield', 'chamar', 25]];
   let hudT = 0;
@@ -109,19 +112,21 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 1300);
   };
   $('naach').addEventListener('pointerdown', (e) => { e.stopPropagation(); G.naach(); });
-  tap($('pauseBtn'), () => { G.pause(true); show('hud', 'pause'); });
-  G.on.pauseKey = () => { if (G.state() === 'run') { G.pause(true); show('hud', 'pause'); } else if (G.state() === 'paused') { show('hud'); G.pause(false); } };
-  tap($('resume'), () => { show('hud'); G.pause(false); });
+  $('naach').addEventListener('click', G.naach); // keyboards and screen readers; does nothing when the pointer already set it off
+  function pause() { G.pause(true); if (G.state() === 'paused') show('hud', 'pause'); } // a fall cannot be paused
+  function resume() { show('hud'); G.pause(false); }
+  tap($('pauseBtn'), pause);
+  G.on.pauseKey = () => { if (G.state() === 'paused') resume(); else pause(); };
+  tap($('resume'), resume);
   tap($('quit'), () => { G.pause(false); G.finish(); goHome(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && G.state() === 'run') { G.pause(true); show('hud', 'pause'); } });
+  document.addEventListener('visibilitychange', () => { A.sleep(document.hidden); if (document.hidden) pause(); });
 
   // ---------- death, revive, results ----------
   let revTimer = 0, revStart = 0;
-  G.on.death = function (reason) {
-    $('deathMsg').textContent = LR.t(reason === 'caught' ? 'caught' : reason === 'walled' ? 'walled' : 'crashed');
+  G.on.death = function (reason) { // caught | walled | crashed, which are also the text keys
+    $('deathMsg').textContent = LR.t(reason);
     if (G.canRevive()) {
-      $('revBtn').innerHTML = '';
-      $('revBtn').append(document.createTextNode(LR.t('reviveBtn', { n: LR.num(G.reviveCost()) }) + ' '), Object.assign(document.createElement('i'), { className: 'ico yom' }));
+      $('revBtn').replaceChildren(LR.t('reviveBtn', { n: LR.num(G.reviveCost()) }) + ' ', icon('yom'));
       show('hud', 'revive');
       revStart = performance.now();
       cancelAnimationFrame(revTimer);
@@ -141,7 +146,7 @@
   function results() {
     cancelAnimationFrame(revTimer);
     const st = (lastStats = G.finish());
-    $('overWhy').textContent = LR.t(st.reason === 'caught' ? 'caught' : st.reason === 'walled' ? 'walled' : 'crashed');
+    $('overWhy').textContent = LR.t(st.reason);
     $('oScore').textContent = LR.num(st.score);
     $('oDist').textContent = LR.num(st.dist) + ' ' + LR.t('m');
     $('oCoins').textContent = LR.num(st.coins);
@@ -149,7 +154,7 @@
     $('newBest').hidden = !st.best;
     show('over');
   }
-  tap($('again'), () => { const daily = G.isDaily(); G.prepare(daily); show('hud'); resetHud(); G.start(); });
+  tap($('again'), () => { G.prepare(G.isDaily()); startRun(); });
   tap($('homeBtn'), goHome);
   function goHome() { G.prepare(false); refreshMenu(); show('menu'); A.music(true, true); }
   tap($('shareBtn'), () => share(lastStats));

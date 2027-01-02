@@ -228,7 +228,7 @@
       const w = WINGS[d];
       this.P.body.traverse((o) => {
         if (!o.isMesh) return;
-        if (o.material.userData.role === 'jacket' || WINGS.some((x) => o.material === mats[x.jacket])) o.material = lam(w.jacket);
+        if (WINGS.some((x) => o.material === mats[x.jacket])) o.material = lam(w.jacket);
         else if (WINGS.some((x) => o.material === mats[x.helmet])) o.material = lam(w.helmet);
       });
     }
@@ -357,7 +357,4 @@
     }
   }
   PG.Glider = Glider;
-
-  // a person for the crowd / takeoff, as plain meshes (used sparingly)
-  PG.buildPilotBody = buildPilot;
 })();

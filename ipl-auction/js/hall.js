@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const IPLA = (globalThis.IPLA = globalThis.IPLA || {});
-  const { TEAMS, teamById } = IPLA.data;
+  const { TEAMS, teamById, accentOf } = IPLA.data;
   const $ = (id) => document.getElementById(id);
   const root = document.documentElement;
   const SHOW = ['home', 'mode', 'pick', 'auction'];
@@ -71,7 +71,7 @@
   // Glow version of a team colour: the brighter of its two colours, scaled to full strength.
   function glowOf(id, out) {
     const t = teamById[id]; if (!t) return out.setRGB(1, 0.42, 0.1);
-    out.set(t.c1 === '#1c2a4a' ? t.c2 : t.c1); const m = Math.max(out.r, out.g, out.b); return out.multiplyScalar(1 / m);
+    out.set(accentOf(t)); const m = Math.max(out.r, out.g, out.b); return out.multiplyScalar(1 / m);
   }
 
   const canvasTex = (w, h) => {

@@ -1,11 +1,11 @@
-// Sound, synthesised live with Web Audio. No audio files.
-// A small Newar processional ensemble: dhime (two-headed drum), bhusya (cymbals), ghungru (ankle bells),
+// Sound with Web Audio: recorded beds (sounds/) under effects synthesised live. If a recording can't load,
+// a small synthesised Newar processional ensemble takes its place: dhime (two-headed drum), bhusya (cymbals), ghungru (ankle bells),
 // a pwanga-style horn drone and a muhali-style reed melody (original tunes). Layers come in as
 // the intensity rises. Plus crowd and wind beds, a reverb for the old stone squares, and effects.
 import { save, persist } from './store.js';
 
-let C = null, master, comp, rev, music, sfxBus, amb, noise, crowdG, windG, seqTimer = null;
-const st = { song: null, songName: null, step: 0, next: 0, I: 0.4, quiet: false, tempo: 1, ghungru: false };
+let C = null, master, comp, rev, music, sfxBus, amb, noise, crowdG, windG;
+const st = { song: null, songName: null, step: 0, next: 0, I: 0.4, quiet: false, tempo: 1 };
 
 /* ---------- real recordings (see sounds/CREDITS.md) ----------
    Each chapter gets a recorded music bed and a recorded ambience bed. While a recording plays,
@@ -141,7 +141,9 @@ export function initAudio() {
   for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b0 = 0.99 * b0 + w * 0.1; b1 = 0.6 * b1 + w * 0.4; d[i] = (b0 + b1 + w * 0.25) * 0.6; }
   crowdG = bed(650, 0.6, 1500); windG = bed(380, 0.8, 0, 'lowpass');
   st.next = C.currentTime + 0.1;
-  seqTimer = setInterval(tick, 25);
+  setInterval(tick, 25);
+  // the recordings would play on in the background: stop the clock while the tab is hidden
+  document.addEventListener('visibilitychange', () => { if (document.hidden) C.suspend(); else C.resume(); });
   for (const n in FILES) load(n);
   applyMix();
   return true;
@@ -236,7 +238,7 @@ function play(S, i, t0, sd) {
     else if (I > 0.78 && i % 2 === 1 && Math.random() < 0.35) ta(t0, v * 0.6); // fills when it gets hot
     if (I >= 0.3 && S.cym[i] !== '.') bhusya(t0, 0.6 + 0.4 * I, S.cym[i] === 'O');
   }
-  if ((S.bells || st.ghungru) && I >= 0.35 && (S.bells ? S.bells[i] === 'x' : i % 2 === 0)) ghungru(t0, 0.5 + I * 0.5);
+  if (S.bells && I >= 0.35 && S.bells[i] === 'x') ghungru(t0, 0.5 + I * 0.5);
   if (S.toll && S.toll.includes(i)) templeBell(t0, 392, 0.7);
   if (real) return; // the recording carries the music
   if (I >= 0.12) for (const [s, n, l] of S.horn) if (s === i) horn(t0, hz(n), l * sd, 0.55 + I * 0.45);
@@ -246,13 +248,11 @@ function play(S, i, t0, sd) {
 
 /* ---------- public ---------- */
 export const AU = {
-  init: initAudio,
-  get on() { return !!C; },
-  song(name, I) { st.song = SONGS[name] || null; st.songName = name; st.quiet = false; st.tempo = 1; st.ghungru = false; if (I !== undefined) st.I = I; applyMix(); },
+  song(name, I) { st.song = SONGS[name] || null; st.songName = name; st.quiet = false; st.tempo = 1; if (I !== undefined) st.I = I; applyMix(); },
   intensity(v) { const n = Math.max(0, Math.min(1, v)); if (Math.abs(n - st.I) > 0.02) { st.I = n; shapeBeds(); } },
+  get level() { return st.I; },
   quiet(on) { if (st.quiet !== on) { st.quiet = on; shapeBeds(); } },
   tempo(m) { if (st.tempo !== m) { st.tempo = m; shapeBeds(); } },
-  ghungru(on) { st.ghungru = on; },
   amb(crowd = 0, wind = 0) {
     if (!C) return;
     crowdG.gain.setTargetAtTime(crowd * (beds.amb ? 0.15 : 0.5), C.currentTime, 0.4); // the recording already has a crowd
@@ -267,7 +267,6 @@ const now = () => (C ? C.currentTime : 0);
 const ok = () => !!C && !save.mute;
 export const SFX = {
   ui() { if (ok()) osc(now(), 'sine', 1500, 0.08, 0.08, 1200); },
-  tick() { if (ok()) osc(now(), 'triangle', 900, 0.06, 0.05); },
   bell(f = 420) { if (ok()) templeBell(now(), f, 1); },
   chant() { // the rope crew's "ho!"
     if (!ok()) return; const t0 = now();
@@ -298,5 +297,4 @@ export const SFX = {
   light() { if (!ok()) return; const t0 = now(); nz(t0, 0.2, 0.25, 'highpass', 3000); osc(t0 + 0.05, 'sine', 1800, 0.06, 0.4, 2400); },
   drip() { if (ok()) osc(now(), 'sine', 1100, 0.2, 0.12, 380); },
   win() { if (!ok()) return; const t0 = now(); ['D5', 'F#5', 'A5', 'D6'].forEach((n, i) => osc(t0 + i * 0.09, 'triangle', hz(n), 0.12, 0.5)); templeBell(t0 + 0.3, 520, 0.8); },
-  lose() { if (!ok()) return; const t0 = now(); osc(t0, 'triangle', 330, 0.15, 0.5, 200); },
 };

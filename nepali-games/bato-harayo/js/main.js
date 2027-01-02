@@ -40,12 +40,13 @@
 
   // ---------- State ----------
   let state = 'menu';
-  let best = store.get('bh_best', null);
-  let world = null, cur = 0, prevNode = -1, minutes = 0, stamina = 100, fear = 10, moves = 0;
+  const savedBest = store.get('bh_best', null), savedBadges = store.get('bh_badges', []);
+  let best = savedBest && savedBest.stars >= 1 && savedBest.stars <= 3 && savedBest.minutes >= 0 ? savedBest : null;
+  let world = null, cur = 0, prevNode = -1, minutes = 0, arrivedAt = 0, stamina = 100, fear = 10, moves = 0;
   let metSet = new Set(), memory = [], lines = [], busy = false, endKind = null, endMinutes = 0, endStars = 0;
   let midnightDone = false, time = 0, village = VILLAGES[0];
   let battery = 0, torchOn = false, hasTorch = false, flags = {}, dilemmasSeen = new Set();
-  const badges = new Set(store.get('bh_badges', []));
+  const badges = new Set(Array.isArray(savedBadges) ? savedBadges : []);
 
   function setVoiceUI() { ui.voiceBtn.classList.toggle('muted', !voice.on); ui.voiceBtn.setAttribute('aria-pressed', String(voice.on)); }
 
@@ -62,7 +63,7 @@
   function personHere(n) {
     const p = n.person;
     if (!p || p.gone) return null;
-    if (p.type === 'kichkandi' && minutes < 120) return null; // she only appears after 11 PM
+    if (p.type === 'kichkandi' && arrivedAt < 120) return null; // she only appears after 11 PM, and never while you stand there
     return p;
   }
 
@@ -124,7 +125,7 @@
     }
     if (p) {
       if (!n.asked) out.push({ label: t('ask'), act: ask });
-      else if (!n.sureAsked && !['dog'].includes(PEOPLE[p.type].kind)) out.push({ label: t('sure'), act: sure });
+      else if (!n.sureAsked && PEOPLE[p.type].kind !== 'dog') out.push({ label: t('sure'), act: sure });
       if (p.type === 'kukur') {
         if (!n.petted) out.push({ label: t('pet'), act: pet });
         out.push({ label: t('followDog'), act: followDog });
@@ -170,7 +171,7 @@
   // ---------- Flow ----------
   function arrive(id, info = {}) {
     voice.stop();
-    cur = id;
+    cur = id; arrivedAt = minutes;
     const n = node();
     n.visits++;
     lines = [];
@@ -327,7 +328,7 @@
       case 'joker': if (n.exits.length === 1) p.lies = false; e = p.lies ? wrongExit(n) : correctExit(n); text = p.lies ? def.askLie : def.askTrue; thought = p.lies ? def.lieThought : def.trueThought; break;
       case 'drunk': e = pick(n.exits); text = def.ask; thought = def.askThought; break;
       case 'liar': e = wrongExit(n); text = def.ask; thought = def.askThought; break;
-      case 'dog': addLine('narr', L(def.ask)); audio.bark(); addLine('thought', L(def.askThought)); renderPanel(); return;
+      case 'dog': addLine('narr', L(def.ask)); audio.bark(); addLine('thought', L(def.askThought)); if (!checkEnd()) renderPanel(); return;
       default: break;
     }
     n.told = e;
@@ -409,6 +410,8 @@
   }
 
   async function travel(destId, mins, cost, info) {
+    const end = (kind) => { finish(kind); busy = false; ui.fade.classList.remove('on'); };
+    const pastDawn = () => minutes >= DAWN && node(destId).scene !== 'village';
     busy = true; renderPanel();
     ui.fadeText.textContent = t('walking');
     ui.fade.classList.add('on');
@@ -418,8 +421,8 @@
     spend(mins, cost);
     const midnight = lines.length > before ? lines[lines.length - 1].text : null;
     moves++;
-    if (stamina <= 0) { await sleep(300); finish('sleep'); busy = false; ui.fade.classList.remove('on'); return; }
-    if (minutes >= DAWN && node(destId).scene !== 'village') { await sleep(300); cur = destId; finish('morning'); busy = false; ui.fade.classList.remove('on'); return; }
+    if (stamina <= 0) { await sleep(300); end('sleep'); return; }
+    if (pastDawn()) { await sleep(300); cur = destId; end('morning'); return; }
     if (midnight) info.events = [midnight, ...(info.events || [])];
     if (fear >= 100) { // panic: run blindly somewhere
       const from = destId;
@@ -429,7 +432,8 @@
       info.events = [...(info.events || []), L(LINES.panic)];
       info.eventThought = L(LINES.panicThought);
       vibrate([60, 40, 60]);
-      if (stamina <= 0) { finish('sleep'); busy = false; ui.fade.classList.remove('on'); return; }
+      if (stamina <= 0) { end('sleep'); return; }
+      if (pastDawn()) { cur = destId; end('morning'); return; }
     }
     arrive(destId, info);
     await sleep(250);
@@ -508,9 +512,9 @@
     const E = ENDINGS[kind];
     const stars = kind === 'home' ? (minutes < 300 ? 3 : minutes < 390 ? 2 : 1) : 0; // before 2:00 AM, 3:30 AM
     endStars = stars;
-    const score = kind === 'home' ? stars * 1000 + (DAWN - minutes) : 0;
+    const score = kind === 'home' ? stars * 1000 + (DAWN - endMinutes) : 0;
     let isBest = false;
-    if (kind === 'home' && (!best || score > best.score)) { best = { score, stars, minutes }; store.set('bh_best', best); isBest = true; }
+    if (kind === 'home' && (!best || score > best.score)) { best = { score, stars, minutes: endMinutes }; store.set('bh_best', best); isBest = true; }
     ui.overTitle.textContent = E.title;
     ui.stars.innerHTML = kind === 'home' ? `${'★'.repeat(stars)}<span class="off">${'★'.repeat(3 - stars)}</span>` : '';
     ui.stars.setAttribute('aria-label', `${stars} / 3`);
@@ -535,7 +539,7 @@
     if (quote) voice.say(quote, 'maiju');
     voice.say(L(E.thought), 'me');
     Art.resize(state);
-    setTimeout(() => ui.over.classList.remove('hidden'), 700);
+    setTimeout(() => { ui.over.classList.remove('hidden'); ui.retry.focus({ preventScroll: true }); }, 700);
   }
 
   function renderBadges(el, only) {
@@ -572,6 +576,8 @@
     ui.memClose.focus();
   }
 
+  function closeMemory() { ui.memory.classList.add('hidden'); ui.memBtn.focus(); }
+
   function applyLang() {
     document.documentElement.lang = getLang();
     document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
@@ -582,13 +588,14 @@
   function setMuteUI() { ui.mute.classList.toggle('muted', audio.muted); ui.mute.setAttribute('aria-pressed', String(audio.muted)); }
 
   // ---------- Input ----------
+  function toggleMute() { audio.init(); if (!audio.muted) voice.stop(); audio.setMuted(!audio.muted); store.set('bh_muted', audio.muted); setMuteUI(); }
   ui.play.addEventListener('click', start);
   ui.retry.addEventListener('click', start);
-  ui.mute.addEventListener('click', () => { audio.init(); if (!audio.muted) voice.stop(); audio.setMuted(!audio.muted); store.set('bh_muted', audio.muted); setMuteUI(); ui.mute.blur(); });
+  ui.mute.addEventListener('click', () => { toggleMute(); ui.mute.blur(); });
   ui.lang.addEventListener('click', () => { setLang(getLang() === 'en' ? 'ne' : 'en'); store.set('bh_lang', getLang()); applyLang(); });
   ui.memBtn.addEventListener('click', openMemory);
   ui.voiceBtn.addEventListener('click', () => { voice.on = !voice.on; store.set('bh_voice', voice.on); if (!voice.on) voice.stop(); setVoiceUI(); ui.voiceBtn.blur(); });
-  ui.memClose.addEventListener('click', () => { ui.memory.classList.add('hidden'); ui.memBtn.focus(); });
+  ui.memClose.addEventListener('click', closeMemory);
   ui.share.addEventListener('click', async () => {
     const s = endKind === 'home' ? '★'.repeat(endStars) : '';
     const text = endKind === 'home' ? t('shareHome')(fmtClock(endMinutes), s) : t('shareOther')();
@@ -601,8 +608,8 @@
     } catch { /* share cancelled or unavailable */ }
   });
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyM') { audio.init(); if (!audio.muted) voice.stop(); audio.setMuted(!audio.muted); store.set('bh_muted', audio.muted); setMuteUI(); return; }
-    if (e.code === 'Escape' && !ui.memory.classList.contains('hidden')) { ui.memory.classList.add('hidden'); return; }
+    if (e.code === 'KeyM') { toggleMute(); return; }
+    if (e.code === 'Escape' && !ui.memory.classList.contains('hidden')) { closeMemory(); return; }
     if (state === 'play' && !busy && ui.memory.classList.contains('hidden') && /^Digit[1-9]$/.test(e.code)) {
       const btns = [...ui.choices.querySelectorAll('button')];
       const b = btns[Number(e.code.slice(5)) - 1];
@@ -611,8 +618,6 @@
   });
   window.addEventListener('resize', () => Art.resize(state));
   document.addEventListener('visibilitychange', () => { if (!audio.ac) return; if (document.hidden) audio.ac.suspend(); else audio.ac.resume(); });
-
-
 
   // ---------- Go ----------
   Art.resize(state);

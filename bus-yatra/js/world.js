@@ -108,7 +108,6 @@
     for (let i = a; i <= b; i++) { const d = (P.x[i] - x) ** 2 + (P.z[i] - z) ** 2; if (d < best) { best = d; bi = i; } }
     return bi;
   }
-  BY.nearest = nearest;
 
   // river bed: centre offset from the road, half width of the bed, water depth below the road
   const RIVER = BY.RIVER = { d: 58, half: 12, depth: 23.8 };

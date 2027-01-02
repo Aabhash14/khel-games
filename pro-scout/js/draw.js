@@ -70,8 +70,8 @@
       rrPath(ctx, r.x, r.y, r.w, r.h, 10 * dpr);
       ctx.save(); ctx.clip(); view(); ctx.restore();
       ctx.lineWidth = 3 * dpr; ctx.strokeStyle = '#f3ecdb'; ctx.stroke();
-      const label = PART_NAME[name].toUpperCase();
-      ctx.font = `800 ${11 * dpr}px Archivo, system-ui, sans-serif`;
+      const label = I18N.t(PART_NAME[name]).toUpperCase();
+      ctx.font = `800 ${11 * dpr}px Archivo, Mukta, system-ui, sans-serif`;
       const tw = ctx.measureText(label).width + 12 * dpr, th = 18 * dpr;
       const ly = r.y + r.h + 6 * dpr + th < H ? r.y + r.h + 6 * dpr : r.y - th - 6 * dpr;
       ctx.fillStyle = '#f3ecdb'; rrPath(ctx, r.x, ly, tw, th, 5 * dpr); ctx.fill();
@@ -97,7 +97,7 @@
     ctx.fillStyle = '#e9a91f'; ctx.fill();
     ctx.lineWidth = 4 * dpr; ctx.strokeStyle = '#1c1a16'; ctx.stroke();
     ctx.fillStyle = '#1c1a16'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `900 ${Math.round(R * 1.1)}px Archivo, system-ui, sans-serif`;
+    ctx.font = `900 ${Math.round(R * 1.1)}px Archivo, Mukta, system-ui, sans-serif`;
     ctx.fillText('?', X, Y + R * 0.05);
     ctx.globalAlpha = 1; ctx.textAlign = 'start';
   }

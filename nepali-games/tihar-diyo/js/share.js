@@ -24,14 +24,17 @@
     }
     return rows;
   }
+  // tries, hints and streak, for the share text and the card
+  function facts(r) {
+    var bits = [r.tries <= 1 ? I.t('firstTry') : I.t('tries', { n: r.tries })];
+    bits.push(!r.hints ? I.t('noHints') : r.hints === 1 ? I.t('hint1') : I.t('hintsN', { n: r.hints }));
+    if (r.streak > 1) bits.push(I.t('streak', { n: r.streak }));
+    return bits.join(' · ');
+  }
   // r: { daily, n, levelLabel, night, moves, par, stars, hints, tries, streak, w, h, map, palKey, diyos }
   function text(r) {
-    var extra = [];
-    extra.push(r.tries <= 1 ? I.t('firstTry') : I.t('tries', { n: r.tries }));
-    extra.push(r.hints ? (r.hints === 1 ? I.t('hint1') : I.t('hintsN', { n: r.hints })) : I.t('noHints'));
-    if (r.streak > 1) extra.push(I.t('streak', { n: r.streak }));
     var head = r.daily
-      ? I.t('shareDaily', { n: r.n, m: r.moves, p: r.par, stars: starsText(r.stars), extra: extra.join(' · ') })
+      ? I.t('shareDaily', { n: r.n, m: r.moves, p: r.par, stars: starsText(r.stars), extra: facts(r) })
       : I.t('shareLevel', { night: r.night, lv: r.levelLabel, m: r.moves, p: r.par, stars: starsText(r.stars) });
     var u = url();
     return head + '\n' + mapRows(r).join('\n') + (u ? '\n' + u : '');
@@ -39,7 +42,7 @@
 
   function draw(r) {
     var c = document.createElement('canvas'); c.width = W; c.height = H;
-    var ctx = c.getContext('2d'), pal = A.PAL[r.palKey] || A.PAL.laxmi, ne = I.getLang() === 'ne';
+    var ctx = c.getContext('2d'), pal = A.PAL[r.palKey] || A.PAL.laxmi;
     ctx.fillStyle = pal.sky[0]; ctx.fillRect(0, 0, W, H);
     // the house scene in the middle band
     var top = 320, sceneH = 1010;
@@ -97,12 +100,8 @@
       if (s < r.stars) { ctx.globalCompositeOperation = 'lighter'; A.glow(ctx, lx, ly - 20, 70, 0.45); ctx.globalCompositeOperation = 'source-over'; }
       A.diyo(ctx, lx, ly, 70, s < r.stars ? 1 : 0, 1 + s, s * 3, 0.2);
     }
-    var bits = [];
-    bits.push(r.tries <= 1 ? I.t('firstTry') : I.t('tries', { n: r.tries }));
-    bits.push(r.hints ? (r.hints === 1 ? I.t('hint1') : I.t('hintsN', { n: r.hints })) : I.t('noHints'));
-    if (r.streak > 1) bits.push(I.t('streak', { n: r.streak }));
     ctx.fillStyle = '#f2c98a';
-    fitText(ctx, bits.join(' · '), cx + 56, cy + 376, textW, 500, 34);
+    fitText(ctx, facts(r), cx + 56, cy + 376, textW, 500, 34);
     // move map on the right
     var rows = r.h, cols = r.w, cell = mapCell, mx = cx + cw - 56 - cols * cell, my = cy + 70;
     for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
@@ -115,7 +114,7 @@
     }
     // footer
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#fff3dc'; ctx.font = (ne ? '700 44px Mukta' : '700 44px Mukta') + ', sans-serif';
+    ctx.fillStyle = '#fff3dc'; ctx.font = '700 44px Mukta, sans-serif';
     ctx.fillText(I.t('storyCta'), W / 2, 1830);
     ctx.fillStyle = 'rgba(255,243,220,0.6)'; ctx.font = '500 30px Mukta, sans-serif';
     var u = url().replace(/^https?:\/\//, '').replace(/\/$/, '');

@@ -1,9 +1,9 @@
 // Offline support, network first: online players always get the newest version,
 // and the last saved copy is used only when there is no connection.
-const CACHE = 'tihar-diyo-v3';
-const ASSETS = ['./', './index.html', './style.css?v=3', './icon.svg', './manifest.webmanifest',
-  './js/rules.js?v=3', './js/levels.js?v=3', './js/i18n.js?v=3', './js/audio.js?v=3', './js/art.js?v=3',
-  './js/stage.js?v=3', './js/share.js?v=3', './js/main.js?v=3',
+const CACHE = 'tihar-diyo-v4';
+const ASSETS = ['./', './index.html', './style.css?v=4', './icon.svg', './manifest.webmanifest',
+  './js/rules.js?v=4', './js/levels.js?v=4', './js/i18n.js?v=4', './js/audio.js?v=4', './js/art.js?v=4',
+  './js/stage.js?v=4', './js/share.js?v=4', './js/main.js?v=4',
   './fonts/yatra-one-400-latin.woff2', './fonts/yatra-one-400-devanagari.woff2',
   './fonts/mukta-500-latin.woff2', './fonts/mukta-500-devanagari.woff2',
   './fonts/mukta-700-latin.woff2', './fonts/mukta-700-devanagari.woff2',

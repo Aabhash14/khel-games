@@ -18,7 +18,7 @@
 
   const G = (LR.G = { on: {} });
   let renderer, scene, camera, sun, sky, mtn, ground, runner = null, lakhey, sunSprite;
-  let clock = 0, last = 0, state = 'menu', stateT = 0;
+  let clock = 0, last = 0, state = 'menu', stateT = 0, held = null; // held: the state and its time, kept while paused
   let R = Math.random, segs = [], cur = null, genDist = 0, segId = 0, lastTurns = [], jobs = [];
   let p = null, trail = [], trailDist = 0, camYaw = 0, shake = 0, camLift = 0;
   let fx = null, deathReason = '', revives = 0, dailyRun = false, menuAng = 0;
@@ -89,7 +89,7 @@
     return true;
   };
   G.setRunner = function (who) {
-    if (runner) { scene.remove(runner.root); runner.root.traverse((o) => { if (o.geometry && o.geometry.attributes.color) o.geometry.dispose(); }); }
+    if (runner) { scene.remove(runner.root); runner.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     runner = LR.makeRunner(who);
     scene.add(runner.root);
     if (p) placeRunner();
@@ -108,7 +108,7 @@
     let n = pr;
     if (frameAvg > 1 / 50) n = Math.max(0.6, pr - 0.15);
     else if (frameAvg < 1 / 58 && pr < prMax) n = Math.min(prMax, pr + 0.1);
-    if (Math.abs(n - pr) > 0.01) { pr = n; renderer.setPixelRatio(pr); resize(); }
+    if (Math.abs(n - pr) > 0.01) { pr = n; renderer.setPixelRatio(pr); }
   }
 
   // ---------- particles ----------
@@ -154,6 +154,7 @@
   }
   function junctionCenter(seg) { const d = DIRS[seg.h]; const c = seg.L + JW / 2; return [seg.sx + d[0] * c, seg.sz + d[1] * c]; }
 
+  // opt.via: the turn that leads into this segment (not in lastTurns yet)
   function newSeg(h, sx, sz, opt) {
     opt = opt || {};
     const seg = { id: segId++, h, sx, sz, kind: opt.kind || 'normal', first: !!opt.first, tutorial: !!opt.tutorial, seed: (R() * 1e9) | 0, flocks: [] };
@@ -166,7 +167,7 @@
     else {
       const r = R();
       let e = r < 0.36 ? 'L' : r < 0.72 ? 'R' : 'T';
-      if (e !== 'T' && lastTurns.length >= 2 && lastTurns[lastTurns.length - 1] === e && lastTurns[lastTurns.length - 2] === e) e = e === 'L' ? 'R' : 'L';
+      if (e !== 'T' && opt.via === e && lastTurns[lastTurns.length - 1] === e) e = e === 'L' ? 'R' : 'L';
       seg.end = e;
     }
     if (seg.end === 'T') seg.goldLeft = R() < 0.5;
@@ -399,7 +400,7 @@
     const h = dir === 'L' ? (seg.h + 3) & 3 : (seg.h + 1) & 3;
     let kind = 'normal';
     if (seg.end === 'T') kind = (dir === 'L') === seg.goldLeft ? 'gali' : 'chowk';
-    return newSeg(h, cx, cz, { kind });
+    return newSeg(h, cx, cz, { kind, via: dir });
   }
   function ensureAhead() {
     let i = segs.indexOf(cur), ahead = cur.L + JW / 2 - p.s;
@@ -426,8 +427,8 @@
     segs.push(cur);
     p = {
       seg: cur, s: 0, l: 0, lane: 0, y: 0, vy: 0, air: false, slideT: 0, speed: 0, dist: 0, score: 0, coins: 0, meter: 0,
-      naach: 0, magnet: 0, mult: 0, shield: 0, invul: 0, chase: 1, slow: 0, turnQ: null, phase: 0, streak: 0, streakT: 0, glance: 0,
-      hinted: {}, alive: true, yomariGot: 0,
+      naach: 0, magnet: 0, mult: 0, shield: 0, invul: 0, chase: 1, slow: 0, queuedSlide: false, turnQ: null, phase: 0, streak: 0, streakT: 0, glance: 0,
+      hinted: {}, alive: true,
     };
     trail = []; trailDist = 0; camYaw = yawOf(0);
     ensureAhead();
@@ -461,12 +462,16 @@
     el.addEventListener('pointercancel', () => { touch = null; });
     window.addEventListener('keydown', (e) => {
       const k = e.key;
-      if (state === 'menu' && (k === 'Enter' || k === ' ')) { if (G.on.startKey) G.on.startKey(); return; }
+      if (state === 'menu') {
+        const onControl = e.target.closest && e.target.closest('button, a'); // the focused button handles the key itself
+        if ((k === 'Enter' || k === ' ') && !onControl && G.on.startKey) G.on.startKey();
+        return;
+      }
       const map = { ArrowLeft: 'L', a: 'L', A: 'L', ArrowRight: 'R', d: 'R', D: 'R', ArrowUp: 'U', w: 'U', W: 'U', ' ': 'U', ArrowDown: 'D', s: 'D', S: 'D' };
       const dir = map[k];
-      if (dir) { e.preventDefault(); swipe(dir); }
+      if (dir && (state === 'run' || state === 'intro')) { e.preventDefault(); swipe(dir); } // elsewhere Space presses buttons
       if (k === 'n' || k === 'N' || k === 'Shift') G.naach();
-      if ((k === 'p' || k === 'P' || k === 'Escape') && G.on.pauseKey) G.on.pauseKey();
+      if ((k === 'p' || k === 'P' || k === 'Escape') && !e.repeat && G.on.pauseKey) G.on.pauseKey();
     });
   }
   function swipe(dir) {
@@ -535,7 +540,7 @@
     const seg = p.seg;
     for (const o of seg.obs) if (o.s > p.s - 3 && o.s < p.s + 34) { o.hit = true; if (o.g) o.g.visible = false; }
     if (deathReason === 'walled') { p.s = seg.L + JW / 2 - 0.5; doTurn(seg.end === 'R' ? 'R' : 'L'); }
-    p.alive = true; p.invul = 2.5; p.chase = 0; p.y = 0; p.vy = 0; p.air = false; p.slideT = 0; p.speed *= 0.8; p.deathShown = false;
+    p.alive = true; p.invul = 2.5; p.chase = 0; p.y = 0; p.vy = 0; p.air = false; p.slideT = 0; p.queuedSlide = false; p.speed *= 0.8; p.deathShown = false;
     state = 'run'; A.music(true, false); A.yomari();
   };
   G.finish = function () {
@@ -548,8 +553,8 @@
     return st;
   };
   G.pause = function (on) {
-    if (on && state === 'run') { state = 'paused'; A.music(false); }
-    else if (!on && state === 'paused') { state = 'run'; A.music(true, false); last = performance.now(); }
+    if (on && (state === 'run' || state === 'intro')) { held = { state, stateT }; state = 'paused'; A.music(false); }
+    else if (!on && state === 'paused') { ({ state, stateT } = held); A.music(true, false); last = performance.now(); }
   };
 
   // ---------- per-frame run update ----------
@@ -632,7 +637,7 @@
         if (it.kind === 'dhime') { p.magnet = 9; toast('tDhime'); A.power(); }
         else if (it.kind === 'bhusya') { p.mult = 10; toast('tBhusya'); A.power(); }
         else if (it.kind === 'chamar') { p.shield = 25; toast('tShield'); A.power(); }
-        else if (it.kind === 'yomari') { LR.D.yomari++; p.yomariGot++; LR.save(); toast('tYomari'); A.yomari(); }
+        else if (it.kind === 'yomari') { LR.D.yomari++; LR.save(); toast('tYomari'); A.yomari(); }
         wpos(sg, it.s, it.l, 1.2, tmpV);
         for (let k = 0; k < 14; k++) fx.add.emit(tmpV.x, tmpV.y, tmpV.z, (Math.random() - 0.5) * 6, Math.random() * 5, (Math.random() - 0.5) * 6, C_WHITE, 0.8, 3);
       }
@@ -733,7 +738,7 @@
       if (t > 0.5) { const fw = runner.root.rotation.y; camLook.x += Math.sin(fw) * 9 * (t - 0.5) * 2; camLook.z += Math.cos(fw) * 9 * (t - 0.5) * 2; }
       camera.position.copy(camPos); camera.lookAt(camLook);
       placeChaser(dt, lerp(3.4, 2.1, e), lerp(-1.2, 0.95, e));
-      if (t >= 1) { state = 'run'; p.speed = 9; p.chase = 1; p.chaseDecay = 4; if (G.on.runStart) G.on.runStart(); }
+      if (t >= 1) { state = 'run'; p.speed = 9; p.chase = 1; p.chaseDecay = 4; }
     } else if (state === 'run') {
       runStep(dt);
       rk.mode = p.slideT > 0 ? 'slide' : p.air ? 'jump' : 'run'; rk.phase = p.phase; rk.glance = p.glance;

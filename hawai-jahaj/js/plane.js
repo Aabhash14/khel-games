@@ -74,7 +74,7 @@
       const A = { x: 0, y: wy, z: wz, c: cr }, B = { x: s * mid, y: wy + (otter ? 0.35 : 0.05), z: wz, c: cr }, E = { x: s * half, y: wy + (otter ? 0.36 : 0.35), z: wz + (otter ? 0 : 0.42), c: ct };
       const lerp = (p, q, t) => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, z: p.z + (q.z - p.z) * t, c: p.c + (q.c - p.c) * t });
       const spans = otter ? [[A, B]] : [[A, B], [B, E]]; for (const [p, q] of spans) add(panel(p, q, th, 0, H, false), white);
-      const move = (p, q, arr, m) => { const hz = p.z + p.c * H, piv = new THREE.Group(); piv.position.set(0, p.y, hz); const ax = new V3(q.x - p.x, q.y - p.y, q.z + q.c * H - hz).normalize(); const o = add(panel({ x: p.x, y: 0, z: p.z - hz, c: p.c }, { x: q.x, y: q.y - p.y, z: q.z - hz, c: q.c }, th, H + 0.008, 1, false), m || white, piv); piv.userData = { ax, s, base: new V3(p.x, 0, 0) }; void o; g.add(piv); arr.push(piv); };
+      const move = (p, q, arr, m) => { const hz = p.z + p.c * H, piv = new THREE.Group(); piv.position.set(0, p.y, hz); const ax = new V3(q.x - p.x, q.y - p.y, q.z + q.c * H - hz).normalize(); add(panel({ x: p.x, y: 0, z: p.z - hz, c: p.c }, { x: q.x, y: q.y - p.y, z: q.z - hz, c: q.c }, th, H + 0.008, 1, false), m || white, piv); piv.userData = { ax, s }; g.add(piv); arr.push(piv); };
       if (otter) { move(lerp(A, B, 0.10), lerp(A, B, 0.60), flp); move(lerp(A, B, 0.61), lerp(A, B, 0.985), ail); } else { move(lerp(A, B, 0.30), B, flp); move(B, lerp(B, E, 0.42), flp); move(lerp(B, E, 0.43), lerp(B, E, 0.98), ail); }
       const tip = add(new THREE.SphereGeometry(1, 14, 10), white); tip.scale.set(0.16, (otter ? 0.13 : 0.12) * ct * 0.5, ct * 0.42); tip.position.set(s * (otter ? half - 0.02 : half), E.y + 0.02, E.z + ct * 0.42);
       if (otter) { const a = new V3(s * 0.84, -0.62, wz + 0.9), b = new V3(s * 4.1, wy + 0.13, wz + 0.9), o = add(new THREE.CylinderGeometry(0.055, 0.055, a.distanceTo(b), 10), white); o.scale.z = 2.6; o.position.copy(a).add(b).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize()); }
@@ -117,7 +117,7 @@
     const strobes = [lamp(0xffffff, 60, 0.10, -half - 0.03, ty, tzl + 0.6), lamp(0xffffff, 60, 0.10, half + 0.03, ty, tzl + 0.6)], beacon = lamp(0xff2010, 30, 0.10, 0, otter ? 1.16 : 5.72, otter ? 1 : tz + 0.7), beacon2 = lamp(0xff2010, 30, 0.10, 0, otter ? -0.88 : -1.46, 1.2);
     const land = [-1, 1].map((s) => lamp(0xfff0d0, 26, 0.11, s * (otter ? half * 0.93 : 1.35), otter ? wy + 0.28 : -0.95, otter ? wz + 0.02 : -1.6));
     const outer = new THREE.Group(); outer.add(g); outer.rotation.order = 'YXZ';
-    outer.userData = { props, gear, strobes, beacon, beacon2, land, ail, flp, rud, elv, gearDrop: -low, belly: rad, fixedGear: otter, len: L, eye: otter ? new V3(-0.36, 0.52, zN + 2.75) : new V3(-0.42, 0.62, zN + 2.75), spin: 0, vis: 1 };
+    outer.userData = { props, gear, strobes, beacon, beacon2, land, ail, flp, rud, elv, gearDrop: -low, belly: rad, fixedGear: otter, len: L, eye: otter ? new V3(-0.36, 0.52, zN + 2.75) : new V3(-0.42, 0.62, zN + 2.75), spin: 0 };
     return outer;
   };
   const Qn = new THREE.Quaternion();
@@ -126,13 +126,12 @@
     const u = o.userData, k = Math.min(1, dt * 7), eng = S.eng == null ? 1 : S.eng; u.spin += dt * (4 + 26 * (0.35 + S.thr * 0.65)) * eng;
     const fast = Math.min(1, Math.max(0, (S.spd > 1 || S.thr > 0.05 ? 1 : 0.75))) * eng;
     for (const p of u.props) { p.p.rotation.z = u.spin * p.s; p.blades.visible = fast < 0.9; p.d.material.opacity = fast; }
-    u.gT = u.gT == null ? S.gearT : S.gearT; for (const q of u.gear) { q.q.rotation[q.ax] = q.a * (1 - S.gearT); q.q.visible = S.gearT > 0.04; q.q.scale.setScalar(0.55 + 0.45 * Math.min(1, S.gearT * 1.6)); }
+    for (const q of u.gear) { q.q.rotation[q.ax] = q.a * (1 - S.gearT); q.q.visible = S.gearT > 0.04; q.q.scale.setScalar(0.55 + 0.45 * Math.min(1, S.gearT * 1.6)); }
     u.a = (u.a || 0) + ((S.inR || 0) - (u.a || 0)) * k; u.e = (u.e || 0) + ((S.inP || 0) - (u.e || 0)) * k; u.r = (u.r || 0) + ((S.inY || 0) - (u.r || 0)) * k; u.f = (u.f || 0) + ((S.flaps || 0) * 0.28 - (u.f || 0)) * Math.min(1, dt * 1.6);
-    const turn = (p, a) => { const b = p.userData.base, ax = p.userData.ax; Qn.setFromAxisAngle(ax, a); p.quaternion.copy(Qn); p.children[0].position.set(0, 0, 0); void b; };
-    for (const p of u.flp) turn(p, u.f * p.userData.s); for (const p of u.ail) turn(p, -u.a * 0.32 * 1); turn2(u.rud, -u.r * 0.35); u.elv.rotation.x = -u.e * 0.32;
+    for (const p of u.flp) turn(p, u.f * p.userData.s); for (const p of u.ail) turn(p, -u.a * 0.32 * 1); turn(u.rud, -u.r * 0.35); u.elv.rotation.x = -u.e * 0.32;
     const c = t % 1.3, on = c < 0.05 || (c > 0.14 && c < 0.19); u.strobes.forEach((l) => { l.visible = on; }); u.beacon.visible = (t % 1.1) < 0.12; u.beacon2.visible = ((t + 0.5) % 1.1) < 0.12; const la = S.gearT > 0.9 && (u.fixedGear ? S.y0agl < 700 : true); u.land.forEach((l) => { l.visible = la; });
   };
-  function turn2(p, a) { Qn.setFromAxisAngle(p.userData.ax, a); p.quaternion.copy(Qn); }
+  function turn(p, a) { Qn.setFromAxisAngle(p.userData.ax, a); p.quaternion.copy(Qn); }
 
   // ---------- flight deck, seen only from the pilot's seat ----------
   P.cockpit = function (type) {

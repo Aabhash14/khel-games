@@ -6,18 +6,10 @@
   'use strict';
   const IPLA = (globalThis.IPLA = globalThis.IPLA || {});
   const { PLAYERS, SEASON, TEAMS, VENUES } = IPLA.data;
+  const { h01 } = IPLA.engine; // seeded 0..1: stable per career, per player
   const P = PLAYERS;
   const BASE_N = P.length;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-
-  // Seeded 0..1 (same idea as the engine's): stable per career, per player.
-  function h01(...keys) {
-    let h = 2166136261;
-    const s = keys.join('|');
-    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-    h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
-    return ((h >>> 0) + 0.5) / 4294967297;
-  }
 
   // ---------- ages ----------
   // Approximate birth years (our estimates, two digits: 97 = 1997, 11 = 2011).
@@ -268,18 +260,17 @@
     // 3. Big moments.
     const res = sum.res;
     const loser = res.w === sum.a ? sum.b : sum.a;
-    let big = 0;
     sum.inns.forEach((I, ii) => {
       const opp = ii === 0 ? sum.b : sum.a;
       for (const [pid, r, b] of I.bat) {
-        if (r >= 100) { addNews(L, { id: nid, k: 'ton', p: pid, t: I.t, o: opp, r, b }); big++; }
-        else if (r >= 50 && !P[pid].capped) { addNews(L, { id: nid, k: 'young', p: pid, t: I.t, o: opp, r, b }); big++; }
+        if (r >= 100) { addNews(L, { id: nid, k: 'ton', p: pid, t: I.t, o: opp, r, b }); }
+        else if (r >= 50 && !P[pid].capped) { addNews(L, { id: nid, k: 'young', p: pid, t: I.t, o: opp, r, b }); }
       }
       for (const [pid, , , runs, w] of I.bowl) {
-        if (w >= 4) { addNews(L, { id: nid, k: 'haul', p: pid, t: opp, o: I.t, w, r: runs }); big++; }
-        else if (w >= 3 && !P[pid].capped) { addNews(L, { id: nid, k: 'youngB', p: pid, t: opp, o: I.t, w, r: runs }); big++; }
+        if (w >= 4) { addNews(L, { id: nid, k: 'haul', p: pid, t: opp, o: I.t, w, r: runs }); }
+        else if (w >= 3 && !P[pid].capped) { addNews(L, { id: nid, k: 'youngB', p: pid, t: opp, o: I.t, w, r: runs }); }
       }
-      if (I.runs >= 230) { addNews(L, { id: nid, k: 'big', t: I.t, o: opp, r: I.runs }); big++; }
+      if (I.runs >= 230) { addNews(L, { id: nid, k: 'big', t: I.t, o: opp, r: I.runs }); }
     });
     if (res.superOver || (res.runs != null && res.runs <= 3) || (res.balls != null && res.balls <= 1)) addNews(L, { id: nid, k: 'thriller', t: res.w, o: loser, so: res.superOver ? 1 : 0, n: res.runs != null ? res.runs : res.wkts, by: res.runs != null ? 'r' : 'w' });
     else if (res.runs >= 60 || (res.wkts >= 9 && res.balls >= 24)) addNews(L, { id: nid, k: 'thrash', t: res.w, o: loser, n: res.runs != null ? res.runs : res.wkts, by: res.runs != null ? 'r' : 'w' });
@@ -319,7 +310,6 @@
       if (!leagueLeft) tbl.slice(0, 4).forEach((r, i) => addNews(L, { id: nid, k: 'qual', t: r.t, n: i + 1 }));
     }
     if (fx.stage === 'final') addNews(L, { id: nid, k: 'champ', t: res.w, o: loser });
-    void big;
   }
 
   // Players a team can pick today.
@@ -351,23 +341,30 @@
     };
   }
 
-  // Every match a player played this season, newest first: [fixture, runs, balls, out?, wkts, runsConceded, balls bowled].
+  // Who played for which team in one saved scorecard: the eleven in the batting list, plus the Impact Players
+  // (one who came in only to bowl, or went out before his side batted, is in nobody's batting list).
+  function sidesOf(r) {
+    const side = {};
+    for (const I of r.inns) for (const pid of [...I.bat.map((b) => b[0]), ...I.dnb]) side[pid] = I.t;
+    for (const [t, x] of Object.entries(r.subs || {})) side[x.in] = side[x.out] = t;
+    return side;
+  }
+
+  // Every match a player played this season, newest first: { fx, opp, won, bat, bowl }.
   function playerLog(s, pid) {
     const L = s.league; const out = [];
     if (!L) return out;
     for (const fx of L.fixtures) {
       const r = L.results[fx.id]; if (!r) continue;
-      let row = null;
+      const side = sidesOf(r)[pid]; if (!side) continue;
+      const row = { fx, opp: side === r.a ? r.b : r.a, won: r.res.w === side, bat: null, bowl: null };
       r.inns.forEach((I) => {
         const b = I.bat.find((x) => x[0] === pid);
         const w = I.bowl.find((x) => x[0] === pid);
-        const inXI = b || w || I.dnb.includes(pid);
-        if (!inXI) return;
-        if (!row) row = { fx, opp: null, bat: null, bowl: null };
         if (b) row.bat = { r: b[1], b: b[2], no: !b[5] };
         if (w) row.bowl = { w: w[4], r: w[3], balls: w[1] };
       });
-      if (row) { const tm = r.inns.find((I) => I.bat.some((x) => x[0] === pid) || I.dnb.includes(pid)); row.opp = tm ? (tm.t === r.a ? r.b : r.a) : null; row.won = tm ? r.res.w === tm.t : false; out.push(row); }
+      out.push(row);
     }
     return out.reverse();
   }
@@ -376,6 +373,8 @@
   const PURSE_STEP = 500; // +₹5 Cr each year
   const purseFor = (y) => IPLA.rules.PURSE + PURSE_STEP * (y - SEASON);
 
+  // A player's career totals, started at zero the first time.
+  const careerOf = (W, pid) => (W.tot[pid] ||= { s: 0, m: 0, inn: 0, no: 0, r: 0, b: 0, f4: 0, f6: 0, hs: 0, f50: 0, f100: 0, w: 0, balls: 0, rc: 0 });
   function setPl(W, p, k, v) { (W.pl[p.id] ||= {})[k] = v; }
 
   function endSeason(s) {
@@ -393,19 +392,19 @@
     });
     if (L.champion === s.user) W.titles = (W.titles || 0) + 1;
     for (const x of Object.values(st.bat)) {
-      const c = (W.tot[x.pid] ||= { s: 0, m: 0, inn: 0, no: 0, r: 0, b: 0, f4: 0, f6: 0, hs: 0, f50: 0, f100: 0, w: 0, balls: 0, rc: 0 });
+      const c = careerOf(W, x.pid);
       c.inn += x.inn; c.no += x.no; c.r += x.r; c.b += x.b; c.f4 += x.f4; c.f6 += x.f6; c.hs = Math.max(c.hs, x.hs); c.f50 += x.f50; c.f100 += x.f100;
     }
     for (const x of Object.values(st.bowl)) {
-      const c = (W.tot[x.pid] ||= { s: 0, m: 0, inn: 0, no: 0, r: 0, b: 0, f4: 0, f6: 0, hs: 0, f50: 0, f100: 0, w: 0, balls: 0, rc: 0 });
+      const c = careerOf(W, x.pid);
       c.w += x.w; c.balls += x.balls; c.rc += x.r;
     }
     const games = {};
     for (const fx of L.fixtures) {
       const r = L.results[fx.id]; if (!r) continue;
-      for (const I of r.inns) for (const pid of [...I.bat.map((b) => b[0]), ...I.dnb]) games[pid] = (games[pid] || 0) + 1;
+      for (const pid of Object.keys(sidesOf(r))) games[pid] = (games[pid] || 0) + 1;
     }
-    for (const [pid, n] of Object.entries(games)) { const c = (W.tot[pid] ||= { s: 0, m: 0, inn: 0, no: 0, r: 0, b: 0, f4: 0, f6: 0, hs: 0, f50: 0, f100: 0, w: 0, balls: 0, rc: 0 }); c.m += n; c.s += 1; }
+    for (const [pid, n] of Object.entries(games)) { const c = careerOf(W, pid); c.m += n; c.s += 1; }
 
     // 2. Ratings move with what each player did this season (nobody ages, nobody retires).
     // A batter who scored more, and faster, than batters of his skill usually do goes up; one who

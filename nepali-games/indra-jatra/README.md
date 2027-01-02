@@ -27,7 +27,7 @@ Chapters 1, 3 and 4 light up to 3 lamps each (9 in total). The card title comes 
 
 ## Living photos
 
-Real photographs of Indra Jatra from Wikimedia Commons (11 photos, 1.6 MB as WebP; credits in `photos/CREDITS.md` and in-game under Jatra notes) are brought to life by a small WebGL renderer (`js/core/photo.js`):
+Real photographs of Indra Jatra from Wikimedia Commons (17 photos, 2.7 MB as WebP; credits in `photos/CREDITS.md` and in-game under Jatra notes) are brought to life by a small WebGL renderer (`js/core/photo.js`):
 
 - **Depth:** each photo has a hand-marked depth layout (a horizon gradient plus subject blobs: the Lakhey's mask, the Yosin, the crowd). Tilting the phone or moving the mouse shifts near layers more than far ones, so the photo feels three-dimensional.
 - **Motion and light:** slow Ken Burns camera moves, crossfades, lamplight flicker, film grain and a vignette. There are colour grades for chapter openings, night scenes, and dimmed, softly blurred backdrops behind gameplay.
@@ -65,7 +65,7 @@ js/
           i18n.js      Nepali/English words, Devanagari digits, clock times
           store.js     progress in localStorage (works when storage is blocked)
   rules/  yosin.js, lakhey.js, rath.js, rand.js   pure game rules, testable in Node
-  art/    side.js      side-view painter: houses, pagodas, Yosin, Lakhey, chariots, Kumari
+  art/    side.js      side-view painter: houses, Yosin, Lakhey, chariots, Kumari
           top.js       top-down painter: rooftops, temples, chariots, crowds
   scenes/ menu, yosin, upaku, lakhey, rath, finale, card, common (intro, pause, results)
   data/   strings.js   every word, the Jatra notes, chapter order

@@ -21,13 +21,6 @@
   // Closed ring (counter-clockwise on the map): south W->E, east N->S reversed, north E->W.
   const RING = SOUTH.concat(EAST.slice().reverse().slice(1, -1), NORTH.slice().reverse());
 
-  function lerpLine(line, lon) {
-    if (lon <= line[0][0]) return line[0][1];
-    for (let i = 1; i < line.length; i++) {
-      if (lon <= line[i][0]) { const a = line[i - 1], b = line[i], t = (lon - a[0]) / (b[0] - a[0] || 1); return a[1] + (b[1] - a[1]) * t; }
-    }
-    return line[line.length - 1][1];
-  }
   function inside(lon, lat) {
     let c = false;
     for (let i = 0, j = RING.length - 1; i < RING.length; j = i++) {

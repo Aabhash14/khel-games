@@ -39,8 +39,7 @@ export default {
     for (let r = 0; r < BR; r++) for (let c = 0; c <= BC; c++) addEdge('v', r, c, M + c * S, M + r * S, M + c * S, M + (r + 1) * S);
     for (let r = 0; r <= BR; r++) for (let c = 0; c <= BC; c++) mk('circle', { cx: M + c * S, cy: M + r * S, r: 9, class: 'dot' }, gDot);
 
-    const setTurn = () => { api.turn(turn); api.msg(turn, api.t('yourTurn')); api.msg(1 - turn, api.t('waiting')); };
-    api.score(0, 0); api.score(1, 0); setTurn();
+    api.score(0, 0); api.score(1, 0); api.yourTurn(turn);
 
     const closed = (r, c) => hE[r][c] && hE[r + 1][c] && vE[r][c] && vE[r][c + 1];
 
@@ -65,7 +64,7 @@ export default {
         if (!left) { api.over(score[0] === score[1] ? null : score[0] > score[1] ? 0 : 1, `${api.num(score[0])} – ${api.num(score[1])}`); }
         return;
       }
-      turn = 1 - turn; setTurn();
+      turn = 1 - turn; api.yourTurn(turn);
     }
 
     return { destroy() {} };

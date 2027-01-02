@@ -106,6 +106,7 @@ describe('a full game', () => {
       await page.waitForSelector('#screen-end:not([hidden])', { timeout: 6000 });
       assert.equal(await text(page, '#end-title'), 'Not this time. You take home');
       assert.equal(await endAmount(page), pays);
+      assert.equal(await text(page, '#best-end'), pays === 'Rs. 0' ? '' : `Your best so far: ${pays}`); // the money taken home, not the step reached
       assert.match(await text(page, '#end-detail'), /^The right answer was “.+”\.$/);
       noErrors(page);
     });

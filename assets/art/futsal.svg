@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Provenance: hand-authored for this repo; matches futsal (hardwood court, crimson centre circle, red and white goal, crowd behind). -->
+  <defs><clipPath id="fu-c"><rect x="24" y="52" width="464" height="408" rx="44"/></clipPath><clipPath id="fu-b"><circle cx="318" cy="338" r="84"/></clipPath><linearGradient id="fu-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98a4a"/><stop offset="1" stop-color="#e9b877"/></linearGradient></defs>
+  <g clip-path="url(#fu-c)">
+    <rect width="512" height="512" fill="#131c2b"/>
+    <g><path d="M24 78h464v20H24zM24 112h464v20H24zM24 146h464v20H24z" fill="#1d2a3f"/>
+      <g fill="#c21a2c"><circle cx="52" cy="76" r="11"/><circle cx="142" cy="76" r="11"/><circle cx="262" cy="76" r="11"/><circle cx="382" cy="76" r="11"/><circle cx="82" cy="110" r="11"/><circle cx="412" cy="110" r="11"/><circle cx="52" cy="144" r="11"/><circle cx="442" cy="144" r="11"/></g>
+      <g fill="#ffc93c"><circle cx="82" cy="76" r="11"/><circle cx="202" cy="76" r="11"/><circle cx="352" cy="76" r="11"/><circle cx="472" cy="76" r="11"/><circle cx="52" cy="110" r="11"/><circle cx="442" cy="110" r="11"/><circle cx="82" cy="144" r="11"/><circle cx="472" cy="144" r="11"/></g>
+      <g fill="#3a7bd5"><circle cx="112" cy="76" r="11"/><circle cx="232" cy="76" r="11"/><circle cx="322" cy="76" r="11"/><circle cx="442" cy="76" r="11"/><circle cx="472" cy="110" r="11"/><circle cx="412" cy="144" r="11"/></g>
+      <g fill="#f3efe4"><circle cx="172" cy="76" r="11"/><circle cx="292" cy="76" r="11"/><circle cx="412" cy="76" r="11"/></g></g>
+    <path d="M24 166h464v30H24z" fill="#1f4fa8"/><path d="M24 166h96v30H24zM392 166h96v30h-96z" fill="#8a1020"/>
+    <path d="M24 196h464v264H24z" fill="url(#fu-w)"/>
+    <g stroke="#b5763a" stroke-width="3" opacity=".55"><path d="M176 196-60 460M216 196 90 460M256 196V460M296 196 422 460M336 196 572 460M136 196-210 460M376 196 722 460"/></g>
+    <path d="M24 232h464M110 196 60 232M402 196l50 36" stroke="#fffaf0" stroke-width="5" fill="none" opacity=".9"/>
+    <ellipse cx="256" cy="452" rx="226" ry="92" fill="#a81528"/><ellipse cx="256" cy="452" rx="226" ry="92" fill="none" stroke="#fffaf0" stroke-width="7"/>
+    <g stroke="#dfe6ee" stroke-width="2" opacity=".6"><path d="M140 112v92M164 106v98M188 106v98M212 106v98M236 106v98M260 106v98M284 106v98M308 106v98M332 106v98M356 106v98M128 122h256M128 142h256M128 162h256M128 182h256"/></g>
+    <path d="M122 214V98h268v116" fill="none" stroke="#fffaf0" stroke-width="14"/><path d="M122 214V98h268v116" fill="none" stroke="#c21a2c" stroke-width="14" stroke-dasharray="26 26"/>
+    <path d="M52 424q70-76 190-98" fill="none" stroke="#fffaf0" stroke-width="10" stroke-linecap="round" opacity=".75"/><path d="M84 446q60-54 140-78" fill="none" stroke="#fffaf0" stroke-width="7" stroke-linecap="round" opacity=".45"/>
+    <ellipse cx="330" cy="428" rx="88" ry="15" fill="#3d0a12" opacity=".5"/>
+    <circle cx="318" cy="338" r="84" fill="#fffaf0"/>
+    <g clip-path="url(#fu-b)"><path d="M234 378q84 62 168-4v60H234z" fill="#d9cfbd"/><path d="M318 300l37 27-14 43h-46l-14-43z" fill="#122a55"/><path d="M286 246h64l-10 20-22 12-22-12zM404 300l-22 8-10 26 14 24 26 2zM232 300l22 8 10 26-14 24-26 2zM364 424l-10-22 16-24 28-2 6 20zM272 424l10-22-16-24-28-2-6 20z" fill="#c21a2c"/><path d="M318 300v-22M355 327l17 7M341 370l13 32M295 370l-13 32M281 327l-17 7M340 266l42 42M296 266l-42 42M386 358l-16 20M250 358l16 20M282 402h72" stroke="#122a55" stroke-width="5" fill="none"/></g>
+    <circle cx="318" cy="338" r="84" fill="none" stroke="#122a55" stroke-width="7"/><path d="M262 306q14-28 42-36" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none" opacity=".8"/>
+  </g>
+</svg>

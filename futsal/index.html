@@ -2,19 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Futsal (prototype) · Khel</title>
   <meta name="description" content="A 5 v 5 3D futsal prototype: formations and roles, real ball physics, a two-thumb control scheme and a polished hardwood court.">
   <meta name="theme-color" content="#0a0e14">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="view" aria-label="Futsal court"></canvas>
+  <canvas id="view" data-ta="aria-label" aria-label="Futsal court"></canvas>
   <div id="hud" hidden>
-    <div class="score" aria-live="polite"><span class="t r">KTM</span><b id="s0">0</b><b id="s1">0</b><span class="t b">PKR</span><time><i id="period">1st</i> <i id="clock">3:00</i></time></div>
-    <div class="fouls"><span>Fouls</span><p id="f0" class="r"><i></i><i></i><i></i><i></i><i></i></p><p id="f1" class="b"><i></i><i></i><i></i><i></i><i></i></p></div>
-    <div class="tools"><button type="button" id="shape" aria-label="Change formation">1-2-1</button><button type="button" id="mute" aria-pressed="false">Sound on</button><button type="button" id="help">Pause</button></div>
+    <div class="score" aria-live="polite"><span class="t r" data-t>KTM</span><b id="s0">0</b><b id="s1">0</b><span class="t b" data-t>PKR</span><time><i id="period">1st</i> <i id="clock">3:00</i></time></div>
+    <div class="fouls"><span data-t>Fouls</span><p id="f0" class="r"><i></i><i></i><i></i><i></i><i></i></p><p id="f1" class="b"><i></i><i></i><i></i><i></i><i></i></p></div>
+    <div class="tools"><button type="button" id="shape" data-ta="aria-label" aria-label="Change formation">1-2-1</button><button type="button" id="mute" aria-pressed="false"></button><button type="button" id="help" data-t>Pause</button></div>
     <i id="card" aria-hidden="true"></i><p id="call" role="status"></p>
     <div id="four" hidden><b>4</b><span>Kick it in</span></div>
     <canvas id="radar" width="264" height="140" aria-hidden="true"></canvas>
@@ -23,33 +24,36 @@
     <div id="zone"></div>
     <div id="stick" aria-hidden="true"><i id="knob"></i></div>
     <div class="pad" id="pad">
-      <button type="button" id="bA" class="A"><span>Pass</span></button><button type="button" id="bB" class="B"><span>Through</span></button><button type="button" id="bC" class="C"><span>Shoot</span></button><button type="button" id="bD" class="D"><span>Dash</span></button>
+      <button type="button" id="bA" class="A"><span>Pass</span></button><button type="button" id="bB" class="B"><span>Through</span></button><button type="button" id="bC" class="C"><span>Shoot</span></button><button type="button" id="bD" class="D"><span data-t>Dash</span></button>
     </div>
     <pre id="debug" hidden></pre>
   </div>
   <section id="start" aria-labelledby="h">
     <div class="card">
-      <header><h1 id="h">Futsal</h1><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="tabTeam" aria-selected="true">Line-up</button><button type="button" role="tab" data-tab="tabKeys" aria-selected="false">Controls</button></div><button type="button" id="go" disabled>Loading…</button></header>
+      <header><h1 id="h" data-t>Futsal</h1><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="tabTeam" aria-selected="true" data-t>Line-up</button><button type="button" role="tab" data-tab="tabKeys" aria-selected="false" data-t>Controls</button></div><button type="button" id="lang"></button><button type="button" id="go" disabled></button></header>
       <p id="err" role="alert"></p>
       <p id="result" hidden><b></b><span></span></p>
       <div id="tabTeam" role="tabpanel">
-        <div id="subs" hidden><p id="swap" role="status"></p><label><input type="checkbox" id="auto" checked> Let the coach rest tired players</label></div>
-        <h2 class="r">Kathmandu</h2><ul id="home" class="squad"></ul>
-        <h2 class="b">Pokhara</h2><ul id="away" class="squad"></ul>
-        <div id="forms" role="group" aria-label="Your formation"></div>
+        <div id="subs" hidden><p id="swap" role="status"></p><label><input type="checkbox" id="auto" checked> <span data-t>Let the coach rest tired players</span></label></div>
+        <h2 class="r" data-t>Kathmandu</h2><ul id="home" class="squad"></ul>
+        <h2 class="b" data-t>Pokhara</h2><ul id="away" class="squad"></ul>
+        <div id="forms" role="group" data-ta="aria-label" aria-label="Your formation"></div>
       </div>
       <div id="tabKeys" role="tabpanel" hidden>
       <div class="cols">
-        <table><caption>With the ball</caption>
-          <tr><th>Pass, Through, Shoot</th><td>Tap, or hold to fill the ring</td></tr><tr><th>Stunning kick</th><td>Flick the button up, then hold</td></tr><tr><th>Finesse shot</th><td>Swipe down on Shoot</td></tr><tr><th>Sharp touch</th><td>Hold Dash, flick the stick twice</td></tr><tr><th>Skill move</th><td>Tap Dash, then flick the stick: ahead rolls, sideways double touch, back turns</td></tr><tr><th>Super cancel</th><td>Dash and a new direction before the kick lands</td></tr></table>
-        <table><caption>Without it</caption>
-          <tr><th>Match-up</th><td>Hold to face them and block lanes</td></tr><tr><th>Press</th><td>Hold to close down and tackle</td></tr><tr><th>Call a team-mate</th><td>Swipe up on Press</td></tr><tr><th>Switch</th><td>Tap, or flick towards a player</td></tr><tr class="kb"><th>Keyboard</th><td>WASD, J K L, Shift to dash. Hold Space for stunning, I for finesse</td></tr></table>
+        <table><caption data-t>With the ball</caption>
+          <tr><th data-t>Pass, Through, Shoot</th><td data-t>Tap, or hold to fill the ring</td></tr><tr><th data-t>Stunning kick</th><td data-t>Flick the button up, then hold</td></tr><tr><th data-t>Finesse shot</th><td data-t>Swipe down on Shoot</td></tr><tr><th data-t>Sharp touch</th><td data-t>Hold Dash, flick the stick twice</td></tr><tr><th data-t>Skill move</th><td data-t>Tap Dash, then flick the stick: ahead rolls, sideways double touch, back turns</td></tr><tr><th data-t>Super cancel</th><td data-t>Dash and a new direction before the kick lands</td></tr></table>
+        <table><caption data-t>Without it</caption>
+          <tr><th data-t>Match-up</th><td data-t>Hold to face them and block lanes</td></tr><tr><th data-t>Press</th><td data-t>Hold to close down and tackle</td></tr><tr><th data-t>Call a team-mate</th><td data-t>Swipe up on Press</td></tr><tr><th data-t>Switch</th><td data-t>Tap, or flick towards a player</td></tr><tr class="kb"><th data-t>Keyboard</th><td data-t>WASD, J K L, Shift to dash. Hold Space for stunning, I for finesse</td></tr></table>
       </div>
-        <p class="note">Fouls: a tackle from behind or at speed risks one. From the sixth in a half, each is a free kick from 10 metres with no wall. Every restart except a kick-off or penalty must be taken within four seconds, and a kick-in cannot go straight in. The keeper may not get the ball back until a rival has touched it.</p>
+        <p class="note" data-t>Fouls: a tackle from behind or at speed risks one. From the sixth in a half, each is a free kick from 10 metres with no wall. Every restart except a kick-off or penalty must be taken within four seconds, and a kick-in cannot go straight in. The keeper may not get the ball back until a rival has touched it.</p>
       </div>
     </div>
   </section>
   <script src="js/vendor/three.min.js"></script>
   <script type="module" src="js/main.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  </script>
 </body>
 </html>

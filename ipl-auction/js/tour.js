@@ -25,6 +25,13 @@
   function html(el, h) { if (lastHTML.get(el) !== h) { lastHTML.set(el, h); el.innerHTML = h; } }
   function text(el, v) { if (el.textContent !== v) el.textContent = v; }
 
+  // A list or table row that opens something: tap, or Tab to it and press Enter or Space.
+  function onTap(el, fn) {
+    el.tabIndex = 0;
+    el.addEventListener('click', fn);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } });
+  }
+
   let tab = 'table';
   let live = null;
   let pre = null;
@@ -190,7 +197,7 @@
         list(t('mostSixes'), st.sixes, (x) => num(x.f6)),
         list(t('mostFours'), st.fours, (x) => num(x.f4)),
         list(t('most50s'), [...Object.values(st.bat)].map((x) => ({ ...x, n50: x.f50 + x.f100 })).filter((x) => x.n50).sort((a, b) => b.n50 - a.n50 || b.r - a.r), (x) => `${num(x.n50)} <small>(${num(x.f100)}×100)</small>`),
-        list(t('bestAvg'), st.orange.filter((x) => x.inn >= 6), (x) => dec(x.avg, 1)),
+        list(t('bestAvg'), st.orange.filter((x) => x.inn >= 6).sort((a, b) => b.avg - a.avg), (x) => dec(x.avg, 1)),
         list(t('highScores'), st.hs, (x) => `${num(x.r)}${x.no ? '*' : ''} <small>(${num(x.b)})</small>`),
         list(t('bestFigs'), st.best, (x) => `${num(x.w)}/${num(x.r)} <small>(${ovs(x.balls)})</small>`),
         list(t('bestSR'), st.sr, (x) => dec(x.sr, 1)),
@@ -227,9 +234,9 @@
       body.innerHTML = h + '</ul>';
       $('mySquadBtn').addEventListener('click', () => ui().openSquad(u));
       wireCaptain('capMine', () => renderHub());
-      body.querySelectorAll('[data-pl]').forEach((el) => el.addEventListener('click', () => openPlayer(+el.dataset.pl)));
+      body.querySelectorAll('[data-pl]').forEach((el) => onTap(el, () => openPlayer(+el.dataset.pl)));
     }
-    body.querySelectorAll('[data-fx]').forEach((el) => el.addEventListener('click', () => { if (S().league.results[el.dataset.fx]) openCard(+el.dataset.fx, 'hub'); }));
+    body.querySelectorAll('[data-fx]').forEach((el) => { if (L.results[el.dataset.fx]) onTap(el, () => openCard(+el.dataset.fx, 'hub')); });
   }
 
   // ---------- captain ----------
@@ -410,7 +417,6 @@
   function startLive(fx, m) {
     live = { fx, m, speed: 0, paused: false, intent: null, bowlerPick: null, timer: null, overBalls: [], feed: [], brk: false };
     ui().show('live');
-    A.crowdOn();
     document.querySelectorAll('#intentBox [data-intent]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.intent === 'auto')));
     $('lvSpeed').textContent = '1×';
     $('lvPause').setAttribute('aria-pressed', 'false'); $('lvPause').textContent = '⏸';
@@ -470,7 +476,7 @@
       else if (before < 50 && bc.r >= 50) { flash = `${t('fiftyT')} · ${short(bc.pid)}`; extra = 1000; if (loud) A.applause(); }
     }
     const bw = I.bowl[ev.bowler];
-    if (ev.out && bw && (bw.w === 3 || bw.w === 5)) { flash = `${num(bw.w)} ${t('wktsFor')} · ${short(ev.bowler)}`; }
+    if (ev.out && ev.out.how[0] !== 'ro' && bw && (bw.w === 3 || bw.w === 5)) { flash = `${num(bw.w)} ${t('wktsFor')} · ${short(ev.bowler)}`; }
     live.feed.unshift({ k: live.overBalls[live.overBalls.length - 1].kind, txt: `<b>${num(`${ev.over}.${ev.ballInOver}`)}</b> ${esc(short(ev.bowler))} → ${esc(short(ev.batter))}: ${text}` });
     if (ev.overDone && !ev.innsDone) {
       const o = I.overs[I.overs.length - 1];

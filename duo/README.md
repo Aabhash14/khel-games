@@ -32,6 +32,7 @@ style.css           Tempo Art look (see DESIGN.md), plus per-game styles
 js/icons.js         the drawn icon set for the game tiles
 js/main.js          home, names, tally, overlays, effects; the game API
 js/games/*.js       one module per game
+js/util.js          small DOM and shuffle helpers
 js/pics.js          Memory card pictures, painted on canvas at device resolution
 js/animals.js       the 9 drawn animals: canvas art with life (blink, wag, ears, falling panic) + physics outlines
 js/vendor/          Matter.js 0.19.0 physics (MIT, loaded only by Animal Stack)
@@ -41,7 +42,7 @@ js/share.js         story image
 js/i18n.js          English + Nepali copy
 ```
 
-Each game exports `{ id, mount(arena, api) }` (its tile icon lives in `js/icons.js`) and returns `{ destroy, pause?, resume? }`. The `api` gives `turn(p)`, `score(p, v)`, `msg(p, text)`, `face(p)` (turn the board to a player), `callout`, `shake`, `buzz`, `burst`, `live` and `over(winner, note)`. To add a game: write a module, import it in `main.js`, and add its strings to `i18n.js`.
+Each game exports `{ id, mount(arena, api) }` (its tile icon lives in `js/icons.js`) and returns `{ destroy, pause?, resume? }`. The `api` gives `turn(p)`, `yourTurn(p)` (turn plus both messages), `button(label, cls, fn)`, `score(p, v)`, `msg(p, text)`, `face(p)` (turn the board to a player), `callout`, `shake`, `buzz`, `burst`, `live` and `over(winner, note)`. To add a game: write a module, import it in `main.js`, and add its strings to `i18n.js`.
 
 Native ES modules, so serve it over http (`python -m http.server` from the repo root).
 

@@ -61,7 +61,7 @@ On a phone held sideways the window takes the left side and the counters and but
 | `js/i18n.js` | English + Nepali copy. |
 
 Level data format: `'WxH[wN]:sol:rot:it:mod'` where `sol` is one hex channel mask per cell (N=1, E=2, S=4, W=8, 0 = carved panel), `rot` the clockwise turns from the answer to the start, `it` marks `s` kalash and `d` diyo, `mod` marks `x` nailed and `w` wind tiles, and `wN` is the wind period.
-Levels were picked offline from seeded candidates, each checked by the solver to have exactly one answer. Don't hand-edit them: par and uniqueness are tested.
+Levels were picked offline from seeded candidates, each checked by the solver to have exactly one answer. Don't hand-edit them: after any change, check `TDR.solve` still finds one answer and `TDR.par` matches, in Node.
 
 Plain `<script>` files, no build step, no modules, so it also opens from `file://` (the service worker and font preloads only run over http).
 

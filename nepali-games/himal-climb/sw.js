@@ -1,6 +1,6 @@
 // Offline support, network first: online players always get the newest version,
 // and the last saved copy is used only when there is no connection.
-const CACHE = 'himal-climb-v6';
+const CACHE = 'himal-climb-v7';
 const ASSETS = ['./', './index.html', './style.css', './icon.svg', './manifest.webmanifest',
   ...['util', 'mountains', 'i18n', 'draw', 'audio', 'vendor/three.min', 'gfx', 'scene3d', 'main'].map((f) => './js/' + f + '.js')];
 

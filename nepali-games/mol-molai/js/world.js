@@ -39,7 +39,7 @@
     for (const it of [...smalls, ...bigs]) { if (list.length >= LV.items) break; if (!list.includes(it)) list.push(it); }
     const budget = niceUp(list.reduce((s, it) => s + items[it].fair, 0) * 1.12, 500);
     return {
-      seed, level: lv, items, shops, list, budget, money: budget, target: niceUp(budget * LV.stars[0], 50), minutes: 0, rep: LV.rep || 0, tole: 'asan', pos: -1, route: [], coached: false,
+      seed, level: lv, items, shops, list, budget, money: budget, target: niceUp(budget * LV.stars[0], 50), minutes: 0, day: LV.day, rep: LV.rep || 0, tole: 'asan', pos: -1, route: [], coached: false,
       bought: {}, notes: [], news: [], used: new Set(), earned: new Set(), closingWarned: false, lateWarned: false, kindDone: false,
       stats: { lies: 0, caught: 0, offers: 0 },
     };

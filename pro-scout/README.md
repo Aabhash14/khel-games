@@ -68,6 +68,7 @@ python -m http.server 8000
 | `style.css` | Sticker-album look |
 | `data.js` | Players, sports, countries |
 | `faces.js` | Pinned photo per player + face landmark positions (generated) |
+| `js/i18n.js` | The Nepali text and the language button |
 | `js/core.js` | Shared helpers: player lookup, DOM/format helpers, storage, seeded randomness, icons |
 | `js/photos.js` | Photo loading: pinned photo, Wikipedia fallback, fetch queue |
 | `js/draw.js` | Face geometry, face windows and sticker cover (canvas), framed photos |

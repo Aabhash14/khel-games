@@ -544,6 +544,8 @@
     SRH: { name: 'Rajiv Gandhi Stadium, Hyderabad', runs: 1.08, spin: 1 },
   };
 
+  // The team colour to light things with: the main one, or the second where the main one is too dark.
+  const accentOf = (T) => (T.id === 'GT' ? T.c2 : T.c1);
   const teamById = Object.fromEntries(TEAMS.map((t) => [t.id, t]));
-  IPLA.data = { SEASON, TEAMS, PLAYERS, teamById, COUNTRIES, VENUES, skills };
+  IPLA.data = { SEASON, TEAMS, PLAYERS, teamById, accentOf, COUNTRIES, VENUES, skills };
 })();

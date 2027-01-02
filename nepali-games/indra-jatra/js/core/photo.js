@@ -124,7 +124,7 @@ export const Photo = {
   push(v) { st.pushT = v; },
   pan(v) { st.panT = v; },
   get key() { return st.cur && st.cur.key; },
-  image(key) { return imgs[key] && imgs[key].complete ? imgs[key] : null; },
+  image(key) { const im = imgs[key]; return im && im.complete && im.naturalWidth ? im : null; },
   // where a point of the photo (u, v in 0..1) is on screen right now, ignoring parallax
   toScreen(u, v) {
     const c = st.cur; if (!c || !c.fit) return { x: E.W * u, y: E.H * v };
@@ -136,7 +136,8 @@ export const Photo = {
 function load(key) {
   if (imgs[key] || !PHOTOS[key]) return loading[key];
   const im = new Image(); im.decoding = 'async'; im.src = 'photos/' + PHOTOS[key].file; imgs[key] = im;
-  loading[key] = im.decode().then(() => { if (gl) { const t = newTexture(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); tex[key] = t; } }).catch(() => {});
+  loading[key] = im.decode().then(() => { if (gl) { const t = newTexture(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); tex[key] = t; } })
+    .catch(() => { delete imgs[key]; delete loading[key]; }); // offline or broken: try again the next time it is shown
   return loading[key];
 }
 function newTexture() {

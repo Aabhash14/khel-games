@@ -17,12 +17,11 @@
     { id: 'bir-ktm', from: 'BIR', to: 'KTM', plane: 'atr', par: 290, tod: 'sunset', wps: [[86.0, 27.25, 'Sindhuli', 'सिन्धुली', 3.4]] }
   ];
 
-
-  let scene, over, camera, plane = null, deck = null, guide, sm = 1 / 60, last = 0;
+  let scene, over, camera, plane = null, deck = null, guide, crashT = 0, sm = 1 / 60, last = 0;
   const S = {}; // flight state
   const G = { MISSIONS, PLANES, S, running: false, paused: false, loading: false, cam: 0, manual: false, onEnd: null, onEvent: null, menuAt: 'KTM', menuTod: 'morning' };
   const keys = {};
-  G.touch = { pitch: 0, roll: 0, active: false };
+  G.touch = { pitch: 0, roll: 0 };
   const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
   G.init = async function (canvas, progress) {
@@ -33,18 +32,52 @@
     const [A] = await Promise.all([fetch('data/airports.json?v=2').then((r) => r.json()), T.load(progress)]);
     R.buildMaps(); progress(0.65); T.start(scene); W.setAirports(A); guide = W.build(scene, over); progress(0.8);
     setTime('morning'); progress(0.9);
-    // draw one of everything behind the loading screen so nothing has to be prepared in mid-air
-    { const w = W.warm(), a = HJ.P.build('atr'), b = HJ.P.build('otter'), d = HJ.P.cockpit('atr'); camera.position.set(0, 3000, 0); camera.lookAt(0, 3000, -100); w.add(a, b, d); w.position.set(0, 3000, -90); w.traverse((o) => { o.frustumCulled = false; }); scene.add(w); T.update(0.016, camera.position, null); T.finishLocal(camera.position); R.aimSun(w.position); guide.grp.visible = true; guide.grp.traverse((o) => { o.frustumCulled = false; }); for (let i = 0; i < 2; i++) R.render(scene, camera, over); scene.remove(w); R.cut(); }
+    warmUp();
     window.addEventListener('resize', () => R.resize());
     G.menuCam = true; last = performance.now(); requestAnimationFrame(loop);
     return true;
   };
+  // Draw one of everything behind the loading screen so nothing has to be prepared in mid-air. These
+  // materials are never disposed: they keep the shader programs alive when an aircraft is thrown away.
+  function warmUp() {
+    const w = W.warm(), a = HJ.P.build('atr'), b = HJ.P.build('otter'), d = HJ.P.cockpit('atr');
+    camera.position.set(0, 3000, 0);
+    camera.lookAt(0, 3000, -100);
+    w.add(a, b, d);
+    w.position.set(0, 3000, -90);
+    w.traverse((o) => { o.frustumCulled = false; });
+    scene.add(w);
+    T.update(0.016, camera.position, null);
+    T.finishLocal(camera.position);
+    R.aimSun(w.position);
+    guide.grp.visible = true;
+    guide.grp.traverse((o) => { o.frustumCulled = false; });
+    for (let i = 0; i < 2; i++) R.render(scene, camera, over);
+    scene.remove(w);
+    R.cut();
+  }
   // 0 = automatic: starts high on a computer, medium on a phone, and steps down if frames run long
   G.setQuality = function (q, first) { const a = q <= 0, v = q ? Math.abs(q) : G.phone ? 1 : 3; R.setQuality(v, a); W.setQuality(v); T.setQuality(v); if (!first) W.clearNear(); };
   let tod = ''; function setTime(n) { if (tod === n) return; tod = n; R.setTime(n); W.lampMat.uniforms.uK.value = n === 'noon' || n === 'morning' ? 0.35 : 1; T.dirty = true; }
 
+  // Take the aircraft away: a new one is built for every flight, so its memory has to be handed back.
+  function clearAircraft() {
+    clearTimeout(crashT); // a crash result still on its way must not end the next flight
+    for (const o of [plane, deck]) {
+      if (!o) continue;
+      scene.remove(o);
+      o.traverse((m) => {
+        if (!m.isMesh) return;
+        m.geometry.dispose();
+        if (o === deck && m.material.map) m.material.map.dispose(); // the instrument panel; the liveries are shared
+        m.material.dispose();
+      });
+    }
+    plane = deck = null;
+  }
+
   G.start = function (m) {
-    if (plane) scene.remove(plane); if (deck) scene.remove(deck);
+    clearAircraft();
     const P = PLANES[m.plane];
     plane = HJ.P.build(m.plane); scene.add(plane); deck = HJ.P.cockpit(m.plane); deck.visible = false; scene.add(deck);
     const from = A(m.from), to = A(m.to);
@@ -66,20 +99,23 @@
     G.running = true; G.paused = false; G.menuCam = false; G.loading = true; G.loadT = 0; R.cut();
     if (G.onEvent) G.onEvent('start');
   };
-  G.stop = function () { G.running = false; G.loading = false; G.menuCam = true; if (plane) { scene.remove(plane); plane = null; } if (deck) { scene.remove(deck); deck = null; } R.cut(); };
+  G.stop = function () { G.running = false; G.loading = false; G.menuCam = true; clearAircraft(); R.cut(); };
 
   // ---------- input ----------
   const isTyping = (e) => e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT');
   window.addEventListener('keydown', (e) => {
     if (isTyping(e)) return;
     keys[e.code] = true;
-    if (!G.running || G.loading) return;
+    if (!G.running || G.loading || G.paused) return;
     const c = e.code;
-    if (c === 'KeyG') G.toggleGear();
-    else if (c === 'KeyF') G.cycleFlaps();
-    else if (c === 'KeyC') G.cycleCam();
-    else if (c === 'KeyB') S.brakeLatch = !S.brakeLatch;
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(c)) e.preventDefault();
+    if (!e.repeat) { // holding the key down must not toggle again and again
+      if (c === 'KeyG') G.toggleGear();
+      else if (c === 'KeyF') G.cycleFlaps();
+      else if (c === 'KeyC') G.cycleCam();
+      else if (c === 'KeyB') S.brakeLatch = !S.brakeLatch;
+    }
+    // Ctrl is throttle down, so Ctrl + S and the like must not open browser dialogs
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(c) || (e.ctrlKey && /^Key[WASDQEFGBC]$/.test(c))) e.preventDefault();
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
   window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -188,7 +224,7 @@
   function crash(why) {
     S.phase = 'crashed'; S.why = why; S.spd = 0; G.emit('crash', why);
     S.shake = 3; boom();
-    setTimeout(() => end(false), 1600);
+    crashT = setTimeout(() => end(false), 1600);
   }
   function end(ok) {
     if (S.ended) return; S.ended = true;
@@ -206,15 +242,42 @@
   // ---------- crash: a fireball that turns to smoke ----------
   let puffs = null;
   function boom() {
-    const n = 46, p = new Float32Array(n * 3), v = []; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, u = Math.random(); v.push([Math.cos(a) * (3 + 16 * u), 5 + 20 * Math.random(), Math.sin(a) * (3 + 16 * u)]); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    const n = 46, p = new Float32Array(n * 3), v = [];
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.28, u = Math.random();
+      v.push([Math.cos(a) * (3 + 16 * u), 5 + 20 * Math.random(), Math.sin(a) * (3 + 16 * u)]);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, h: { value: innerHeight } }, vertexShader: 'uniform float t, h; void main(){ vec4 m = modelViewMatrix * vec4(position, 1.); gl_PointSize = min(600., h * (7. + t * 11.) / -m.z); gl_Position = projectionMatrix * m; }', fragmentShader: 'uniform float t; void main(){ float r = length(gl_PointCoord - .5) * 2., a = pow(max(0., 1. - r), 1.4); vec3 c = mix(vec3(9., 3.2, .7), vec3(.045, .042, .04), smoothstep(.15, .9, t)); gl_FragColor = vec4(c, a * .5 * (1. - smoothstep(1.2, 2.6, t))); }' });
-    const o = new THREE.Points(g, m); o.frustumCulled = false; o.position.set(S.x * M, S.y * M, S.z * M); scene.add(o); puffs = { o, v, t: 0 }; if (plane) plane.visible = false;
+    const o = new THREE.Points(g, m);
+    o.frustumCulled = false;
+    o.position.set(S.x * M, S.y * M, S.z * M);
+    scene.add(o);
+    puffs = { o, v, t: 0 };
+    if (plane) plane.visible = false;
   }
-  function puffStep(dt) { if (!puffs) return; const f = puffs; f.t += dt; const a = f.o.geometry.attributes.position; for (let i = 0; i < f.v.length; i++) { const q = f.v[i], k = Math.exp(-dt * 1.1); q[0] *= k; q[2] *= k; q[1] = q[1] * k + 5 * dt; a.array[i * 3] += q[0] * dt; a.array[i * 3 + 1] += q[1] * dt; a.array[i * 3 + 2] += q[2] * dt; } a.needsUpdate = true; f.o.material.uniforms.t.value = f.t; if (f.t > 2.7) { scene.remove(f.o); puffs = null; } }
+  function puffStep(dt) {
+    if (!puffs) return;
+    const f = puffs;
+    f.t += dt;
+    const a = f.o.geometry.attributes.position;
+    for (let i = 0; i < f.v.length; i++) {
+      const q = f.v[i], k = Math.exp(-dt * 1.1);
+      q[0] *= k;
+      q[2] *= k;
+      q[1] = q[1] * k + 5 * dt;
+      a.array[i * 3] += q[0] * dt;
+      a.array[i * 3 + 1] += q[1] * dt;
+      a.array[i * 3 + 2] += q[2] * dt;
+    }
+    a.needsUpdate = true;
+    f.o.material.uniforms.t.value = f.t;
+    if (f.t > 2.7) { scene.remove(f.o); f.o.geometry.dispose(); f.o.material.dispose(); puffs = null; }
+  }
 
   // ---------- cameras ----------
-  const V3 = THREE.Vector3, tv = new V3(), pp = new V3(), look = new V3(), fly = new V3(), qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ');
+  const V3 = THREE.Vector3, pp = new V3(), look = new V3(), fly = new V3(), qB = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ');
   let menuA = 0.6, fov = 60, clockT = 0; const vel = { x: 0, z: 0 };
   const setFov = (f, near) => { const p = innerWidth < innerHeight ? 14 : 0; if (Math.abs(camera.fov - f - p) > 0.02 || camera.near !== near) { camera.fov = f + p; camera.near = near; camera.updateProjectionMatrix(); } };
   const above = (v, h) => { const g = T.heightAt(v.x, v.z) + h; if (v.y < g) v.y = g; };
@@ -246,7 +309,7 @@
       camera.position.copy(fly); camera.lookAt(pp); setFov(Math.max(7, Math.min(50, 2 * Math.atan(L * 1.5 / Math.max(1, fly.distanceTo(pp))) / D2R * 0.95)), 2);
     }
     if (sh > 0.002) { camera.rotateX(n(43, 0) * sh * 0.006); camera.rotateZ(n(37, 2) * sh * 0.005); }
-    void qA; S.lastCam = G.cam;
+    S.lastCam = G.cam;
   }
   // menu views: where, height, bearing, distance (km), and what to look at
   const MENU = {
@@ -254,17 +317,45 @@
     MTN: [86.86, 27.93, 7300, 0.55, 17, 86.94, 27.985, 7300], BIR: [87.27, 26.46, 900, -0.5, 5, 87.2, 26.8, 300]
   };
 
-  let labT = 0; const eye = new V3();
-  function loop(now) { requestAnimationFrame(loop); if (G.manual) return; const dt = Math.min(0.1, (now - last) / 1000); last = now; if (document.hidden) return; sm += (dt - sm) * 0.18; if (Math.abs(dt - sm) > 0.025) sm = dt; frame(Math.max(0.001, sm), true); }
+  const eye = new V3();
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (G.manual) return;
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (document.hidden) return;
+    sm += (dt - sm) * 0.18;
+    if (Math.abs(dt - sm) > 0.025) sm = dt;
+    frame(Math.max(0.001, sm), true);
+  }
   function frame(dt, draw) {
-    const live = G.running && !G.paused && !G.loading; clockT += dt; R.U.uT.value += dt;
-    if (live && S.phase !== 'crashed') { const n = Math.max(1, Math.ceil(dt * 100)); for (let i = 0; i < n && G.running; i++) step(dt / n); }
-    if (G.loading) { G.loadT += dt; if (G.loadT > 0.4 && (T.pending(S.x * M, S.z * M, 2500) === 0 || G.loadT > 20)) { T.flush(); T.finishLocal(plane.position); if (S.ground) S.y = W.groundY(S.x, S.z) + plane.userData.gearDrop / M; W.clearNear(); G.loading = false; if (S.onReady) { S.onReady(); S.onReady = null; } G.emit('ready'); } }
+    const live = G.running && !G.paused && !G.loading;
+    clockT += dt;
+    R.U.uT.value += dt;
+    if (live) { const n = Math.max(1, Math.ceil(dt * 100)); for (let i = 0; i < n && G.running && S.phase !== 'crashed'; i++) step(dt / n); }
+    if (G.loading) {
+      G.loadT += dt;
+      if (G.loadT > 0.4 && (T.pending(S.x * M, S.z * M, 2500) === 0 || G.loadT > 20)) {
+        T.flush();
+        T.finishLocal(plane.position);
+        if (S.ground) S.y = W.groundY(S.x, S.z) + plane.userData.gearDrop / M;
+        W.clearNear();
+        G.loading = false;
+        if (S.onReady) { S.onReady(); S.onReady = null; }
+        G.emit('ready');
+      }
+    }
     if (!G.paused || !G.running) { updateCamera(dt); if (plane && S.phase !== 'crashed') HJ.P.animate(plane, S, dt, clockT); puffStep(dt); }
-    eye.copy(camera.position); T.update(dt, plane && !G.menuCam ? plane.position : eye, vel);
-    const agl = eye.y - T.heightAt(eye.x, eye.z); W.update(eye, dt, agl); if (plane && !G.menuCam) R.aimSun(plane.position); else R.aimSun(eye);
-    guide.grp.visible = !!plane && !G.menuCam && S.phase !== 'landed' && G.cam < 2; const dtx = R.depthTex(); for (const m of guide.mats) { m.uniforms.tD.value = dtx; m.uniforms.uR.value.set(dtx.image.width, dtx.image.height); }
-    if (guide.wp.visible) guide.wp.lookAt(plane ? plane.position : eye); W.lampMat.uniforms.uPx.value = dtx.image.height / (2 * Math.tan(camera.fov * D2R / 2)); W.labelsOn = labT;
+    eye.copy(camera.position);
+    T.update(dt, plane && !G.menuCam ? plane.position : eye, vel);
+    const agl = eye.y - T.heightAt(eye.x, eye.z);
+    W.update(eye, dt, agl);
+    if (plane && !G.menuCam) R.aimSun(plane.position); else R.aimSun(eye);
+    guide.grp.visible = !!plane && !G.menuCam && S.phase !== 'landed' && G.cam < 2;
+    const dtx = R.depthTex();
+    for (const m of guide.mats) { m.uniforms.tD.value = dtx; m.uniforms.uR.value.set(dtx.image.width, dtx.image.height); }
+    if (guide.wp.visible) guide.wp.lookAt(plane ? plane.position : eye);
+    W.lampMat.uniforms.uPx.value = dtx.image.height / (2 * Math.tan(camera.fov * D2R / 2));
     if (draw) R.render(scene, camera, over);
     if (G.onFrame) G.onFrame(dt);
   }
@@ -278,7 +369,7 @@
     const dx = tgt.x - S.x, dz = tgt.z - S.z;
     const brg = (Math.atan2(dx, -dz) / D2R + 360) % 360;
     const dist = Math.hypot(dx, dz);
-        return { tgt, brg, dist, agl: S.ground ? 0 : S.agl - plane.userData.gearDrop, alt: S.y * 1000, hdg: ((S.psi / D2R) % 360 + 360) % 360, vsMin: S.P.vs0 - S.flaps * S.P.flapK };
+    return { tgt, brg, dist, agl: S.ground ? 0 : S.agl - plane.userData.gearDrop, alt: S.y * 1000, hdg: ((S.psi / D2R) % 360 + 360) % 360, vsMin: S.P.vs0 - S.flaps * S.P.flapK };
   };
   G.A = A;
   HJ.G = G;

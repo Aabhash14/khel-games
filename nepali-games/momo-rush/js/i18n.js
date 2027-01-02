@@ -11,6 +11,9 @@
     newWeek: ['Start a week', 'हप्ता सुरु गर'],
     newWeekSub: ['5 evenings, Rs {cash} in your pocket', '५ साँझ, खल्तीमा रु {cash}'],
     cont: ['Continue', 'जारी राख'],
+    replaceH: ['Drop your week?', 'चलिरहेको हप्ता छोड्ने?'],
+    replaceNo: ['Keep my week', 'मेरो हप्ता राख'],
+    replaceYes: ['Start a new one', 'नयाँ सुरु गर'],
     contSub: ['Day {d} · Rs {cash} cash', 'दिन {d} · रु {cash} नगद'],
     daily: ['Daily Momo #{n}', 'आजको मःम #{n}'],
     dailySub: ['Same week for everyone today', 'आज सबैका लागि एउटै हप्ता'],
@@ -55,7 +58,6 @@
     day1Note: ['First day! Keep it small: buff and veg only.', 'पहिलो दिन! थोरै मात्र: बफ र भेज।'],
     trustQ: ['Who said it, though?', 'तर कसले भनेको?'],
     tapScoop: ['Tap a bowl to add a plate of filling', 'कचौरा थिच्दा एक प्लेटको मसला थपिन्छ'],
-    plates: ['{n} plates', '{n} प्लेट'],
     perPlate: ['Rs {c} / plate', 'रु {c} / प्लेट'],
     sells: ['sells Rs {p}', 'बेच्दा रु {p}'],
     less: ['One less {f}', '{f} एक घटाऊ'],
@@ -89,7 +91,6 @@
     quitNote: ['Today starts again from the bazaar next time.', 'अर्को पटक आजको दिन बजारबाटै फेरि सुरु हुन्छ।'],
     gameLabel: ['Momo stall. Use the keyboard shortcuts listed in How to play.', 'मःम पसल। किबोर्ड सर्टकट "कसरी खेल्ने" मा छन्।'],
     rotate: ['Turn your phone upright to run the stall. The clock waits.', 'पसल चलाउन फोन ठाडो पार। घडी पर्खिन्छ।'],
-    waiting: ['+{n} waiting', '+{n} लाइनमा'],
 
     // tutorial coach
     tPick: ['Tap the {f} bowl', '{f}को कचौरा थिच'],
@@ -210,7 +211,6 @@
     n_vlog_perfect: ['The vlog blew up! +{p}% crowd tomorrow.', 'भ्लग भाइरल! भोलि +{p}% भीड।'],
     n_vlog_ok: ['The vlog says "not bad". +{p}% tomorrow.', 'भ्लगमा "ठीकै छ" भने। भोलि +{p}%।'],
     n_vlog_bad: ['Bad review online. Fewer people tomorrow.', 'अनलाइनमा नराम्रो रिभ्यु। भोलि मान्छे कम।'],
-    next: ['Next', 'अगाडि'],
     toUpgrades: ['Evening upgrades', 'साँझको सुधार'],
     seeWeek: ['See the week', 'हप्ताको नतिजा'],
 
@@ -233,7 +233,6 @@
     bought: ['Bought: {u}', 'किनियो: {u}'],
 
     // week result
-    weekDone: ['Week over!', 'हप्ता सकियो!'],
     rentPaid: ['Rent of Rs {n} paid', 'रु {n} भाडा तिरियो'],
     rentFail: ['Could not pay Rs {n} rent!', 'रु {n} भाडा तिर्न सकिएन!'],
     profit: ['Profit', 'नाफा'],
@@ -274,7 +273,7 @@
     t_udharo: ['Udharo Ka Raja', 'उधारोका राजा'],
     t_burnt: ['Burnt Momo Specialist', 'डढेको मःम विशेषज्ञ'],
     t_daani: ['Free Momo Daani', 'फ्री मःमका दानी'],
-    shareText: ['Momo Rush · {mode}\n{title}\nRs {p} {pl} in 5 days · {stars}\nCan you beat my stall?', 'मःम रश · {mode}\n{title}\n५ दिनमा रु {p} {pl} · {stars}\nमेरो पसल जित्न सक्छौ?'],
+    shareText: ['Momo Rush · {mode}\n{title}\nRs {p} {pl} in {d} · {stars}\nCan you beat my stall?', 'मःम रश · {mode}\n{title}\n{d}मा रु {p} {pl} · {stars}\nमेरो पसल जित्न सक्छौ?'],
   };
 
   const NE = '०१२३४५६७८९';

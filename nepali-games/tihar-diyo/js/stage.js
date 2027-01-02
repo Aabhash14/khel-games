@@ -25,7 +25,6 @@
     this.focus = -1;
     this.kbd = false;
     this.lockInput = false;
-    this.lit = null;
     this.nextFw = 3;
     this.seed = 7;
     this.dirty = true;
@@ -200,7 +199,6 @@
     if (this.nextFw <= 0 && this.L && this.L.roofTop > 40 && !reduced) {
       this.firework(this.L.W * (0.08 + Math.random() * 0.84), this.L.roofTop * (0.25 + Math.random() * 0.5), 0.45);
       this.nextFw = 4 + Math.random() * 7;
-      if (this.o.onFirework) this.o.onFirework();
     }
     // particles
     for (var p = this.parts.length - 1; p >= 0; p--) {
@@ -334,7 +332,15 @@
     var self = this, cv = this.cv, press = null;
     function local(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
     function fire(i, dir) { if (self.o.onTap) self.o.onTap(i, dir); }
+    // the finger is up (or another one came down): a press that was not a hold or a slide is a tap
+    function release() {
+      var p = press;
+      clearTimeout(p.timer);
+      press = null; self.press = null;
+      if (!p.done && !self.lockInput) fire(p.i, 1);
+    }
     cv.addEventListener('pointerdown', function (e) {
+      if (press && press.id !== e.pointerId) release(); // two thumbs: the first tap still counts
       if (self.lockInput) return;
       var p = local(e), i = self.cellAt(p[0], p[1]);
       self.kbd = false;
@@ -345,7 +351,6 @@
       var cell = self.board.cells[i];
       press = { id: e.pointerId, i: i, x: p[0], y: p[1], done: false, t0: now(), turnable: !cell.empty && !cell.lock && !cell.wind };
       self.press = press;
-      if (self.o.onPress) self.o.onPress(i);
       press.timer = setTimeout(function () {
         if (!press || press.done) return;
         press.done = true; fire(press.i, -1);
@@ -359,13 +364,11 @@
       if (Math.abs(p[0] - press.x) > 14 || Math.abs(p[1] - press.y) > 14) { clearTimeout(press.timer); press.done = true; press.turnable = false; }
     });
     cv.addEventListener('pointerup', function (e) {
-      if (!press || press.id !== e.pointerId) return;
-      clearTimeout(press.timer);
-      var tap = !press.done && !self.lockInput, ti = press.i;
-      press.done = true; press = null; self.press = null;
-      if (tap) fire(ti, 1);
+      if (press && press.id === e.pointerId) release();
     });
-    cv.addEventListener('pointercancel', function () { if (press) clearTimeout(press.timer); press = null; self.press = null; });
+    cv.addEventListener('pointercancel', function (e) {
+      if (press && press.id === e.pointerId) { press.done = true; release(); }
+    });
     cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     cv.addEventListener('keydown', function (e) {
       if (!self.board || self.lockInput) return;

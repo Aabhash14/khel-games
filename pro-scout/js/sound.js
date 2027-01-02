@@ -35,7 +35,7 @@
     document.querySelectorAll('.mute').forEach((b) => {
       b.innerHTML = muted ? SPEAKER_OFF : SPEAKER_ON;
       b.setAttribute('aria-pressed', String(muted));
-      b.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on');
+      b.setAttribute('aria-label', muted ? I18N.t('Sound off') : I18N.t('Sound on'));
     });
   }
   document.querySelectorAll('.mute').forEach((b) => b.addEventListener('click', () => { muted = !muted; store.set('ps-muted', muted); paintMute(); if (!muted) sfx.tick(); }));

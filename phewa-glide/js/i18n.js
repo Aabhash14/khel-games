@@ -85,11 +85,16 @@
 
   // ---------- saved profile ----------
   const KEY = 'phewa-glide-v1';
-  const D = (PG.D = { lang: null, muted: false, wing: 0, stars: [0, 0, 0], best: [0, 0, 0], daily: { d: '', best: 0 }, seenHow: false });
+  const D = (PG.D = { lang: null, muted: false, wing: 0, stars: [0, 0, 0], best: [0, 0, 0], daily: { d: '', best: 0 } });
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (s && typeof s === 'object') Object.assign(D, s);
   } catch (e) { /* private mode */ }
+  // a damaged save must not stop the game from loading
+  if (!Array.isArray(D.stars)) D.stars = [0, 0, 0];
+  if (!Array.isArray(D.best)) D.best = [0, 0, 0];
+  if (!D.daily || typeof D.daily !== 'object') D.daily = { d: '', best: 0 };
+  if (![0, 1, 2, 3].includes(D.wing)) D.wing = 0;
   if (!D.lang) {
     let hub = null;
     try { hub = localStorage.getItem('khel.lang'); } catch (e) { /* ignore */ }

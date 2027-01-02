@@ -2,8 +2,6 @@
 // when somebody runs. Each role then has its own behaviour tree. No renderer, no Math.random: the match passes its seeded generator.
 import { COURT as C, TACTICS as K, DEFEND as F, SKILL } from './constants.js';
 import { locomote, startKick, startSkill, dist } from './players.js';
-import { ballSpeed } from './ball.js';
-import { angDiff } from './input.js';
 
 const HL = C.L / 2, HW = C.W / 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const ROLES = ['pivot', 'alaL', 'alaR', 'fixo', 'gk']; // by squad index

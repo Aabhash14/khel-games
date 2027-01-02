@@ -70,16 +70,14 @@
   }
   W.box = box;
   function prism() { // triangle (z -0.5..0.5 at y 0, apex y 1) extruded along x -0.5..0.5
-    const a = [-0.5, 0, 0.5], b = [0.5, 0, 0.5], c = [0, 1, 0], P = [];
+    const P = [];
     const tri = (p, q, r) => P.push(...p, ...q, ...r);
-    const L = (pt) => [-0.5, pt[1], pt[2] === undefined ? pt[0] : pt[2]];
     // vertices given as [y,z] pairs
     const v = [[0, -0.5], [0, 0.5], [1, 0]];
     const at = (x, i) => [x, v[i][0], v[i][1]];
     tri(at(-0.5, 0), at(-0.5, 1), at(-0.5, 2)); tri(at(0.5, 0), at(0.5, 2), at(0.5, 1));
     tri(at(-0.5, 1), at(0.5, 1), at(0.5, 2)); tri(at(-0.5, 1), at(0.5, 2), at(-0.5, 2));
     tri(at(-0.5, 0), at(-0.5, 2), at(0.5, 2)); tri(at(-0.5, 0), at(0.5, 2), at(0.5, 0));
-    void a; void b; void c; void L;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     const uv = []; for (let i = 0; i < P.length / 3; i++) uv.push(P[i * 3 + 2] + 0.5, P[i * 3 + 1]);

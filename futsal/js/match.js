@@ -3,7 +3,7 @@
 // step(intent) advances exactly one tick. Everything random comes from the seed, so seed + inputs = the same match.
 import { SIM, COURT as C, BALL, DRIBBLE as D, DEFEND as F, KEEPER as K, SKILL, MOVE, TACTICS, RULES as R, FOUL } from './constants.js';
 import { newBall, stepBall, ballSpeed, crossX, passSpeed, setRolling, HIT } from './ball.js';
-import { newActor, locomote, dribble, sharpTouch, startSkill, runSkill, startKick, passTarget, strike, speedOf, dist } from './players.js';
+import { newActor, locomote, dribble, sharpTouch, startSkill, runSkill, startKick, strike, dist } from './players.js';
 import { angDiff } from './input.js';
 import { FORMATIONS, ROLES, newTeam, plan, act, onPass, outlet, coach } from './tactics.js';
 import { Referee, RESTARTS, inArea } from './rules.js';
@@ -23,7 +23,7 @@ export class Match {
     this.rand = rng(seed); this.ball = newBall(); this.fx = []; this.score = [0, 0]; this.time = 0; this.tick = 0;
     this.squads = SQUAD.map((l, t) => l.map((st, i) => Object.assign(newActor(t, i, i === 4, st), { pid: t * 8 + i, on: i < 5, leaving: false, sentOff: false, prefer: PREFER[i], role: PREFER[i], home: { x: 0, z: 0 } })));
     this.ref = new Referee(this, half); this.bench = new Bench(this, this.squads); this.set = null; this.pend = null; this.autoTake = false; this.teams = [newTeam(0, form), newTeam(1)]; this.swT = 0;
-    this.lineup(); this.me = this.actors[0]; this.owner = null; this.last = null; this.state = 'play'; this.stateT = 0; this.clock4 = 0; this.pressCall = 0; this.lookKick = null; this.kickoff(0);
+    this.lineup(); this.me = this.actors[0]; this.owner = null; this.last = null; this.state = 'play'; this.stateT = 0; this.clock4 = 0; this.pressCall = 0; this.kickoff(0);
   }
   team(t) { return this.all[t]; }
   field(t) { return this.out[t]; } // outfield players who are staying on
@@ -93,7 +93,7 @@ export class Match {
       const c = this.owner ?? b, d = dist(a, c);
       if (it.matchup) {
         if (it.mag < 0.1) { const g = this.guard(c, a.team, F.JOCKEY_GAP); wx = clamp((g.x - a.x) * 1.6, -1, 1); wz = clamp((g.z - a.z) * 1.6, -1, 1); }
-        opt = { jockey: true, look: Math.atan2(c.z - a.z, c.x - a.x) }; a.guard = true;
+        opt = { jockey: true, look: Math.atan2(c.z - a.z, c.x - a.x) };
         if (this.owner && dist(a, b) < F.STEAL_R) this.steal(a, 0.12);
       } else if (it.press) {
         const l = this.lead(a, 0.25), m = Math.hypot(l.x - a.x, l.z - a.z) || 1; wx = (l.x - a.x) / m + it.mx * 0.4; wz = (l.z - a.z) / m + it.mz * 0.4; opt.dash = it.dash || d > 3;

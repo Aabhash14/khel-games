@@ -4,9 +4,13 @@
   const $ = (id) => document.getElementById(id);
   const screens = ['loading', 'menu', 'hud', 'pause', 'over', 'how', 'nogl'];
   const KEY = 'bus-yatra-v1';
-  let D = { sel: 0, best: [null, null, null], lang: 'en', snd: true, seenHow: false };
+  let hub = null; try { hub = localStorage.getItem('khel.lang'); } catch (e) { /* storage blocked */ }
+  let D = { sel: 0, best: [null, null, null], lang: hub === 'ne' ? 'ne' : 'en', snd: true, seenHow: false };
   try { D = Object.assign(D, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* ignore */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { /* ignore */ } };
+  // a damaged save must never stop the game from starting
+  if (!Array.isArray(D.best)) D.best = [null, null, null];
+  if (![0, 1, 2].includes(D.sel)) D.sel = 0;
   BY.lang = D.lang;
 
   function show(id, keep) {
@@ -41,6 +45,7 @@
     $('routes').querySelectorAll('.route').forEach((el) => tap(el, () => {
       const i = +el.dataset.i; if (!unlocked(i)) return;
       D.sel = i; save(); refreshMenu(); G.preview(i);
+      $('routes').children[i].focus({ preventScroll: true }); // the list was rebuilt: keep the keyboard where it was
     }));
   }
 
@@ -66,17 +71,18 @@
   function pause(p) {
     if (p && G.state() !== 'drive') return;
     G.pause(p); $('pause').classList.toggle('show', p);
-    if (p) clear();
+    if (p) { clear(); A.engine(0, 0, false); } // no frames run in a hidden tab, so the engine has to be silenced here
   }
 
   G.on.over = function (r) {
     clear(); A.horn(false);
     const prev = D.best[r.route];
-    const nb = !prev || r.score > prev.score;
+    const nb = !r.wrecked && (!prev || r.score > prev.score);
     if (nb) D.best[r.route] = { score: r.score, stars: Math.max(r.stars, prev ? prev.stars : 0) };
-    else if (r.stars > prev.stars) prev.stars = r.stars;
+    else if (prev && r.stars > prev.stars) prev.stars = r.stars;
     save();
     $('rRoute').textContent = BY.t('r' + r.route);
+    const title = document.querySelector('#over h2'); title.dataset.t = r.wrecked ? 'wrecked' : 'resTitle'; title.textContent = BY.t(title.dataset.t);
     $('rStars').querySelectorAll('i').forEach((el, k) => el.classList.toggle('on', k < r.stars));
     const row = (k, v) => `<dt>${BY.t(k)}</dt><dd>${v}</dd>`;
     $('tally').innerHTML = row('earnings', 'Rs ' + r.earnings.toLocaleString('en-IN')) + row('ontime', r.onTime + ' / ' + r.stops) + row('comfortAvg', r.comfort + '%') +
@@ -107,7 +113,7 @@
       if (e.code === 'KeyP' || e.code === 'Escape') pause(true);
       A.init();
     } else if (G.state() === 'pause' && (e.code === 'KeyP' || e.code === 'Escape')) pause(false);
-    else if ($('menu').classList.contains('show') && e.code === 'Enter' && !$('how').classList.contains('show')) startTrip(D.sel);
+    else if ($('menu').classList.contains('show') && e.code === 'Enter' && !$('how').classList.contains('show') && !e.target.closest('button, a')) startTrip(D.sel); // on a button Enter presses that button
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; applyKeys(); if (e.code === 'KeyH') G.horn(false); });
   window.addEventListener('blur', () => { clear(); pause(true); });
@@ -136,12 +142,11 @@
     await G.run();
     $('loading').classList.add('out');
     show('menu');
-    if (!D.seenHow && new URLSearchParams(location.search).get('route') === null) { D.seenHow = true; save(); setTimeout(() => $('how').classList.add('show'), 400); }
-    const q = new URLSearchParams(location.search).get('route');
+    const sp = new URLSearchParams(location.search), q = sp.get('route');
+    if (!D.seenHow && q === null) { D.seenHow = true; save(); setTimeout(() => { if ($('menu').classList.contains('show')) $('how').classList.add('show'); }, 400); }
     if (q !== null) {
-      D.seenHow = true; save(); setTimeout(() => $('how').classList.remove('show'), 450);
+      D.seenHow = true; save();
       startTrip(Math.max(0, Math.min(2, q | 0)), true);
-      const sp = new URLSearchParams(location.search);
       if (sp.get('auto')) G.auto = true;
       if (+sp.get('cam')) for (let k = 0; k < +sp.get('cam'); k++) G.cycleCam();
       const ff = +sp.get('ff'); if (ff > 0) G.step(1 / 50, Math.round(ff * 50), true);

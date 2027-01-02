@@ -113,11 +113,7 @@
     return { w: b.w, h: b.h, windEvery: b.windEvery, taps: b.taps, cells: b.cells.map(function (c) { return Object.assign({}, c); }) };
   }
   function tappable(c) { return !c.empty && !c.lock && !c.wind; }
-  function nb(b, i, d) {
-    var x = (i % b.w) + DX[d], y = Math.floor(i / b.w) + DY[d];
-    if (x < 0 || y < 0 || x >= b.w || y >= b.h) return -1;
-    return y * b.w + x;
-  }
+  function nb(b, i, d) { return nbIdx(b.w, b.h, i, d); }
 
   // Oil flow from every kalash. Breadth first, so `dist` is how many tiles the oil travelled.
   function flow(b) {
@@ -301,7 +297,6 @@
       if (!allConnected(w, h, empty)) { empty[i] = 0; continue; }
       e++;
     }
-    var shell = { w: w, h: h, cells: [] };
     // Kruskal with random order, seeded with plus shapes for crosses
     var parent = []; for (i = 0; i < n; i++) parent.push(i);
     function find(x) { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
@@ -413,22 +408,7 @@
     R.shuffle(lockable);
     for (var L = 0; L < (opt.locks || 0) && L < lockable.length; L++) { var lc = cells[lockable[L]]; lc.lock = true; lc.m = lc.sol; }
 
-    // make the intended answer the only answer, nailing tiles if this night allows it
-    var locks = cells.filter(function (c) { return c.lock; }).length;
-    for (var guard = 0; guard < 30; guard++) {
-      var sols = solve(b, 2);
-      if (!sols.length) return null;
-      var other = null;
-      for (var q = 0; q < sols.length; q++) if (!sameAsIntended(b, sols[q])) { other = sols[q]; break; }
-      if (!other) break;
-      if (!opt.allowLock || locks >= (opt.maxLocks || 6)) return null;
-      var diff = [];
-      cells.forEach(function (c, k) { if (!c.lock && !c.wind && !c.empty && other[k] >= 0 && other[k] !== c.sol) diff.push(k); });
-      if (!diff.length) return null;
-      var pickK = R.pick(diff);
-      cells[pickK].lock = true; cells[pickK].m = cells[pickK].sol; locks++;
-    }
-    if (solve(b, 2).length !== 1) return null;
+    if (!nailToOneAnswer(b, opt, R)) return null;
     if (flow(b).won) return null;
     var p0 = par(b);
     if (!isFinite(p0)) return null;
@@ -436,6 +416,25 @@
     if (opt.maxPar && p0 > opt.maxPar) return null;
     b.par = p0;
     return b;
+  }
+  // Make the intended answer the only answer, nailing tiles if this night allows it. False if it can't be done.
+  function nailToOneAnswer(b, opt, R) {
+    var cells = b.cells;
+    var locks = cells.filter(function (c) { return c.lock; }).length;
+    for (var guard = 0; guard < 30; guard++) {
+      var sols = solve(b, 2);
+      if (!sols.length) return false;
+      var other = null;
+      for (var q = 0; q < sols.length; q++) if (!sameAsIntended(b, sols[q])) { other = sols[q]; break; }
+      if (!other) break;
+      if (!opt.allowLock || locks >= (opt.maxLocks || 6)) return false;
+      var diff = [];
+      cells.forEach(function (c, k) { if (!c.lock && !c.wind && !c.empty && other[k] >= 0 && other[k] !== c.sol) diff.push(k); });
+      if (!diff.length) return false;
+      var pickK = R.pick(diff);
+      cells[pickK].lock = true; cells[pickK].m = cells[pickK].sol; locks++;
+    }
+    return solve(b, 2).length === 1;
   }
   function sameAsIntended(b, s) {
     for (var i = 0; i < b.cells.length; i++) {

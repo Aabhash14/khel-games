@@ -1,9 +1,9 @@
 // Offline support, network first: online players always get the newest version,
 // and the last saved copy is used only when there is no connection.
-const CACHE = 'lakhey-run-v3';
-const ASSETS = ['./', './index.html', './style.css?v=3', './icon.svg', './manifest.webmanifest',
-  './js/vendor/three.min.js', './js/i18n.js?v=3', './js/audio.js?v=3', './js/tex.js?v=3', './js/chars.js?v=3',
-  './js/world.js?v=3', './js/game.js?v=3', './js/main.js?v=3',
+const CACHE = 'lakhey-run-v4';
+const ASSETS = ['./', './index.html', './style.css?v=4', './icon.svg', './manifest.webmanifest',
+  './js/vendor/three.min.js', './js/i18n.js?v=4', './js/audio.js?v=4', './js/tex.js?v=4', './js/chars.js?v=4',
+  './js/world.js?v=4', './js/game.js?v=4', './js/main.js?v=4',
   './fonts/yatra-one-400-latin.woff2', './fonts/yatra-one-400-devanagari.woff2',
   './fonts/mukta-500-latin.woff2', './fonts/mukta-500-devanagari.woff2', './fonts/mukta-800-latin.woff2', './fonts/mukta-800-devanagari.woff2'];
 

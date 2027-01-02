@@ -47,7 +47,7 @@ Hook: **4 tigers. 20 goats. Eat 5, or trap all 4.**
 
 The search runs in a Web Worker (`js/worker.js`) after the "thinking" frame has painted, so the board keeps animating. From `file://` (where workers cannot load) it falls back to the main thread with a shorter budget.
 
-Measured in Node (`test-ai.js`, 150 to 300 ms per move): Hard as goats beat random, greedy, Easy and Medium tigers every game; Hard as tigers beat random, greedy, Easy and Medium goats every game. Hard vs Hard ends in draws or narrow tiger wins.
+Measured in Node with throwaway bot matches (150 to 300 ms per move): Hard as goats beat random, greedy, Easy and Medium tigers every game; Hard as tigers beat random, greedy, Easy and Medium goats every game. Hard vs Hard ends in draws or narrow tiger wins.
 
 ## Feel
 
@@ -71,7 +71,7 @@ Measured in Node (`test-ai.js`, 150 to 300 ms per move): Hard as goats beat rand
 | `js/share.js` | 1080x1920 story image (final board, result, moves, date) and Web Share / download fallback. |
 | `js/audio.js` | Synthesised sound. |
 | `js/i18n.js` | English + Nepali copy. |
-| `sw.js` | Network-first offline cache (`bagh-chal-v3`). Bump `CACHE` and the `?v=` strings together. |
+| `sw.js` | Network-first offline cache (`bagh-chal-v4`). Bump `CACHE` and the `?v=` strings together. |
 
 Stored locally: `bagh.lang`, `bagh.muted`, `bagh.prefs`, `bagh.stats`, `bagh.daily`, `bagh.dailyPos`, `bagh.learned`, `bagh.session` (the game in progress).
 

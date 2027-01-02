@@ -1,6 +1,6 @@
 // Offline support, network first: online players always get the newest version,
 // and the last saved copy is used only when there is no connection.
-const CACHE = 'indra-jatra-v5';
+const CACHE = 'indra-jatra-v6';
 const ASSETS = ['./', './index.html', './style.css', './icon.svg', './manifest.webmanifest',
   './js/main.js', './js/core/engine.js', './js/core/input.js', './js/core/audio.js', './js/core/fx.js', './js/core/ui.js', './js/core/i18n.js', './js/core/store.js',
   './js/data/strings.js', './js/data/credits.js', './js/core/photo.js',

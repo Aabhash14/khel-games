@@ -12,7 +12,7 @@ function loadMatter() {
   matterP ||= new Promise((res, rej) => {
     const s = document.createElement('script');
     s.src = new URL('../vendor/matter.min.js', import.meta.url).href;
-    s.onload = () => res(window.Matter); s.onerror = rej;
+    s.onload = () => res(window.Matter); s.onerror = () => { matterP = null; s.remove(); rej(new Error('matter.js')); };
     document.head.append(s);
   });
   return matterP;
@@ -58,7 +58,7 @@ export default {
     const count = [0, 0];
     let turn = api.first; let lastDropper = null;
     let state = 'load'; let aim = null; let cam = 0; let camTarget = 0;
-    let calmSince = 0; let dropAt = 0; let raf = 0; let last = performance.now(); let acc = 0; let lastThump = 0;
+    let calmSince = 0; let dropAt = 0; let pausedAt = 0; let raf = 0; let last = performance.now(); let acc = 0; let lastThump = 0;
     const timers = [];
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 
@@ -81,8 +81,7 @@ export default {
     }
 
     function newTurn() {
-      api.face(turn); api.turn(turn);
-      api.msg(turn, api.t('yourTurn')); api.msg(1 - turn, api.t('waiting'));
+      api.face(turn); api.yourTurn(turn);
       bar.dataset.p = turn; dropBtn.dataset.p = turn;
       later(() => {
         if (destroyed || state === 'over') return;
@@ -117,7 +116,7 @@ export default {
       });
       api.score(0, 0); api.score(1, 0);
       newTurn();
-    }).catch(() => { label.textContent = 'Physics failed to load'; });
+    }).catch(() => { if (!destroyed) label.textContent = api.t('stack.noLoad'); });
 
     // ---- input ----
     const toWorldX = (e) => {
@@ -297,7 +296,9 @@ export default {
 
     return {
       destroy() { destroyed = true; cancelAnimationFrame(raf); ro.disconnect(); timers.forEach(clearTimeout); if (engine) { M.World.clear(engine.world, false); M.Engine.clear(engine); } },
-      resume() { last = performance.now(); acc = 0; },
+      pause() { pausedAt = performance.now(); },
+      // time spent paused must not count as time the pile stood still
+      resume() { last = performance.now(); acc = 0; dropAt += last - pausedAt; calmSince = 0; },
     };
   },
 };

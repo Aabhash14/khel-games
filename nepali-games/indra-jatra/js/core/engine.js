@@ -1,10 +1,11 @@
 // The game loop and scene switching. A scene is an object with optional
-// enter(params), exit(), update(dt), draw(g), resize().
+// enter(), exit(), update(dt), draw(g), resize().
 import { endFrame } from './input.js';
 
 export const E = {
-  cv: null, g: null, W: 0, H: 0, dpr: 1, t: 0, scene: null, paused: false, timeScale: 1, slowT: 0,
+  cv: null, g: null, W: 0, H: 0, dpr: 1, t: 0, scene: null, paused: false, ending: false, timeScale: 1, slowT: 0,
   reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  // ending: the chapter's result is on its way, so it can no longer be paused
   photoOnly: false, // while true the game canvas stays clear so the living photo shows
 };
 let last = 0;
@@ -40,8 +41,8 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-export function go(scene, params) {
+export function go(scene) {
   E.scene?.exit?.();
-  E.scene = scene; E.paused = false; E.timeScale = 1; E.slowT = 0; E.photoOnly = false;
-  scene.enter?.(params);
+  E.scene = scene; E.paused = false; E.ending = false; E.timeScale = 1; E.slowT = 0; E.photoOnly = false;
+  scene.enter?.();
 }

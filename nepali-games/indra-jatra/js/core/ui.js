@@ -31,7 +31,9 @@ export function lampSVG(on, cls = '') {
   return `<svg class="lamp ${on ? '' : 'off'} ${cls}" viewBox="0 0 48 48" aria-hidden="true"><path class="flame" d="M24 6c5 8 6 12 0 20-6-8-5-12 0-20z" fill="#ffc94a"/><path class="flame" d="M24 14c2 4 2 6 0 10-2-4-2-6 0-10z" fill="#fff4c8"/><path class="bowl" d="M6 28h36c-2 9-10 13-18 13S8 37 6 28z" fill="#a0522d"/><path d="M6 28h36" stroke="#5a2a12" stroke-width="2"/></svg>`;
 }
 
-let onPause = null, sayTimer = 0;
+let onPause = null, sayTimer = 0, bannerN = 0;
+// what sits behind a sheet can't be tabbed to or clicked while it is open
+const behindSheet = (off) => { for (const s of ['#menu', '#hud', '#controls']) $(s).inert = off; };
 const statEls = {};
 
 export const UI = {
@@ -40,7 +42,7 @@ export const UI = {
     $('#pauseBtn').addEventListener('click', () => onPause && onPause());
   },
   hud(title, sub, pauseFn) {
-    $('#hud').hidden = false;
+    $('#hud').hidden = false; $('#pauseBtn').setAttribute('aria-label', t('pause'));
     $('#hudTitle').textContent = title; $('#hudSub').textContent = sub || '';
     onPause = pauseFn; $('#hudStats').innerHTML = '';
     for (const k in statEls) delete statEls[k];
@@ -98,14 +100,18 @@ export const UI = {
   hideControls() { $('#controls').hidden = true; $('#controls').innerHTML = ''; clearAll(); },
   // cinematic chapter title
   banner(kicker, title, ms = 2200) {
-    const b = $('#banner');
+    const b = $('#banner'), mine = ++bannerN;
     b.querySelector('.bn-k').textContent = kicker; b.querySelector('.bn-t').textContent = title;
     b.hidden = false; b.classList.remove('out'); void b.offsetWidth; b.classList.add('in');
-    return new Promise((res) => setTimeout(() => { b.classList.add('out'); setTimeout(() => { b.hidden = true; b.classList.remove('in', 'out'); res(); }, 450); }, ms));
+    const live = (fn) => { if (mine === bannerN) fn(); }; // a newer banner owns the element
+    return new Promise((res) => setTimeout(() => {
+      live(() => b.classList.add('out'));
+      setTimeout(() => { live(() => { b.hidden = true; b.classList.remove('in', 'out'); }); res(); }, 450);
+    }, ms));
   },
   // bottom sheet; build(body) fills it. Returns the body element.
   sheet(build, cls = '') {
-    setEnabled(false);
+    setEnabled(false); behindSheet(true);
     const wrap = $('#sheet'), body = $('#sheetBody');
     body.className = 'sheet ' + cls; body.innerHTML = '';
     build(body, el);
@@ -113,7 +119,7 @@ export const UI = {
     setTimeout(() => body.querySelector('.btn.main, button')?.focus({ preventScroll: true }), 60);
     return body;
   },
-  closeSheet() { const w = $('#sheet'); w.classList.remove('show'); w.hidden = true; setEnabled(true); },
+  closeSheet() { const w = $('#sheet'); w.classList.remove('show'); w.hidden = true; setEnabled(true); behindSheet(false); },
   get sheetOpen() { return !$('#sheet').hidden; },
   button(text, cls, fn) {
     const b = el('button', 'btn ' + (cls || ''), text); b.type = 'button';

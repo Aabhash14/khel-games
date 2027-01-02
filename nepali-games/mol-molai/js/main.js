@@ -3,14 +3,19 @@
   'use strict';
   const { TAU, store, rand, clamp, lerp, pick, sleep, mulberry32, hash, vibrate, niceUp, niceDown } = MM.Util;
   const { L, cap, fill, digits, num, rs, TEXT, t, fmtClock } = MM.I18n;
-  const { ALL_TOLES, LEVELS, TITHI, HOLIDAY, COACH_WHEN, LEVEL_TEXT, ITEMS, iname, CAT, KEEPERS, kname, sname, KIND } = MM.Data;
+  const { ALL_TOLES, LEVELS, TITHI, HOLIDAY, COACH_WHEN, LEVEL_TEXT, ITEMS, iname, CAT, KEEPERS, kname, sname } = MM.Data;
   const { LINES, kline, ME, TELLS, THOUGHTS, EVENTS, ENDINGS, AAMA, BADGES } = MM.Lines;
-  const { MAP, TOLE, tname, tolePath, pathLen, tolesOnPath, walkFrom } = MM.AsanMap;
+  const { MAP, TOLE, tname, tolePath, pathLen, tolesOnPath } = MM.AsanMap;
   const { genWorld } = MM.World;
+  const Rules = MM.Rules;
+  const {
+    needed, earn, openListing, floorOf, readKeeper, advance, note, pickCite,
+    coreQuote, coreOffer, coreBluff, coreWalk, coreChat, coreAccept, walkMin, routeMinutes, soldOut, useful,
+  } = Rules;
   const { voice, audio } = MM.Audio;
   const {
     icon, FONT, FLAG, SACHETS, CLOTH, rr, circle, poly, ease, shadeHex, withCtx, makePerson,
-    buildFacade, hangingGoods, buildTemple, mapLabel, drawMapBase, drawDharahara, drawKite, drawPigeon, drawDhaka, drawGoat,
+    buildFacade, hangingGoods, buildTemple, mapLabel, drawMapBase, drawDharahara, drawKite, drawPigeon, drawGoat, drawPerson, drawBike, drawItem, drawKeeper,
   } = MM.Art;
   const shared = MM.shared;
 
@@ -24,17 +29,17 @@
     'meterFill', 'meterGoal', 'meterSaved', 'meterTarget', 'meterNext', 'tallySaved', 'tallyGoal', 'monthName', 'receipt', 'hud', 'lvlName', 'toleName', 'lvlNum', 'clock', 'money', 'target', 'rep',
     'panel', 'place', 'listBtn', 'lines', 'choices', 'sheet', 'listItems', 'sheetClose']) ui[id] = $(id);
   const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  let DAY = 480; // minutes the bazaar stays open in this level, counted from 10:00
 
   // ---------- State ----------
   let state = 'menu', view = 'lane';
   let G = null, curShop = null, curItem = null, offerVal = 0, busy = false, homeConfirm = false;
   let lines = [], time = 0, talkT = 0, walkAnim = null, mapWalk = null, mapSel = null, showAll = false, fx = [];
   let selLevel = 0;
-  const progress = () => store.get('mm_levels', {});
+  const progress = () => { const p = store.get('mm_levels', {}); return p && typeof p === 'object' ? p : {}; };
   const unlocked = (i) => i === 0 || (progress()[i - 1] || 0) > 0;
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const badges = new Set(store.get('mm_badges', []));
+  const savedBadges = store.get('mm_badges', []);
+  const badges = new Set(Array.isArray(savedBadges) ? savedBadges : []);
 
   voice.init();
   function setVoiceUI() {
@@ -43,210 +48,7 @@
 
   const shopAt = (pos, tole = G.tole) => G.shops.find((s) => s.tole === tole && s.pos === pos);
   const toleShops = (tole) => (G ? G.shops.filter((s) => s.tole === tole) : []);
-  const needed = () => G.list.filter((it) => !G.bought[it]);
-  const earn = (id) => G.earned.add(id);
-
-  function openListing(shop, it) {
-    const ls = shop.listings[it];
-    if (!ls.open) {
-      const K = KEEPERS[shop.id], f = G.items[it].fair, st = G.items[it].step;
-      ls.open = ls.ask = niceUp(f * ls.openK * (1 - 0.05 * G.rep), st);
-      ls.pmax = ls.patience = Math.max(2, K.patience + (G.rep >= 2 ? 1 : 0) - (G.rep <= -2 ? 1 : 0));
-    }
-    return ls;
-  }
-
-  // The shopkeeper's real lowest price right now. Never shown to the player.
-  function floorOf(shop, ls) {
-    const K = KEEPERS[shop.id], fair = G.items[ls.item].fair;
-    let k = ls.floorK - 0.015 * G.rep;
-    if (G.minutes < shop.bohaniAt) k -= 0.07; // no first sale yet: keen to make one
-    if (shop.chatted) k -= K.kind === 'chatty' ? 0.08 : 0.02;
-    if (shop.mood) k -= 0.04;
-    if (shop.regular) k -= 0.03;
-    if (K.lateDrop) k -= K.lateDrop * clamp((G.minutes - 300) / 150, 0, 1);
-    if (shop.bossCalled) k = Math.max(k, 0.95);
-    return fair * Math.max(k, 0.55);
-  }
-
-  function advance(m) {
-    G.minutes = Math.min(DAY, G.minutes + m);
-    for (const s of G.shops) {
-      while (s.sales.length && s.sales[0] <= G.minutes) {
-        s.sales.shift();
-        if (s.stock > 0) { s.stock--; G.news.push(s); }
-      }
-    }
-  }
-
-  function note(shop, it, price, kind = 'quote') {
-    const e = G.notes.find((n) => n.item === it && n.shop === shop.id && n.kind === kind);
-    if (e) e.price = Math.min(e.price, price);
-    else G.notes.push({ item: it, shop: shop.id, price, kind });
-  }
-
-  function deal(shop, ls, p) {
-    const K = KEEPERS[shop.id], fair = G.items[ls.item].fair, f = floorOf(shop, ls);
-    const first = G.minutes < shop.bohaniAt;
-    G.money -= p;
-    if (first) { shop.bohaniAt = G.minutes; earn('bohani'); }
-    shop.regular++;
-    if (K.stock) shop.stock = Math.max(0, shop.stock - 1);
-    G.bought[ls.item] = { shop: shop.id, price: p, open: ls.open };
-    if (p <= ls.open * 0.55) earn('half');
-    if (K.kind === 'cunning' && p <= f * 1.03) earn('sahu');
-    if (ls.item === 'goat') earn('goat');
-    let kindNote = null;
-    if (K.kind === 'kind') {
-      if (p >= fair && !G.kindDone) { G.kindDone = true; G.rep = Math.min(3, G.rep + 1); earn('kind'); kindNote = 'full'; }
-      else if (p < fair * 0.9) { G.rep = Math.max(-3, G.rep - 1); kindNote = 'low'; }
-    }
-    return { t: 'deal', p, first, kindNote, firstPrice: ls.rounds === 0 && p >= ls.open };
-  }
-
-  // ---------- Haggling rules (pure: they change G and return what happened) ----------
-  function coreQuote(shop, it) {
-    const ls = openListing(shop, it), first = !ls.seen;
-    ls.seen = true;
-    advance(first ? 2 : 1);
-    if (ls.returning) { ls.returning = false; ls.ask = Math.min(ls.open, niceUp(ls.ask * 1.05, G.items[it].step)); }
-    note(shop, it, ls.ask);
-    if (!ls.hist.length || ls.hist[ls.hist.length - 1].p !== ls.ask) ls.hist.push({ me: false, p: ls.ask });
-    return { first, p: ls.ask };
-  }
-
-  function coreOffer(shop, ls, o) {
-    const K = KEEPERS[shop.id], k = KIND[K.kind], it = G.items[ls.item], st = it.step;
-    advance(4);
-    G.stats.offers++;
-    if (o >= ls.ask) return deal(shop, ls, ls.ask);
-    const prev = ls.lastOffer, lowered = prev > 0 && o < prev;
-    if (lowered) ls.patience -= 1;
-    ls.lastOffer = o;
-    if (K.kind === 'naive' && !shop.bossCalled && o < it.fair * 0.78) {
-      shop.bossCalled = true;
-      ls.patience -= 1;
-      const f2 = floorOf(shop, ls);
-      ls.ask = Math.max(niceUp(f2, st), Math.min(ls.ask, niceUp(it.fair * 1.1, st)));
-      ls.rounds++;
-      note(shop, ls.item, ls.ask);
-      return { t: 'boss', p: ls.ask, lowered, prev };
-    }
-    const f = floorOf(shop, ls);
-    if (o >= f) {
-      let ch = k.acc + 0.1 * ls.rounds + (o >= f * 1.06 ? 0.25 : 0) + (o >= (ls.ask + f) / 2 ? 0.2 : 0);
-      if (lowered) ch -= 0.2;
-      if (Math.random() < ch) return deal(shop, ls, o);
-      let na = niceUp(o + (ls.ask - o) * 0.45, st);
-      if (na >= ls.ask) na = ls.ask - st;
-      if (na <= o) return deal(shop, ls, o);
-      ls.ask = na; ls.rounds++;
-      note(shop, ls.item, na);
-      return { t: 'counter', p: na, lowered, prev, final: false, fake: K.kind === 'cunning' && Math.random() < 0.3 };
-    }
-    const insult = o < f * 0.7;
-    ls.patience -= insult ? 2 : 1;
-    if (ls.patience <= 0) return kick(shop, ls);
-    const c = k.conc * (insult ? 0.4 : 1) * (1 + 0.1 * Math.min(ls.rounds, 4));
-    const target = niceUp(f, st);
-    let na = Math.max(target, niceUp(ls.ask - (ls.ask - f) * c, st));
-    const stuck = na >= ls.ask;
-    if (stuck) na = ls.ask;
-    ls.ask = na; ls.rounds++;
-    note(shop, ls.item, na);
-    const atFloor = na - f < st;
-    let final = false, fake = false;
-    if (atFloor) final = K.kind === 'poker' ? Math.random() < 0.5 : true;
-    else if (K.kind === 'cunning') fake = Math.random() < 0.3;
-    return { t: insult ? 'insult' : 'counter', p: na, o, lowered, prev, final, fake, stuck };
-  }
-
-  function kick(shop, ls) {
-    shop.kickedUntil = G.minutes + 60;
-    ls.ask = ls.open; ls.patience = Math.ceil(ls.pmax / 2); ls.lastOffer = 0;
-    return { t: 'kick' };
-  }
-
-  // Who would you name as having quoted lower? A real quote if you have one, otherwise someone else who sells it.
-  function pickCite(shop, it, n) {
-    const real = G.notes.filter((q) => q.item === it && q.shop !== shop.id && q.kind !== 'tip' && q.price <= n).sort((a, b) => a.price - b.price);
-    if (real.length) return { other: G.shops.find((s) => s.id === real[0].shop), truth: true };
-    const quoted = G.notes.filter((q) => q.item === it && q.shop !== shop.id && q.kind !== 'tip').sort((a, b) => a.price - b.price);
-    if (quoted.length) return { other: G.shops.find((s) => s.id === quoted[0].shop), truth: false, known: true };
-    const others = G.shops.filter((s) => s !== shop && s.sells.includes(it));
-    return { other: others.length ? pick(others) : null, truth: false, known: false };
-  }
-
-  function coreBluff(shop, ls, n, cite) {
-    const K = KEEPERS[shop.id], it = G.items[ls.item], st = it.step;
-    advance(4);
-    shop.bluffs++;
-    if (!cite.truth) {
-      const p = K.susp * 0.8 + Math.max(0, (0.9 * it.fair - n) / it.fair) * 1.5 + (cite.known ? 0 : 0.12) + 0.12 * (shop.bluffs - 1) - 0.04 * G.rep;
-      if (Math.random() < clamp(p, 0.05, 0.95)) {
-        G.stats.caught++;
-        earn('caught');
-        ls.patience -= 1;
-        ls.ask = Math.min(ls.open, niceUp(ls.ask * 1.06, st));
-        const loss = K.gossip ? 2 : 1;
-        G.rep = Math.max(-3, G.rep - loss);
-        if (ls.patience <= 0) { kick(shop, ls); return { t: 'caught', kick: true, loss }; }
-        note(shop, ls.item, ls.ask);
-        return { t: 'caught', loss };
-      }
-      G.stats.lies++;
-      if (G.stats.lies >= 3 && !G.stats.caught) earn('liar');
-    }
-    const f = floorOf(shop, ls);
-    ls.rounds++;
-    if (n >= f) {
-      ls.ask = Math.min(ls.ask, niceUp(K.kind === 'cunning' ? n + st : n, st));
-      note(shop, ls.item, ls.ask);
-      return { t: 'match', p: ls.ask, n };
-    }
-    ls.ask = Math.max(niceUp(f, st), Math.min(ls.ask, niceUp(f + (ls.ask - f) * 0.2, st)));
-    note(shop, ls.item, ls.ask);
-    return { t: 'no', p: ls.ask, n };
-  }
-
-  function coreWalk(shop, ls) {
-    const K = KEEPERS[shop.id], st = G.items[ls.item].step, f = floorOf(shop, ls);
-    advance(1);
-    const can = ls.ask - f >= st * 2 && !ls.calledBack;
-    const p = K.callback + (G.minutes < shop.bohaniAt ? 0.2 : 0) + (G.minutes > 390 ? 0.15 : 0) - (ls.rounds === 0 ? 0.3 : 0);
-    if (can && Math.random() < p) {
-      ls.calledBack = true;
-      ls.ask = niceUp(f + (ls.ask - f) * rand(0.3, 0.6), st);
-      note(shop, ls.item, ls.ask);
-      earn('callback');
-      return { t: 'callback', p: ls.ask };
-    }
-    // Nobody called you back. Come back later and they know you want it.
-    ls.returning = true;
-    ls.floorK = Math.min(1.02, ls.floorK + 0.03);
-    return { t: 'leave' };
-  }
-
-  function coreChat(shop) {
-    advance(12);
-    shop.chatted = true;
-    for (const ls of Object.values(shop.listings)) if (ls.open) ls.patience = Math.min(ls.pmax + 1, ls.patience + 1);
-    return { noBohani: G.minutes < shop.bohaniAt };
-  }
-
-  function coreAccept(shop, ls) {
-    advance(2);
-    if (ls.ask > G.money) return { t: 'poor' };
-    return deal(shop, ls, ls.ask);
-  }
-
-  const walkMin = (shop) => walkFrom(G.tole, G.pos, shop);
-  function routeMinutes(list) {
-    let tole = G.tole, pos = G.pos, m = 0;
-    for (const s of list) { m += walkFrom(tole, pos, s); tole = s.tole; pos = s.pos; }
-    return m;
-  }
-  const useful = (s) => s.sells.some((it) => needed().includes(it)) && !(KEEPERS[s.id].stock && !s.stock);
+  const isHere = (s) => s.tole === G.tole && s.pos === G.pos;
 
   // ---------- Panel ----------
   function addLine(kind, text, who) {
@@ -290,102 +92,118 @@
   }
 
   let pr = null; // references to the price stepper, updated in place
+  let choiceCol = 0; // where the next cell lands in the four-column grid
+  function choiceLabel(text) {
+    const d = document.createElement('p');
+    d.className = 'choices-label';
+    d.textContent = text;
+    ui.choices.appendChild(d);
+    choiceCol = 0;
+  }
+  // One move: a cell one, two or four columns wide.
+  function choiceCell({ title, key = '', ic, cls = '', act, disabled, span = 1 }) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `cellb ${cls}${span === 2 ? ' wide' : span >= 4 ? ' full' : ''}`;
+    b.disabled = busy || !!disabled;
+    b.innerHTML = `<span class="top"><span class="k">${esc(key)}</span>${ic ? icon(ic) : ''}</span><span class="t">${esc(title)}</span>`;
+    b.addEventListener('click', () => { if (!busy) act(); });
+    ui.choices.appendChild(b);
+    choiceCol += span;
+    if (choiceCol >= 4) { b.classList.add('end'); choiceCol = 0; }
+    return b;
+  }
+  // A full-width row: a shop or an item, with a figure on the right.
+  function choiceRow({ name, info = '', big, small = '', cls = '', act, disabled }) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `rowb ${cls}`;
+    b.disabled = busy || !!disabled;
+    b.innerHTML = `<span class="rt"><span class="rn">${esc(name)}</span>${info ? `<span class="ri">${esc(info)}</span>` : ''}</span><span class="rm"><b>${esc(big)}</b><span>${esc(small)}</span></span>`;
+    b.addEventListener('click', () => { if (!busy) act(); });
+    ui.choices.appendChild(b);
+    choiceCol = 0;
+  }
+
+  function shopInfo(s) {
+    const bits = [tname(s.tole)];
+    const here = s.sells.filter((it) => needed().includes(it)).map(iname);
+    if (here.length) bits.push(here.join(', '));
+    if (KEEPERS[s.id].stock) bits.push(s.stock ? fill(t('left'), { n: digits(s.stock) }) : t('soldOut'));
+    if (G.minutes < s.kickedUntil) bits.push(t('angry'));
+    return bits.join(' · ');
+  }
+  function shopRow(s, act, extra = '') {
+    const here = isHere(s);
+    choiceRow({
+      name: sname(s), info: shopInfo(s), big: here ? '०' : digits(walkMin(s)), small: here ? t('here') : t('minLbl'),
+      cls: `${useful(s) ? 'need' : ''}${here ? ' here' : ''}${soldOut(s) ? ' out' : ''} ${extra}`, act,
+    });
+  }
+  const shopsByWalk = () => [...G.shops].sort((a, b) => walkMin(a) - walkMin(b));
+  const chatCell = (span) => choiceCell({ title: t('chat'), key: fill(t('mins'), { m: digits(12) }), ic: 'chat', span, act: doChat });
+
   function renderChoices() {
     ui.choices.innerHTML = '';
     pr = null;
-    let col = 0;
-    const label = (text) => { const d = document.createElement('p'); d.className = 'choices-label'; d.textContent = text; ui.choices.appendChild(d); col = 0; };
-    const cell = ({ title, key = '', ic, cls = '', act, disabled, span = 1 }) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = `cellb ${cls}${span === 2 ? ' wide' : span >= 4 ? ' full' : ''}`;
-      b.disabled = busy || !!disabled;
-      b.innerHTML = `<span class="top"><span class="k">${esc(key)}</span>${ic ? icon(ic) : ''}</span><span class="t">${esc(title)}</span>`;
-      b.addEventListener('click', () => { if (!busy) act(); });
-      ui.choices.appendChild(b);
-      col += span;
-      if (col >= 4) { b.classList.add('end'); col = 0; }
-      return b;
-    };
-    const row = ({ name, info = '', big, small = '', cls = '', act, disabled }) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = `rowb ${cls}`;
-      b.disabled = busy || !!disabled;
-      b.innerHTML = `<span class="rt"><span class="rn">${esc(name)}</span>${info ? `<span class="ri">${esc(info)}</span>` : ''}</span><span class="rm"><b>${esc(big)}</b><span>${esc(small)}</span></span>`;
-      b.addEventListener('click', () => { if (!busy) act(); });
-      ui.choices.appendChild(b);
-      col = 0;
-      return b;
-    };
-    const fillRow = () => { while (col !== 0) { const sp = document.createElement('span'); sp.className = 'cellb'; sp.setAttribute('aria-hidden', 'true'); ui.choices.appendChild(sp); col++; if (col >= 4) { sp.classList.add('end'); col = 0; } } };
+    choiceCol = 0;
+    if (view === 'map') mapChoices();
+    else if (view === 'lane') laneChoices();
+    else if (view === 'shop') shopChoices();
+    else haggleChoices();
+  }
 
-    const shopInfo = (s) => {
-      const bits = [tname(s.tole)];
-      const here = s.sells.filter((it) => needed().includes(it)).map(iname);
-      if (here.length) bits.push(here.join(', '));
-      if (KEEPERS[s.id].stock) bits.push(s.stock ? fill(t('left'), { n: digits(s.stock) }) : t('soldOut'));
-      if (G.minutes < s.kickedUntil) bits.push(t('angry'));
-      return bits.join(' · ');
-    };
-    const isHere = (s) => s.tole === G.tole && s.pos === G.pos;
-    const shopRow = (s, act, extra = '') => row({
-      name: sname(s), info: shopInfo(s), big: isHere(s) ? '०' : digits(walkMin(s)), small: isHere(s) ? t('here') : t('minLbl'),
-      cls: `${useful(s) ? 'need' : ''}${isHere(s) ? ' here' : ''}${KEEPERS[s.id].stock && !s.stock ? ' out' : ''} ${extra}`, act,
-    });
-
-    if (view === 'lane' || view === 'map') {
-      const shops = [...G.shops].sort((a, b) => walkMin(a) - walkMin(b));
-      if (view === 'map') {
-        if (mapSel) {
-          const s = mapSel, pts = s.tole === G.tole ? [] : tolePath(G.tole, s.tole), pass = pts.length ? tolesOnPath(pts, G.tole, s.tole) : [];
-          label(`${sname(s)} · ${fill(t('sellsLbl'), { list: s.sells.map(iname).join(', ') })}${pass.length ? ' · ' + fill(t('passing'), { list: pass.map(tname).join(', ') }) : ''}`);
-          cell({ title: t('goHere'), key: fill(t('mins'), { m: digits(walkMin(s)) }), ic: 'offer', cls: 'primary', span: 2, act: () => goShop(s) });
-          if (!G.route.includes(s)) cell({ title: t('addRoute'), key: digits(G.route.length + 1), ic: 'route', span: 2, act: () => { G.route.push(s); renderChoices(); } });
-          else cell({ title: t('removeRoute'), ic: 'route', span: 2, act: () => { G.route = G.route.filter((x) => x !== s); renderChoices(); } });
-        } else label(t('mapHint'));
-        if (G.route.length) {
-          label(`${fill(t('route'), { list: G.route.map((x) => KEEPERS[x.id].name[shared.lang]).join(' → ') })} · ${fill(t('routeTotal'), { m: digits(routeMinutes(G.route)), n: digits(G.route.length) })}`);
-          cell({ title: t('startRoute'), key: fill(t('mins'), { m: digits(walkMin(G.route[0])) }), ic: 'play', cls: 'dark', span: 2, act: () => goShop(G.route[0]) });
-          cell({ title: t('clearRoute'), ic: 'back', span: 2, act: () => { G.route = []; renderChoices(); } });
-        }
-        label(t('pickOnMap'));
-        for (const s of shops) shopRow(s, () => { mapSel = s; audio.tick(); renderChoices(); }, mapSel === s ? 'sel' : '');
-        cell({ title: t('backStreet'), ic: 'back', span: 4, act: closeMap });
-        return;
-      }
-      if (G.route.length) {
-        const nx = G.route[0];
-        row({ name: fill(t('nextStop'), { name: sname(nx) }), info: shopInfo(nx), big: digits(walkMin(nx)), small: t('minLbl'), cls: 'go', act: () => goShop(nx) });
-      }
-      const miss = needed().length;
-      cell({ title: t('openMap'), key: t('routeHint'), ic: 'map', span: 2, act: openMap });
-      cell({ title: t('listShort'), key: `${digits(G.list.length - miss)}/${digits(G.list.length)}`, ic: 'list', act: openSheet });
-      cell({ title: homeConfirm ? fill(t('sureHome'), { n: digits(miss) }) : t('goHome'), key: t('homeLbl'), ic: 'home', cls: miss ? '' : 'primary', act: goHome });
-      label(t('where'));
-      const good = shops.filter(useful), rest = shops.filter((x) => !useful(x));
-      for (const s of good) shopRow(s, () => goShop(s));
-      if (showAll) for (const s of rest) shopRow(s, () => goShop(s));
-      else if (rest.length) cell({ title: fill(t('moreShops'), { n: digits(rest.length) }), ic: 'grid', span: 4, act: () => { showAll = true; renderChoices(); } });
-      return;
+  function mapChoices() {
+    if (mapSel) {
+      const s = mapSel, pass = s.tole === G.tole ? [] : tolesOnPath(tolePath(G.tole, s.tole), G.tole, s.tole);
+      choiceLabel(`${sname(s)} · ${fill(t('sellsLbl'), { list: s.sells.map(iname).join(', ') })}${pass.length ? ' · ' + fill(t('passing'), { list: pass.map(tname).join(', ') }) : ''}`);
+      choiceCell({ title: t('goHere'), key: fill(t('mins'), { m: digits(walkMin(s)) }), ic: 'offer', cls: 'primary', span: 2, act: () => goShop(s) });
+      if (!G.route.includes(s)) choiceCell({ title: t('addRoute'), key: digits(G.route.length + 1), ic: 'route', span: 2, act: () => { G.route.push(s); renderChoices(); } });
+      else choiceCell({ title: t('removeRoute'), ic: 'route', span: 2, act: () => { G.route = G.route.filter((x) => x !== s); renderChoices(); } });
+    } else choiceLabel(t('mapHint'));
+    if (G.route.length) {
+      choiceLabel(`${fill(t('route'), { list: G.route.map(kname).join(' → ') })} · ${fill(t('routeTotal'), { m: digits(routeMinutes(G.route)), n: digits(G.route.length) })}`);
+      choiceCell({ title: t('startRoute'), key: fill(t('mins'), { m: digits(walkMin(G.route[0])) }), ic: 'play', cls: 'dark', span: 2, act: () => goShop(G.route[0]) });
+      choiceCell({ title: t('clearRoute'), ic: 'back', span: 2, act: () => { G.route = []; renderChoices(); } });
     }
+    choiceLabel(t('pickOnMap'));
+    for (const s of shopsByWalk()) shopRow(s, () => { mapSel = s; audio.tick(); renderChoices(); }, mapSel === s ? 'sel' : '');
+    choiceCell({ title: t('backStreet'), ic: 'back', span: 4, act: closeMap });
+  }
 
-    if (view === 'shop') {
-      const kicked = G.minutes < curShop.kickedUntil;
-      const here = curShop.sells.filter((it) => needed().includes(it));
-      if (here.length && !kicked) {
-        label(t('pickItem'));
-        for (const it of here) {
-          const ls = curShop.listings[it], out = KEEPERS[curShop.id].stock && !curShop.stock;
-          row({ name: fill(t('haggleFor'), { item: iname(it) }), info: out ? t('soldOut') : `${t('aamaSays')} ${rs(G.items[it].hint)}`, big: ls.seen ? num(ls.ask) : '?', small: t('theirPrice'), cls: out ? 'out' : 'need', act: () => selectItem(it), disabled: out });
-        }
-      }
-      if (!curShop.chatted && !kicked) cell({ title: t('chat'), key: fill(t('mins'), { m: digits(12) }), ic: 'chat', span: 2, act: doChat });
-      cell({ title: t('backLane'), ic: 'back', span: curShop.chatted || kicked ? 4 : 2, act: backLane });
-      return;
+  function laneChoices() {
+    if (G.route.length) {
+      const nx = G.route[0];
+      choiceRow({ name: fill(t('nextStop'), { name: sname(nx) }), info: shopInfo(nx), big: digits(walkMin(nx)), small: t('minLbl'), cls: 'go', act: () => goShop(nx) });
     }
+    const miss = needed().length;
+    choiceCell({ title: t('openMap'), key: t('routeHint'), ic: 'map', span: 2, act: openMap });
+    choiceCell({ title: t('listShort'), key: `${digits(G.list.length - miss)}/${digits(G.list.length)}`, ic: 'list', act: openSheet });
+    choiceCell({ title: homeConfirm ? fill(t('sureHome'), { n: digits(miss) }) : t('goHome'), key: t('homeLbl'), ic: 'home', cls: miss ? '' : 'primary', act: goHome });
+    choiceLabel(t('where'));
+    const shops = shopsByWalk(), good = shops.filter(useful), rest = shops.filter((x) => !useful(x));
+    for (const s of good) shopRow(s, () => goShop(s));
+    if (showAll) for (const s of rest) shopRow(s, () => goShop(s));
+    else if (rest.length) choiceCell({ title: fill(t('moreShops'), { n: digits(rest.length) }), ic: 'grid', span: 4, act: () => { showAll = true; renderChoices(); } });
+  }
 
-    // Haggling: what has been said so far, the price stepper, then the moves
+  function shopChoices() {
+    const kicked = G.minutes < curShop.kickedUntil, out = soldOut(curShop);
+    const here = curShop.sells.filter((it) => needed().includes(it));
+    if (here.length && !kicked) {
+      choiceLabel(t('pickItem'));
+      for (const it of here) {
+        const ls = curShop.listings[it];
+        choiceRow({ name: fill(t('haggleFor'), { item: iname(it) }), info: out ? t('soldOut') : `${t('aamaSays')} ${rs(G.items[it].hint)}`, big: ls.seen ? num(ls.ask) : '?', small: t('theirPrice'), cls: out ? 'out' : 'need', act: () => selectItem(it), disabled: out });
+      }
+    }
+    const canChat = !curShop.chatted && !kicked;
+    if (canChat) chatCell(2);
+    choiceCell({ title: t('backLane'), ic: 'back', span: canChat ? 2 : 4, act: backLane });
+  }
+
+  // Haggling: what has been said so far, the price stepper, then the moves
+  function haggleChoices() {
     const ls = curShop.listings[curItem], st = G.items[curItem].step;
     if (ls.hist.length > 1) {
       const h = document.createElement('div');
@@ -414,13 +232,11 @@
     val.append(lab, vb, em);
     wrap.append(mk(`−${num(5 * st)}`, -5 * st, `-${5 * st}`, true), mk(`−${num(st)}`, -st, `-${st}`), val, mk(`+${num(st)}`, st, `+${st}`), mk(`+${num(5 * st)}`, 5 * st, `+${5 * st}`, true));
     ui.choices.appendChild(wrap);
-    col = 0;
-    const offerBtn = cell({ title: t('offer'), key: rs(offerVal), ic: 'offer', cls: 'primary', act: doOffer });
-    const bluffBtn = cell({ title: t('bluff'), key: rs(offerVal), ic: 'bluff', act: doBluff, disabled: offerVal >= ls.ask });
-    cell({ title: t('accept'), key: rs(ls.ask), ic: 'accept', cls: 'dark', act: doAccept });
-    cell({ title: t('walk'), ic: 'walk', act: doWalk });
-    if (!curShop.chatted) cell({ title: t('chat'), key: fill(t('mins'), { m: digits(12) }), ic: 'chat', span: 4, act: doChat });
-    fillRow();
+    const offerBtn = choiceCell({ title: t('offer'), key: rs(offerVal), ic: 'offer', cls: 'primary', act: doOffer });
+    const bluffBtn = choiceCell({ title: t('bluff'), key: rs(offerVal), ic: 'bluff', act: doBluff, disabled: offerVal >= ls.ask });
+    choiceCell({ title: t('accept'), key: rs(ls.ask), ic: 'accept', cls: 'dark', act: doAccept });
+    choiceCell({ title: t('walk'), ic: 'walk', act: doWalk });
+    if (!curShop.chatted) chatCell(4);
     pr = { vb, em, offerBtn, bluffBtn, ls };
     updatePricer();
   }
@@ -461,7 +277,7 @@
     ui.lvlNum.textContent = digits(G.level + 1);
     setRoll(ui.money, rs(G.money));
     ui.target.textContent = rs(G.target);
-    const left = Math.max(0, DAY - G.minutes);
+    const left = Math.max(0, G.day - G.minutes);
     setRoll(ui.clock, digits(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`));
     ui.clock.classList.toggle('warn', left <= 40);
     const filled = clamp(G.rep + 3, 0, 6);
@@ -479,8 +295,8 @@
     audio.init();
     voice.stop();
     lv = clamp(lv | 0, 0, LEVELS.length - 1);
-    DAY = LEVELS[lv].day;
     G = genWorld((Math.random() * 2 ** 31) | 0, lv);
+    Rules.begin(G);
     lines = []; fx = []; view = 'lane'; curShop = null; curItem = null; busy = false; homeConfirm = false; walkAnim = null; mapWalk = null; mapSel = null; showAll = false;
     state = 'play';
     ui.menu.classList.add('hidden'); ui.over.classList.add('hidden');
@@ -497,8 +313,8 @@
   }
 
   function checkClock() {
-    if (G.minutes >= DAY) { endDay(true); return true; }
-    if (!G.closingWarned && G.minutes >= DAY - 40) { G.closingWarned = true; think(THOUGHTS.closing); }
+    if (G.minutes >= G.day) { endDay(true); return true; }
+    if (!G.closingWarned && G.minutes >= G.day - 40) { G.closingWarned = true; think(THOUGHTS.closing); }
     if (!G.lateWarned && G.minutes >= 330 && !G.bought.goat && G.list.includes('goat') && G.shops.some((s) => KEEPERS[s.id].kind === 'farmer' && s.stock)) { G.lateWarned = true; think(THOUGHTS.late); }
     return false;
   }
@@ -520,7 +336,7 @@
     const e = pick(opts);
     G.used.add(e);
     const targets = [];
-    for (const s of G.shops) for (const it of s.sells) if (need.includes(it) && s !== toShop && !(KEEPERS[s.id].stock && !s.stock)) targets.push({ s, it });
+    for (const s of G.shops) for (const it of s.sells) if (need.includes(it) && s !== toShop && !soldOut(s)) targets.push({ s, it });
     if (e === 'cow') { addLine('event', L(EVENTS.cow)); advance(10); audio.moo(); return; }
     if (!targets.length) return;
     const { s, it } = pick(targets), ls = s.listings[it], st = G.items[it].step;
@@ -543,7 +359,8 @@
     if (busy || state !== 'play') return;
     voice.stop();
     homeConfirm = false;
-    if (shop === curShop && shop.tole === G.tole && shop.pos === G.pos) { if (view === 'map') view = 'lane'; enterShop(curShop, true); renderPanel(); return; }
+    const arrived = () => { G.route = G.route.filter((x) => x !== shop); };
+    if (shop === curShop && isHere(shop)) { arrived(); enterShop(shop, true); renderPanel(); return; }
     busy = true;
     const mins = walkMin(shop);
     if (shop.tole === G.tole) { // next door: walk along the street
@@ -568,7 +385,7 @@
     advance(mins);
     G.tole = shop.tole; G.pos = shop.pos;
     camX = playerWX() - W / 2;
-    G.route = G.route.filter((x) => x !== shop);
+    arrived();
     lines = [];
     laneEvent(shop);
     flushNews();
@@ -584,14 +401,13 @@
   function enterShop(shop, again) {
     curShop = shop; curItem = null; view = 'shop';
     audio.setScene('shop');
-    const K = KEEPERS[shop.id];
-    if (!shop.met) { shop.met = true; addLine('say', L(K.greet), shop); }
+    if (!shop.met) { shop.met = true; addLine('say', L(KEEPERS[shop.id].greet), shop); }
     else if (!again) addLine('say', L(LINES.nothing), shop);
     coach('shop');
     if (G.minutes < shop.kickedUntil) { say(shop, LINES.kicked); return; }
     if (G.minutes < shop.bohaniAt && !shop.chatted && Math.random() < 0.7) addLine('tell', fill(L(LINES.noBohaniTell), { name: kname(shop) }));
     const here = shop.sells.filter((it) => needed().includes(it));
-    if (K.stock && !shop.stock && here.length) { say(shop, LINES.noneLeft); return; }
+    if (soldOut(shop) && here.length) { say(shop, LINES.noneLeft); return; }
     if (here.length === 1) selectItem(here[0], true);
   }
 
@@ -608,8 +424,18 @@
     const st = G.items[it].step;
     offerVal = ls.lastOffer ? ls.lastOffer + st : niceDown(ls.ask * 0.55, st);
     clampOffer();
-    if (!quiet) { if (checkClock()) return; renderPanel(); }
-    else checkClock();
+    flushNews();
+    if (checkClock()) return;
+    closeIfSoldOut();
+    if (!quiet) renderPanel();
+  }
+
+  // Other customers buy goats while you talk: if the last one goes, there is nothing left to haggle over.
+  function closeIfSoldOut() {
+    if (view !== 'haggle' || !soldOut(curShop)) return;
+    addLine('say', L(LINES.soldOut), curShop);
+    curItem = null;
+    view = 'shop';
   }
 
   async function act(meText, fn) {
@@ -624,16 +450,16 @@
     busy = false;
     flushNews();
     if (checkClock()) return;
-    if (state === 'play') renderPanel();
+    closeIfSoldOut();
+    renderPanel();
   }
 
   function tellAndThink(shop, ls) {
-    const K = KEEPERS[shop.id], f = floorOf(shop, ls), gap = (ls.ask - f) / ls.ask;
-    const low = ls.patience <= Math.max(1, Math.round(ls.pmax * 0.34));
-    if (low) { addLine('tell', fill(pick(L(TELLS.annoyed)), { name: kname(shop) })); return; }
+    const K = KEEPERS[shop.id], read = readKeeper(shop, ls);
+    if (read.low) { addLine('tell', fill(pick(L(TELLS.annoyed)), { name: kname(shop) })); return; }
     if (K.kind === 'poker') { if (Math.random() < 0.6) addLine('tell', fill(pick(L(TELLS.poker)), { name: kname(shop) })); return; }
     if (Math.random() < 0.22) return;
-    let band = gap < 0.06 ? 'near' : gap < 0.16 ? 'mid' : 'far';
+    let band = read.band;
     if (K.kind === 'cunning' && band === 'near' && Math.random() < 0.4) band = 'mid';
     addLine('tell', fill(pick(L(TELLS[band])), { name: kname(shop) }));
     if (band !== 'mid' && Math.random() < 0.3) think(THOUGHTS[band]);
@@ -763,7 +589,7 @@
   function goHome() {
     if (busy) return;
     const miss = needed();
-    if (miss.length && !homeConfirm && G.minutes < DAY) {
+    if (miss.length && !homeConfirm && G.minutes < G.day) {
       homeConfirm = true;
       think({ ne: fill(TEXT.ne.homeWarn, { list: miss.map((x) => ITEMS[x].name.ne).join(', ') }), en: fill(TEXT.en.homeWarn, { list: miss.map((x) => ITEMS[x].name.en).join(', ') }) });
       renderPanel();
@@ -795,7 +621,7 @@
     ui.overTitle.lang = shared.lang;
     const missNames = miss.map(iname).join(', ');
     ui.overSub.textContent = (closed ? t('closed') + ' ' : '') + (miss.length ? fill(L(ENDINGS.scold.sub), { list: missNames }) : pass ? fill(L(ENDINGS[kind].sub), { s: num(saved) }) : fill(t('failSub'), { s: num(saved), t: num(G.target) }));
-    ui.overThought.textContent = L(miss.includes('goat') ? AAMA.goat : AAMA[stars]);
+    ui.overThought.textContent = L(miss.includes('goat') ? AAMA.goat : !miss.length && !pass ? AAMA.short : AAMA[stars]);
     ui.stars.innerHTML = [1, 2, 3].map((i) => `<span class="${i <= stars ? 'on' : ''}">${icon('star')}</span>`).join('');
     ui.stars.setAttribute('aria-label', `${stars}/3`);
     const scale = LV.stars[2] * 1.15;
@@ -971,7 +797,6 @@
     return clamp(top, H * 0.36, H);
   }
 
-
   function playerPos() {
     if (!G) return 4;
     if (walkAnim) return lerp(walkAnim.from, walkAnim.to, ease(clamp(walkAnim.t / walkAnim.dur, 0, 1)));
@@ -982,7 +807,7 @@
   const laneN = () => Math.max(1, toleShops(laneTole()).length || 3);
 
   function skyColors() {
-    const k = G ? G.minutes / DAY : 0.3;
+    const k = G ? G.minutes / G.day : 0.3;
     const top = k < 0.6 ? '#4f9be6' : k < 0.85 ? '#5a86d0' : '#3d4f9a';
     const bot = k < 0.5 ? '#cfe8ff' : k < 0.8 ? '#ffe2b0' : '#ffad6b';
     return [top, bot];
@@ -1102,6 +927,7 @@
   let vpY = 0;
   const depthS = (y) => 1 + (y - gy) / (gy - vpY);
   const projX = (wx, sc) => W / 2 + (wx - camX - W / 2) * sc;
+  const onScreen = (x, s) => x >= -s && x <= W + s;
   function drawStreet(y0, cam, vy) {
     const pat = streetPattern(), d = y0 - vy, Zc = d * 2.2, step = 3, yEnd = Math.min(H, (sidebar || state !== 'play' ? H : VHs) + 12);
     ctx.fillStyle = '#5a3524'; ctx.fillRect(0, y0, W, H - y0);
@@ -1218,14 +1044,15 @@
       w.x += w.dir * w.sp * dt;
       if (w.x > n + 3) w.x = -6; if (w.x < -6) w.x = n + 3;
       const y = gy + vh * (0.03 + w.row * 0.05), sc = depthS(y);
-      actors.push({ y, draw: () => drawPerson(w, projX(w.x * SW, sc), y, gy * 0.15 * sc * w.h * (w.type === 'kid' ? 0.68 : 1), time * 7 * w.sp * 4 + w.ph, true) });
+      const x = projX(w.x * SW, sc), s = gy * 0.15 * sc * w.h * (w.type === 'kid' ? 0.68 : 1);
+      if (onScreen(x, s)) actors.push({ y, draw: () => drawPerson(w, x, y, s, time * 7 * w.sp * 4 + w.ph, true) });
     }
     for (const b of bikes) {
       b.x += b.dir * b.sp * dt;
       if (b.x > n + 4) b.x = -7; if (b.x < -7) b.x = n + 4;
       if (TT.open) continue;
-      const y = gy + vh * 0.15, sc = depthS(y);
-      actors.push({ y, draw: () => drawBike(b, projX(b.x * SW, sc), y, gy * 0.2 * sc) });
+      const y = gy + vh * 0.15, sc = depthS(y), x = projX(b.x * SW, sc), s = gy * 0.2 * sc;
+      if (onScreen(x, s)) actors.push({ y, draw: () => drawBike(b, x, y, s, time) });
     }
     if (state === 'play' && G) {
       const py = gy + vh * 0.11, sc = depthS(py), px = projX(playerWX(), sc);
@@ -1241,7 +1068,7 @@
     for (const a of actors) a.draw();
 
     // time of day: warm afternoon, orange evening
-    const k = G ? G.minutes / DAY : 0.35;
+    const k = G ? G.minutes / G.day : 0.35;
     ctx.fillStyle = k < 0.5 ? 'rgba(255,236,200,0.05)' : k < 0.8 ? `rgba(255,190,110,${(0.06 + (k - 0.5) * 0.25).toFixed(3)})` : `rgba(255,120,60,${(0.14 + (k - 0.8) * 0.5).toFixed(3)})`;
     ctx.fillRect(0, 0, W, H);
     miniRect = null;
@@ -1331,15 +1158,14 @@
     }
     mapHits = full ? [] : mapHits;
     if (G) for (const s of G.shops) {
-      const [x, y] = pinXY(s, f, full), use = useful(s), out = KEEPERS[s.id].stock && !s.stock;
+      const [x, y] = pinXY(s, f, full), use = useful(s), out = soldOut(s);
       if (full) { // each shop is a small day-cell: the walk in minutes is its numeral; red cells sell what you need
         const T = TOLE[s.tole], r = pinR(f);
         ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(T.x), Y(T.y)); ctx.lineTo(x, y); ctx.stroke();
         if (mapSel === s) { ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(x - r - 5, y - r - 5, r * 2 + 10, r * 2 + 10); }
         ctx.fillStyle = use && !out ? RED : PAPER; ctx.fillRect(x - r, y - r, r * 2, r * 2);
         ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(x - r, y - r, r * 2, r * 2);
-        const here = s.tole === G.tole && s.pos === G.pos;
-        if (here) { ctx.fillStyle = use && !out ? '#ffffff' : INK; ctx.fillRect(x - r * 0.3, y - r * 0.3, r * 0.6, r * 0.6); }
+        if (isHere(s)) { ctx.fillStyle = use && !out ? '#ffffff' : INK; ctx.fillRect(x - r * 0.3, y - r * 0.3, r * 0.6, r * 0.6); }
         else mapLabel(digits(walkMin(s)), x, y + r * 0.42, Math.round(r * 1.15), use && !out ? '#ffffff' : INK, 800, true);
         if (out) { ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.stroke(); }
         const ri = G.route.indexOf(s);
@@ -1429,18 +1255,18 @@
     const K = KEEPERS[shop.id], w = SW, gf = gy * 0.26, ex = shopExpr(shop);
     const street = !K.sign;
     if (!street) {
-      drawKeeper(x + w * 0.32, gy - gf * 0.13, gf * 0.068, K, ex);
+      drawKeeper(x + w * 0.32, gy - gf * 0.13, gf * 0.068, K, ex, time);
       ctx.fillStyle = '#5b3a26'; ctx.fillRect(x + w * 0.02, gy - gf * 0.13, w * 0.96, gf * 0.13);
       ctx.fillStyle = '#7a5032'; ctx.fillRect(x + w * 0.02, gy - gf * 0.13, w * 0.96, 2);
       if (K.stock) for (let k = 0; k < shop.stock; k++) drawGoat(x + w * (0.3 + k * 0.24), gy + vh * 0.03, gf * 0.26, k % 2 === 0, k === 2 ? '#3e2723' : k === 1 ? '#f2ede4' : '#8d6e63', 0);
-      else shop.sells.slice(0, 3).forEach((it, k) => { drawItem(it, x + w * (0.56 + k * 0.15), gy - gf * 0.13, gf * 0.2); if (k === 0) drawItem(it, x + w * 0.12, gy - gf * 0.13, gf * 0.18); });
+      else shop.sells.slice(0, 3).forEach((it, k) => { drawItem(it, x + w * (0.56 + k * 0.15), gy - gf * 0.13, gf * 0.2, time); if (k === 0) drawItem(it, x + w * 0.12, gy - gf * 0.13, gf * 0.18, time); });
     } else if (K.cat === 'street') {
       ctx.fillStyle = '#8d2f2f'; ctx.fillRect(x + w * 0.1, gy + vh * 0.005, w * 0.8, vh * 0.025);
-      drawKeeper(x + w * 0.3, gy + vh * 0.005, gf * 0.075, K, ex);
-      drawItem('fruit', x + w * 0.62, gy + vh * 0.025, gf * 0.3);
-      if (shop.sells.includes('tika')) drawItem('tika', x + w * 0.84, gy + vh * 0.025, gf * 0.2);
+      drawKeeper(x + w * 0.3, gy + vh * 0.005, gf * 0.075, K, ex, time);
+      drawItem('fruit', x + w * 0.62, gy + vh * 0.025, gf * 0.3, time);
+      if (shop.sells.includes('tika')) drawItem('tika', x + w * 0.84, gy + vh * 0.025, gf * 0.2, time);
     } else {
-      drawKeeper(x + w * 0.22, gy + vh * 0.01, gf * 0.08, K, ex);
+      drawKeeper(x + w * 0.22, gy + vh * 0.01, gf * 0.08, K, ex, time);
       for (let k = 0; k < shop.stock; k++) drawGoat(x + w * (0.5 + k * 0.24), gy + vh * 0.04, gf * 0.26, k % 2 === 1, k === 1 ? '#5d4037' : '#f2ede4', 0);
     }
     if (state === 'play' && G && shop.pos === G.pos && !walkAnim) {
@@ -1458,166 +1284,6 @@
     return { type: voice.me === 'm' ? 'man' : 'woman', dir: playerDir, skin: '#b07a52', top: '#1f6fd1', bottom: '#263238', shawl: '#f5c518', topi: false, jhola: true };
   }
 
-  function drawPerson(o, x, y, s, ph, moving) {
-    if (x < -s || x > W + s) return;
-    const porter = o.type === 'porter', old = o.type === 'old', kid = o.type === 'kid';
-    const long = o.type === 'woman' || o.type === 'sari';
-    const lean = porter ? 0.25 : old ? 0.1 : 0;
-    const sw = moving ? Math.sin(ph) : 0;
-    ctx.save(); ctx.translate(x, y); if (o.dir < 0) ctx.scale(-1, 1);
-    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.17, s * 0.03, 0, 0, TAU); ctx.fill();
-    const hipY = -s * 0.47, lw = s * (kid ? 0.07 : 0.062);
-    ctx.lineCap = 'round';
-    for (const k of [-1, 1]) {
-      const legCol = o.type === 'sari' ? o.skin : o.bottom;
-      ctx.strokeStyle = k < 0 ? shadeHex(legCol, -0.3) : legCol;
-      ctx.lineWidth = lw;
-      const fx = Math.sin(sw * 0.4 * k) * s * 0.42;
-      ctx.beginPath(); ctx.moveTo(0, hipY); ctx.lineTo(fx, -s * 0.025); ctx.stroke();
-      ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.ellipse(fx + s * 0.025, -s * 0.014, s * 0.045, s * 0.018, 0, 0, TAU); ctx.fill();
-    }
-    if (o.type === 'sari') {
-      ctx.fillStyle = o.top; poly([[-s * 0.11, hipY - s * 0.02], [s * 0.12, hipY - s * 0.02], [s * 0.15 + sw * s * 0.03, -s * 0.04], [-s * 0.14 + sw * s * 0.03, -s * 0.04]]);
-      ctx.fillStyle = '#e8b923'; ctx.fillRect(-s * 0.14, -s * 0.06, s * 0.29, s * 0.02);
-    }
-    ctx.translate(0, hipY); ctx.rotate(lean);
-    const tw = s * (kid ? 0.17 : 0.2), th = s * 0.36;
-    const armSw = sw * 0.45, shY = -th + s * 0.035;
-    ctx.strokeStyle = shadeHex(o.top, -0.3); ctx.lineWidth = lw * 0.9;
-    ctx.beginPath(); ctx.moveTo(0, shY); ctx.lineTo(Math.sin(-armSw) * s * 0.3, shY + Math.cos(armSw) * s * 0.3); ctx.stroke();
-    if (porter) { // doko basket on the back, strap (namlo) round the forehead
-      ctx.fillStyle = '#a07842';
-      poly([[-tw * 0.4, -th * 0.05], [-tw * 0.75, -th * 0.05], [-tw * 1.5, -th * 1.25], [-tw * 0.35, -th * 1.25]]);
-      ctx.strokeStyle = 'rgba(70,45,20,0.6)'; ctx.lineWidth = 1;
-      for (let k = 1; k < 6; k++) { const yy = -th * 0.05 - (k * th * 1.2) / 6; ctx.beginPath(); ctx.moveTo(-tw * (0.4 + 0.03 * k), yy); ctx.lineTo(-tw * (0.75 + 0.15 * k), yy); ctx.stroke(); }
-      ctx.fillStyle = '#d7ccc8'; ctx.beginPath(); ctx.ellipse(-tw * 0.95, -th * 1.3, tw * 0.6, th * 0.18, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#8d6e63'; ctx.beginPath(); ctx.ellipse(-tw * 0.75, -th * 1.42, tw * 0.35, th * 0.14, 0.2, 0, TAU); ctx.fill();
-    }
-    ctx.fillStyle = o.top; rr(-tw / 2, -th, tw, th + (long ? s * 0.16 : s * 0.02), s * 0.05); ctx.fill();
-    const tg = ctx.createLinearGradient(-tw / 2, 0, tw / 2, 0);
-    tg.addColorStop(0, 'rgba(255,255,255,0.12)'); tg.addColorStop(1, 'rgba(0,0,0,0.22)');
-    ctx.fillStyle = tg; rr(-tw / 2, -th, tw, th + (long ? s * 0.16 : s * 0.02), s * 0.05); ctx.fill();
-    if (long) { ctx.fillStyle = o.shawl; poly([[-tw * 0.5, -th * 0.95], [-tw * 0.1, -th], [tw * 0.5, -th * 0.35], [tw * 0.5, -th * 0.15]]); }
-    if (o.jhola) { ctx.strokeStyle = '#7a1f1f'; ctx.lineWidth = Math.max(1, s * 0.012); ctx.beginPath(); ctx.moveTo(-tw * 0.4, -th); ctx.lineTo(tw * 0.35, -th * 0.15); ctx.stroke(); drawDhaka(tw * 0.15, -th * 0.2, s * 0.12, s * 0.11); }
-    ctx.strokeStyle = shadeHex(o.top, -0.1); ctx.lineWidth = lw * 0.9;
-    const hx = Math.sin(armSw) * s * 0.3, hy2 = shY + Math.cos(armSw) * s * 0.3;
-    ctx.beginPath(); ctx.moveTo(0, shY); ctx.lineTo(hx, hy2); ctx.stroke();
-    ctx.fillStyle = o.skin; circle(hx, hy2, lw * 0.55);
-    // head
-    const hy = -th - s * 0.09, hr = s * (kid ? 0.085 : 0.072);
-    ctx.fillStyle = o.skin; ctx.fillRect(-s * 0.018, -th - s * 0.03, s * 0.036, s * 0.04);
-    circle(s * 0.01, hy, hr);
-    ctx.fillStyle = 'rgba(60,25,10,0.18)'; ctx.beginPath(); ctx.arc(s * 0.01, hy, hr, -0.3 * Math.PI, 0.6 * Math.PI); ctx.fill();
-    const hair = old ? '#d6d6d6' : '#17100b';
-    ctx.fillStyle = hair;
-    if (long) { ctx.beginPath(); ctx.arc(s * 0.005, hy - hr * 0.1, hr * 1.04, Math.PI * 0.75, Math.PI * 1.95); ctx.fill(); circle(-hr * 0.95, hy + hr * 0.1, hr * 0.45); }
-    else { ctx.beginPath(); ctx.arc(s * 0.005, hy - hr * 0.15, hr * 1.02, Math.PI * 0.95, Math.PI * 1.98); ctx.fill(); }
-    if (o.topi) { ctx.save(); ctx.beginPath(); ctx.moveTo(-hr * 0.95, hy - hr * 0.45); ctx.lineTo(hr * 1.05, hy - hr * 0.45); ctx.lineTo(hr * 0.8, hy - hr * 1.35); ctx.lineTo(-hr * 0.7, hy - hr * 1.25); ctx.closePath(); ctx.clip(); drawDhaka(-hr, hy - hr * 1.4, hr * 2.1, hr); ctx.restore(); }
-    if (porter) { ctx.strokeStyle = '#6d4c2f'; ctx.lineWidth = Math.max(1.2, s * 0.012); ctx.beginPath(); ctx.moveTo(hr * 0.7, hy - hr * 0.5); ctx.lineTo(-tw * 1.2, -th * 1.15); ctx.stroke(); }
-    ctx.fillStyle = '#1b120c'; circle(s * 0.045, hy - hr * 0.1, Math.max(0.8, hr * 0.12));
-    ctx.restore();
-  }
-
-  function drawBike(b, x, y, s) {
-    if (x < -s || x > W + s) return;
-    ctx.save(); ctx.translate(x, y); if (b.dir < 0) ctx.scale(-1, 1);
-    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.5, s * 0.05, 0, 0, TAU); ctx.fill();
-    const wr = s * 0.16;
-    for (const wx of [-s * 0.32, s * 0.34]) {
-      ctx.fillStyle = '#1b1b1b'; circle(wx, -wr, wr);
-      ctx.fillStyle = '#9e9e9e'; circle(wx, -wr, wr * 0.45);
-      ctx.strokeStyle = '#616161'; ctx.lineWidth = 1;
-      for (let k = 0; k < 3; k++) { const a = time * 14 + (k * TAU) / 3; ctx.beginPath(); ctx.moveTo(wx, -wr); ctx.lineTo(wx + Math.cos(a) * wr * 0.8, -wr + Math.sin(a) * wr * 0.8); ctx.stroke(); }
-    }
-    ctx.fillStyle = b.col;
-    poly([[-s * 0.35, -wr * 1.3], [s * 0.05, -wr * 1.6], [s * 0.3, -wr * 2.2], [s * 0.38, -wr * 1.4], [s * 0.1, -wr * 0.9], [-s * 0.3, -wr * 0.9]]);
-    ctx.fillStyle = '#212121'; rr(-s * 0.3, -wr * 1.75, s * 0.32, wr * 0.35, wr * 0.15); ctx.fill();
-    ctx.fillStyle = '#fff59d'; circle(s * 0.38, -wr * 1.9, wr * 0.18);
-    ctx.strokeStyle = '#424242'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(s * 0.3, -wr * 2.2); ctx.lineTo(s * 0.22, -wr * 2.8); ctx.stroke();
-    // rider
-    ctx.strokeStyle = b.pants; ctx.lineWidth = s * 0.06; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-s * 0.1, -wr * 1.9); ctx.lineTo(s * 0.08, -wr * 1.5); ctx.lineTo(s * 0.06, -wr * 0.6); ctx.stroke();
-    ctx.fillStyle = b.shirt; rr(-s * 0.17, -wr * 4.0, s * 0.15, wr * 2.2, s * 0.04); ctx.fill();
-    ctx.strokeStyle = b.shirt; ctx.lineWidth = s * 0.05; ctx.beginPath(); ctx.moveTo(-s * 0.08, -wr * 3.6); ctx.lineTo(s * 0.2, -wr * 2.8); ctx.stroke();
-    ctx.fillStyle = b.helmet; circle(-s * 0.08, -wr * 4.45, s * 0.075);
-    ctx.fillStyle = 'rgba(30,30,40,0.8)'; ctx.fillRect(-s * 0.04, -wr * 4.6, s * 0.05, s * 0.05);
-    ctx.restore();
-  }
-
-  // ----- Goods -----
-  function drawItem(id, x, y, s) {
-    ctx.save();
-    switch (id) {
-      case 'rice': {
-        ctx.fillStyle = '#e9dcc0'; rr(x - s * 0.45, y - s, s * 0.9, s, s * 0.25); ctx.fill();
-        ctx.fillStyle = '#c62828'; ctx.fillRect(x - s * 0.45, y - s * 0.55, s * 0.9, s * 0.08); ctx.fillRect(x - s * 0.45, y - s * 0.35, s * 0.9, s * 0.05);
-        ctx.fillStyle = '#d6c7a6'; poly([[x - s * 0.2, y - s], [x + s * 0.2, y - s], [x + s * 0.1, y - s * 1.15], [x - s * 0.1, y - s * 1.15]]);
-        break;
-      }
-      case 'spice': {
-        ctx.fillStyle = '#6d4c41'; ctx.fillRect(x - s * 0.6, y - s * 0.12, s * 1.2, s * 0.12);
-        [['#c62828', -0.38], ['#f9a825', 0], ['#795548', 0.38]].forEach(([c, o]) => { ctx.fillStyle = c; poly([[x + o * s - s * 0.2, y - s * 0.12], [x + o * s + s * 0.2, y - s * 0.12], [x + o * s, y - s * 0.6]]); });
-        break;
-      }
-      case 'tika': {
-        [['#d50000', -0.25], ['#f5f0e6', 0.25]].forEach(([c, o]) => {
-          ctx.fillStyle = '#b08d57'; ctx.beginPath(); ctx.ellipse(x + o * s, y - s * 0.15, s * 0.22, s * 0.15, 0, 0, Math.PI); ctx.fill();
-          ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x + o * s, y - s * 0.17, s * 0.2, s * 0.12, 0, Math.PI, TAU); ctx.fill();
-        });
-        break;
-      }
-      case 'fruit': {
-        ctx.fillStyle = '#8d6e63'; ctx.beginPath(); ctx.ellipse(x, y - s * 0.2, s * 0.55, s * 0.25, 0, 0, Math.PI); ctx.fill();
-        [['#fb8c00', -0.25, 0.32], ['#e53935', 0.05, 0.38], ['#fb8c00', 0.3, 0.3], ['#fdd835', -0.05, 0.55]].forEach(([c, o, h]) => { ctx.fillStyle = c; circle(x + o * s, y - h * s, s * 0.17); });
-        break;
-      }
-      case 'brass': {
-        ctx.fillStyle = '#b8860b'; ctx.beginPath(); ctx.ellipse(x, y - s * 0.12, s * 0.55, s * 0.13, 0, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#e8b923'; ctx.beginPath(); ctx.ellipse(x, y - s * 0.15, s * 0.46, s * 0.09, 0, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#d4a017'; rr(x - s * 0.18, y - s * 0.75, s * 0.36, s * 0.5, s * 0.15); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(x - s * 0.1, y - s * 0.7, s * 0.05, s * 0.35);
-        break;
-      }
-      case 'cards': {
-        for (let k = -2; k <= 1; k++) {
-          ctx.save(); ctx.translate(x, y - s * 0.1); ctx.rotate(k * 0.22 + 0.1);
-          ctx.fillStyle = '#fafafa'; rr(-s * 0.15, -s * 0.55, s * 0.3, s * 0.45, 2); ctx.fill();
-          ctx.strokeStyle = '#999'; ctx.lineWidth = 0.6; ctx.stroke();
-          ctx.fillStyle = k % 2 ? '#c62828' : '#212121'; circle(0, -s * 0.38, s * 0.05);
-          ctx.restore();
-        }
-        break;
-      }
-      case 'kite': {
-        drawKite(x, y - s * 0.75, s * 0.4, '#e23b3b', '#f5c518', time, true);
-        ctx.fillStyle = '#8d6e63'; rr(x + s * 0.25, y - s * 0.35, s * 0.3, s * 0.35, 3); ctx.fill();
-        ctx.fillStyle = '#eeeeee'; ctx.fillRect(x + s * 0.28, y - s * 0.28, s * 0.24, s * 0.2);
-        break;
-      }
-      case 'daura': {
-        ['#efe8d8', '#e3dac6', '#f5efe2'].forEach((c, k) => { ctx.fillStyle = c; rr(x - s * 0.5, y - s * 0.22 * (k + 1), s, s * 0.2, 3); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.stroke(); });
-        ctx.fillStyle = '#5d4037'; ctx.fillRect(x - s * 0.1, y - s * 0.66, s * 0.2, s * 0.2);
-        break;
-      }
-      case 'sari': {
-        ['#ad1457', '#d81b60', '#c2185b'].forEach((c, k) => { ctx.fillStyle = c; rr(x - s * 0.5, y - s * 0.22 * (k + 1), s, s * 0.2, 3); ctx.fill(); ctx.fillStyle = '#e8b923'; ctx.fillRect(x - s * 0.5, y - s * 0.22 * (k + 1) + s * 0.15, s, s * 0.04); });
-        break;
-      }
-      case 'shoes': {
-        for (const o of [-0.22, 0.22]) { ctx.fillStyle = '#3e2723'; rr(x + o * s - s * 0.2, y - s * 0.28, s * 0.42, s * 0.26, s * 0.12); ctx.fill(); ctx.fillStyle = '#1b1b1b'; ctx.fillRect(x + o * s - s * 0.2, y - s * 0.06, s * 0.44, s * 0.06); }
-        break;
-      }
-      case 'topi': {
-        ctx.save(); ctx.beginPath(); ctx.moveTo(x - s * 0.45, y); ctx.lineTo(x + s * 0.45, y); ctx.lineTo(x + s * 0.35, y - s * 0.5); ctx.lineTo(x - s * 0.3, y - s * 0.45); ctx.closePath(); ctx.clip();
-        drawDhaka(x - s * 0.45, y - s * 0.5, s * 0.9, s * 0.5); ctx.restore();
-        break;
-      }
-      case 'goat': drawGoat(x, y, s * 1.2, false, '#f2ede4', 0); break;
-      default: break;
-    }
-    ctx.restore();
-  }
-
   // ----- Shopkeepers -----
   function shopExpr(shop) {
     const ex = { mouth: 0.45, brow: 0, look: 0, sweat: false, crossed: false };
@@ -1633,94 +1299,12 @@
     if (fx.some((f) => f.kind === 'stamp')) return { ...ex, mouth: 1 };
     if (fx.some((f) => f.kind === 'caught')) return { ...ex, mouth: -0.6, brow: -1, crossed: true };
     if (!ls || !ls.open) return ex;
-    const f = floorOf(shop, ls), gap = (ls.ask - f) / ls.ask;
-    const low = ls.patience <= Math.max(1, Math.round(ls.pmax * 0.34));
+    const { low, band } = readKeeper(shop, ls);
     if (K.kind === 'poker') return { ...ex, mouth: 0, brow: 0, crossed: low };
     if (low) return { ...ex, mouth: -0.5, brow: -0.8, crossed: true };
-    if (gap < 0.06) return { ...ex, mouth: K.kind === 'cunning' ? 0.4 : -0.1, brow: 0.6, sweat: K.kind !== 'cunning', look: 1 };
-    if (gap < 0.16) return { ...ex, mouth: 0.15, brow: 0.25 };
+    if (band === 'near') return { ...ex, mouth: K.kind === 'cunning' ? 0.4 : -0.1, brow: 0.6, sweat: K.kind !== 'cunning', look: 1 };
+    if (band === 'mid') return { ...ex, mouth: 0.15, brow: 0.25 };
     return { ...ex, mouth: 0.75 };
-  }
-
-  function drawKeeper(cx, base, r, K, ex, talk) {
-    const lk = K.look, fat = lk.fat || 1, sh = r * 1.65 * fat;
-    const headY = base - r * 3.25, bodyTop = base - r * 2.3;
-    // body
-    ctx.fillStyle = lk.body; rr(cx - sh, bodyTop, sh * 2, r * 3.2, r * 0.9); ctx.fill();
-    const bg = ctx.createLinearGradient(cx - sh, 0, cx + sh, 0);
-    bg.addColorStop(0, 'rgba(255,255,255,0.1)'); bg.addColorStop(1, 'rgba(0,0,0,0.25)');
-    ctx.fillStyle = bg; rr(cx - sh, bodyTop, sh * 2, r * 3.2, r * 0.9); ctx.fill();
-    if (lk.vest) { ctx.fillStyle = lk.vest; rr(cx - sh * 0.8, bodyTop + r * 0.2, sh * 0.62, r * 3, r * 0.3); ctx.fill(); rr(cx + sh * 0.18, bodyTop + r * 0.2, sh * 0.62, r * 3, r * 0.3); ctx.fill(); }
-    if (lk.shawl) { ctx.fillStyle = lk.shawl; poly([[cx - sh, bodyTop + r * 0.3], [cx - sh * 0.4, bodyTop], [cx + sh, bodyTop + r * 1.8], [cx + sh, bodyTop + r * 2.5]]); }
-    if (lk.tape) { ctx.strokeStyle = '#fdd835'; ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.beginPath(); ctx.moveTo(cx - r * 0.5, bodyTop); ctx.lineTo(cx - r * 0.6, bodyTop + r * 2); ctx.moveTo(cx + r * 0.5, bodyTop); ctx.lineTo(cx + r * 0.6, bodyTop + r * 2); ctx.stroke(); }
-    ctx.fillStyle = lk.skin; ctx.fillRect(cx - r * 0.3, headY + r * 0.7, r * 0.6, r * 0.5);
-    // arms
-    const sleeve = lk.vest ? lk.body : lk.body;
-    if (ex.crossed) {
-      ctx.fillStyle = sleeve; rr(cx - sh * 0.9, bodyTop + r * 0.9, sh * 1.8, r * 0.75, r * 0.37); ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.2)'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = lk.skin; circle(cx - sh * 0.55, bodyTop + r * 1.27, r * 0.24); circle(cx + sh * 0.55, bodyTop + r * 1.27, r * 0.24);
-    } else {
-      ctx.fillStyle = sleeve;
-      rr(cx - sh * 1.02, bodyTop + r * 0.35, r * 0.6, base - bodyTop - r * 0.35, r * 0.3); ctx.fill();
-      rr(cx + sh * 1.02 - r * 0.6, bodyTop + r * 0.35, r * 0.6, base - bodyTop - r * 0.35, r * 0.3); ctx.fill();
-      ctx.fillStyle = lk.skin; circle(cx - sh * 1.02 + r * 0.3, base - r * 0.05, r * 0.26); circle(cx + sh * 1.02 - r * 0.3, base - r * 0.05, r * 0.26);
-    }
-    // head
-    ctx.fillStyle = lk.skin; circle(cx - r * 0.95, headY + r * 0.05, r * 0.2); circle(cx + r * 0.95, headY + r * 0.05, r * 0.2);
-    circle(cx, headY, r);
-    const fg = ctx.createRadialGradient(cx - r * 0.35, headY - r * 0.35, r * 0.1, cx, headY, r * 1.05);
-    fg.addColorStop(0, 'rgba(255,230,200,0.22)'); fg.addColorStop(1, 'rgba(60,25,10,0.28)');
-    ctx.fillStyle = fg; circle(cx, headY, r);
-    ctx.strokeStyle = 'rgba(70,35,20,0.5)'; ctx.lineWidth = Math.max(1, r * 0.07);
-    ctx.beginPath(); ctx.moveTo(cx + r * 0.02, headY - r * 0.02); ctx.quadraticCurveTo(cx + r * 0.13, headY + r * 0.2, cx - r * 0.04, headY + r * 0.24); ctx.stroke();
-    // hair and hats
-    const hair = lk.hair === 'white' ? '#e0e0e0' : '#1b120c';
-    if (lk.hat === 'topi') {
-      ctx.save(); ctx.beginPath(); ctx.moveTo(cx - r * 0.9, headY - r * 0.5); ctx.lineTo(cx + r * 0.9, headY - r * 0.5); ctx.lineTo(cx + r * 0.72, headY - r * 1.3); ctx.lineTo(cx - r * 0.62, headY - r * 1.2); ctx.closePath(); ctx.clip();
-      drawDhaka(cx - r * 0.9, headY - r * 1.3, r * 1.8, r * 0.8); ctx.restore();
-    } else if (lk.hair === 'bun' || lk.hair === 'white') {
-      ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(cx, headY - r * 0.05, r * 1.02, Math.PI * 1.05, TAU * 0.985); ctx.fill();
-      circle(cx + r * 0.75, headY - r * 0.75, r * 0.38);
-    } else if (lk.hair === 'short') {
-      ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(cx, headY - r * 0.08, r * 1.02, Math.PI * 1.08, TAU * 0.98); ctx.fill();
-    } else if (lk.hair === 'cap') {
-      ctx.fillStyle = '#212121'; ctx.beginPath(); ctx.arc(cx, headY - r * 0.12, r * 1.03, Math.PI * 1.02, TAU * 0.995); ctx.fill();
-      ctx.fillRect(cx - r * 1.5, headY - r * 0.42, r * 0.7, r * 0.18);
-    } else if (lk.hair === 'bald') {
-      ctx.fillStyle = '#3e2c20'; ctx.beginPath(); ctx.ellipse(cx - r * 0.9, headY - r * 0.2, r * 0.18, r * 0.35, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx + r * 0.9, headY - r * 0.2, r * 0.18, r * 0.35, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.ellipse(cx - r * 0.3, headY - r * 0.65, r * 0.25, r * 0.12, -0.4, 0, TAU); ctx.fill();
-    } else if (lk.hair === 'spiky') {
-      ctx.fillStyle = hair;
-      for (let k = -3; k <= 3; k++) poly([[cx + k * r * 0.28 - r * 0.2, headY - r * 0.6], [cx + k * r * 0.28 + r * 0.2, headY - r * 0.6], [cx + k * r * 0.3, headY - r * 1.25 + Math.abs(k) * r * 0.08]]);
-    }
-    // eyes
-    const blink = (time + cx * 0.01) % 3.7 < 0.12;
-    const ey = headY - r * 0.05 + ex.look * r * 0.1;
-    ctx.fillStyle = '#1b120c';
-    for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(cx + d * r * 0.36, ey, r * 0.1, blink ? r * 0.02 : r * 0.12, 0, 0, TAU); ctx.fill(); }
-    if (lk.glasses) { ctx.strokeStyle = '#212121'; ctx.lineWidth = Math.max(1, r * 0.07); for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + d * r * 0.36, headY - r * 0.05, r * 0.24, 0, TAU); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(cx - r * 0.12, headY - r * 0.07); ctx.lineTo(cx + r * 0.12, headY - r * 0.07); ctx.stroke(); }
-    // brows
-    ctx.strokeStyle = lk.hair === 'white' || lk.whiteMustache ? '#bdbdbd' : '#1b120c'; ctx.lineWidth = Math.max(1.2, r * 0.09); ctx.lineCap = 'round';
-    const up = Math.max(0, ex.brow) * r * 0.14, down = Math.max(0, -ex.brow) * r * 0.14;
-    for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + d * r * 0.16, headY - r * 0.32 - up + down); ctx.lineTo(cx + d * r * 0.56, headY - r * 0.36 - up - down * 0.3); ctx.stroke(); }
-    // mouth
-    const my = headY + r * 0.45;
-    if (talk) {
-      const o = (Math.sin(time * 22) * 0.5 + 0.5) * r * 0.18 + r * 0.04;
-      ctx.fillStyle = '#5a1a14'; ctx.beginPath(); ctx.ellipse(cx, my, r * 0.2, o, 0, 0, TAU); ctx.fill();
-    } else {
-      ctx.strokeStyle = '#5a1a14'; ctx.lineWidth = Math.max(1.2, r * 0.08);
-      ctx.beginPath(); ctx.moveTo(cx - r * 0.28, my); ctx.quadraticCurveTo(cx, my + ex.mouth * r * 0.32, cx + r * 0.28, my); ctx.stroke();
-    }
-    if (lk.mustache) { ctx.fillStyle = lk.whiteMustache ? '#e0e0e0' : '#1b120c'; ctx.beginPath(); ctx.ellipse(cx - r * 0.17, my - r * 0.14, r * 0.2, r * 0.08, 0.25, 0, TAU); ctx.ellipse(cx + r * 0.17, my - r * 0.14, r * 0.2, r * 0.08, -0.25, 0, TAU); ctx.fill(); }
-    if (lk.stubble) { ctx.fillStyle = 'rgba(30,20,15,0.35)'; for (let k = 0; k < 14; k++) circle(cx + Math.cos(k * 0.45 + 0.3) * r * 0.6, headY + r * 0.3 + Math.sin(k * 1.7) * r * 0.25, Math.max(0.6, r * 0.03)); }
-    if (lk.tika) { ctx.fillStyle = '#d50000'; circle(cx, headY - r * 0.5, r * 0.08); }
-    if (lk.old) { ctx.strokeStyle = 'rgba(60,30,20,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - r * 0.35, headY - r * 0.55); ctx.lineTo(cx + r * 0.35, headY - r * 0.55); ctx.stroke(); }
-    if (ex.sweat) {
-      const sy = headY - r * 0.4 + ((time * 0.6) % 1) * r * 0.6;
-      ctx.fillStyle = '#8fd3ff'; ctx.beginPath(); ctx.moveTo(cx + r * 0.85, sy - r * 0.18); ctx.quadraticCurveTo(cx + r * 1.0, sy + r * 0.05, cx + r * 0.85, sy + r * 0.08); ctx.quadraticCurveTo(cx + r * 0.7, sy + r * 0.05, cx + r * 0.85, sy - r * 0.18); ctx.fill();
-    }
   }
 
   // ----- Inside a shop (close-up) -----
@@ -1767,7 +1351,7 @@
         ctx.fillStyle = SACHETS[Math.floor(R() * SACHETS.length)]; ctx.fillRect(x - bw / 2, y - bh, bw, bh);
         ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x + bw * 0.3, y - bh, bw * 0.2, bh);
         ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(x - bw * 0.35, y - bh * 0.7, bw * 0.6, bh * 0.2);
-      } else drawItem(items[k % items.length], x, y, sz);
+      } else drawItem(items[k % items.length], x, y, sz, time);
     };
     for (let row = 0; row < 3; row++) {
       const yb = by0 + (by1 - by0) * (0.3 + row * 0.2), above = yb < eyeY;
@@ -1850,7 +1434,7 @@
       sg.addColorStop(0, 'rgba(0,0,0,0.2)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = sg; ctx.fillRect(sx - r * 3.2, sy - r * 3.2, r * 6.4, r * 6.4);
     }
-    drawKeeper(kx, cy, r, K, haggleExpr(shop), talkT > 0);
+    drawKeeper(kx, cy, r, K, haggleExpr(shop), time, talkT > 0);
     if (outdoor) {
       if (K.stock) { // wooden fence of the goat pen, straw on the ground
         ctx.fillStyle = '#6d4c2f';
@@ -1877,7 +1461,7 @@
       if (gh > 10) {
         ctx.fillStyle = 'rgba(160,200,220,0.25)'; ctx.fillRect(gx, gyy, gw, gh);
         const n = Math.max(3, Math.floor(gw / (vh * 0.11)));
-        for (let k = 0; k < n; k++) drawItem(shop.sells[k % shop.sells.length], gx + (k + 0.5) * (gw / n), gyy + gh * 0.92, vh * 0.055);
+        for (let k = 0; k < n; k++) drawItem(shop.sells[k % shop.sells.length], gx + (k + 0.5) * (gw / n), gyy + gh * 0.92, vh * 0.055, time);
         ctx.fillStyle = 'rgba(255,255,255,0.25)'; poly([[gx + gw * 0.1, gyy], [gx + gw * 0.18, gyy], [gx + gw * 0.12, gyy + gh], [gx + gw * 0.04, gyy + gh]]);
         ctx.strokeStyle = '#b0bec5'; ctx.lineWidth = 2; ctx.strokeRect(gx, gyy, gw, gh);
       }
@@ -1886,7 +1470,7 @@
     if (K.stock) for (let k = 0; k < shop.stock; k++) drawGoat(ix + (k - (shop.stock - 1) / 2) * r * 2.6, cy + vh * 0.07, r * 2.1, k % 2 === 1, k === 1 ? '#5d4037' : '#f2ede4', 0);
     else {
       const oy2 = outdoor ? cy + vh * 0.01 : cy + vh * 0.035, list = curItem ? [[curItem, ix, r * 1.9]] : shop.sells.slice(0, 3).map((it, k) => [it, W * (0.6 + k * 0.14), r * 1.3]);
-      for (const [it, x, sz] of list) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(x + sz * 0.08, oy2, sz * 0.55, sz * 0.09, 0, 0, TAU); ctx.fill(); drawItem(it, x, oy2, sz); }
+      for (const [it, x, sz] of list) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(x + sz * 0.08, oy2, sz * 0.55, sz * 0.09, 0, 0, TAU); ctx.fill(); drawItem(it, x, oy2, sz, time); }
     }
 
     if (curItem && view === 'haggle') { // the price on the table, set like the day's numeral on a patro

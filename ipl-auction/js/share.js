@@ -20,7 +20,7 @@
     const anton = (s) => `${s}px Anton, Impact, sans-serif`;
     const mukta = (s, w = 800) => `${w} ${s}px Mukta, system-ui, sans-serif`;
     const T = d.team;
-    const accent = T.id === 'GT' ? T.c2 : T.c1;
+    const accent = IPLA.data.accentOf(T);
 
     // stage
     x.fillStyle = '#061136'; x.fillRect(0, 0, W, H);
@@ -67,7 +67,7 @@
       const name = p.name + (p.os ? ' ✈' : '');
       fit(x, name, 560, (s) => mukta(s), 42); x.fillText(name, 150, y);
       x.textAlign = 'right';
-      x.fillStyle = p.how === 'ret' ? '#a3a8c0' : '#f2c14e'; x.font = mukta(40);
+      x.fillStyle = p.how === 'ret' || p.how === 'kept' ? '#a3a8c0' : '#f2c14e'; x.font = mukta(40);
       x.fillText(p.price, W - 70, y);
       x.textAlign = 'left';
       y += 70;

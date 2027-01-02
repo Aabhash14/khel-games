@@ -10,7 +10,6 @@
   let ctx = null;
   let master = null;
   let noiseBuf = null;
-  let crowd = null;
   let muted = false;
   try { muted = localStorage.getItem('ipla.muted') === '1'; } catch { /* private mode */ }
 
@@ -150,17 +149,7 @@
 
   function tensionStart() {
     const c = ac(); if (!c || tens) return;
-    // drone: two detuned saws through a lowpass that opens with the price
-    const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 180; fl.Q.value = 6;
-    const g = c.createGain(); g.gain.value = 0.0001;
-    const o1 = c.createOscillator(); const o2 = c.createOscillator(); const o3 = c.createOscillator();
-    o1.type = 'sawtooth'; o2.type = 'sawtooth'; o3.type = 'sine';
-    o1.frequency.value = 55; o2.frequency.value = 55.6; o3.frequency.value = 880;
-    const g3 = c.createGain(); g3.gain.value = 0.0001;
-    o1.connect(fl); o2.connect(fl); fl.connect(g).connect(master);
-    o3.connect(g3).connect(master);
-    o1.start(); o2.start(); o3.start();
-    tens = { price: 0, bids: 0, level: 0, fl, g, o1, o2, o3, g3, nextBeat: c.currentTime + 0.1, nextRoll: c.currentTime + 0.1, timer: null };
+    tens = { bids: 0, level: 0, nextBeat: c.currentTime + 0.1, nextRoll: c.currentTime + 0.1, timer: null };
     tens.timer = setInterval(scheduler, 40);
   }
 
@@ -193,55 +182,16 @@
     tensionStart();
     if (!tens) return;
     const before = tens.level;
-    tens.price = price; tens.bids = bids;
+    tens.bids = bids;
     tens.level = tierOf(price);
-    const t = ctx.currentTime;
     const L = tens.level;
-    const f = 55 * Math.pow(2, Math.min(price, 3500) / 2500);
-    tens.o1.frequency.setTargetAtTime(f, t, 0.3);
-    tens.o2.frequency.setTargetAtTime(f * 1.012, t, 0.3);
-    tens.g.gain.setTargetAtTime(0.0001, t, 0.4); // low drone removed (too constant)
-    tens.fl.frequency.setTargetAtTime(180 + L * 260 + Math.min(bids, 30) * 10, t, 0.4);
-    tens.o3.frequency.setTargetAtTime(700 + Math.min(price, 3500) / 3, t, 0.5);
-    tens.g3.gain.setTargetAtTime(0.0001, t, 0.5); // high riser removed (too whiny)
-    heat(Math.min(1, 0.1 + L * 0.18 + Math.min(bids, 20) / 60));
     return L > before ? L : 0; // a tier crossed (caller plays the milestone)
   }
 
   function tensionOff() {
     if (!tens) return;
-    const T = tens; tens = null;
-    clearInterval(T.timer);
-    const t = ctx.currentTime;
-    T.g.gain.setTargetAtTime(0.0001, t, 0.15); T.g3.gain.setTargetAtTime(0.0001, t, 0.15);
-    setTimeout(() => { [T.o1, T.o2, T.o3].forEach((o) => { try { o.stop(); } catch { /* stopped */ } }); }, 700);
-  }
-
-  // ---------- crowd bed ----------
-  // The always-on crowd murmur was removed (players found the constant hiss irritating).
-  // crowdOn stays as a no-op so callers don't change; roars on fours, sixes and sales still play.
-  function crowdOn() {
-    return;
-    const c = ac(); if (!c || crowd) return;
-    const src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
-    const fl = c.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = 500; fl.Q.value = 0.7;
-    const g = c.createGain(); g.gain.value = 0.0001;
-    src.connect(fl).connect(g).connect(master);
-    src.start();
-    crowd = { src, fl, g };
-    heat(0);
-  }
-  function heat(h) {
-    if (!crowd) return;
-    crowd.g.gain.setTargetAtTime(0.025 + h * 0.14, ctx.currentTime, 0.25);
-    crowd.fl.frequency.setTargetAtTime(420 + h * 1000, ctx.currentTime, 0.3);
-  }
-  function crowdOff() {
-    tensionOff();
-    if (!crowd) return;
-    const { src, g } = crowd; crowd = null;
-    g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.2);
-    setTimeout(() => { try { src.stop(); } catch { /* already stopped */ } }, 800);
+    clearInterval(tens.timer);
+    tens = null;
   }
 
   // ---------- match sounds ----------
@@ -268,5 +218,5 @@
     for (let i = 0; i < 14; i++) hiss({ t: i * 0.07 + Math.random() * 0.05, a: 0.003, d: 0.05, v: 0.12 + Math.random() * 0.1, f: 1500 + Math.random() * 1500, q: 1.2 });
   }
 
-  IPLA.audio = { unlock, isMuted, setMuted, paddle, bell, gavel, sold, unsold, sting, tap, cheer, milestone, jump, drop, record, tension, tensionOff, crowdOn, heat, crowdOff, tierOf, dot, single, four, six, wicket, applause };
+  IPLA.audio = { unlock, isMuted, setMuted, paddle, bell, gavel, sold, unsold, sting, tap, cheer, milestone, jump, drop, record, tension, tensionOff, tierOf, dot, single, four, six, wicket, applause };
 })();

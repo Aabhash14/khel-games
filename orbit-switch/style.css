@@ -17,13 +17,14 @@ html, body {
   font-family: var(--font);
   overflow: hidden;
   overscroll-behavior: none;
-  touch-action: none;
+  touch-action: manipulation;
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-canvas { position: fixed; inset: 0; display: block; }
+/* pinch to zoom works on the menus; the play surface takes every finger itself */
+canvas { position: fixed; inset: 0; display: block; touch-action: none; }
 
 .overlay {
   position: fixed;
@@ -36,9 +37,10 @@ canvas { position: fixed; inset: 0; display: block; }
   padding: 24px 16px;
   text-align: center;
   background: radial-gradient(circle at center, rgba(7, 6, 15, 0.45), rgba(7, 6, 15, 0.88) 70%);
-  transition: opacity 0.25s ease;
+  transition: opacity 0.25s ease, visibility 0.25s;
 }
-.overlay.hidden { opacity: 0; pointer-events: none; }
+/* visibility keeps the faded-out buttons away from Tab and screen readers */
+.overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 
 h1 {
   font-size: clamp(44px, 12vw, 92px);
@@ -97,9 +99,9 @@ h1 span { display: block; color: var(--pink); text-shadow: 0 0 22px rgba(255, 61
 .btn:hover { box-shadow: 0 0 36px rgba(60, 242, 255, 0.8); }
 .btn:active { transform: scale(0.96); }
 .btn.ghost { background: transparent; color: var(--cyan); box-shadow: inset 0 0 0 2px var(--cyan); }
-.btn:focus-visible, #mute:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.btn:focus-visible, #mute:focus-visible, #lang:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
-#mute {
+#mute, #lang {
   position: fixed;
   z-index: 2;
   top: max(14px, env(safe-area-inset-top));
@@ -114,6 +116,10 @@ h1 span { display: block; color: var(--pink); text-shadow: 0 0 22px rgba(255, 61
   border-radius: 50%;
   cursor: pointer;
 }
+#lang { right: calc(max(14px, env(safe-area-inset-right)) + 54px); font: 800 15px/1 var(--font); }
+/* letter spacing breaks Devanagari's joined letters */
+html[lang="ne"] :is(p, button, span) { letter-spacing: 0; }
+html[lang="ne"] h1 span { letter-spacing: 0.08em; }
 #mute svg { width: 22px; height: 22px; fill: currentColor; }
 #mute .off { display: none; }
 #mute.muted .on { display: none; }

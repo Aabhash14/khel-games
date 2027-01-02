@@ -21,6 +21,8 @@
   // Meter: raw overlap rescaled so a scrambled pose reads low and the snap zone reads ~90-100%.
   const METER_FLOOR = 0.22, METER_CEIL = 0.66;
   const STORE_KEY = "umbra.v1";
+  const { t, n } = I18N;
+  const two = v => n(String(v).padStart(2, "0"));
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------------- persistence ---------------- */
@@ -304,7 +306,10 @@
     tween = null;
     state.level = i;
     const level = LEVELS[i];
-    if (sculpture) pivot.remove(sculpture.group);
+    if (sculpture) {
+      pivot.remove(sculpture.group);
+      for (const o of sculpture.group.children) { o.geometry.dispose(); o.material.dispose(); }
+    }
     sculpture = buildSculpture(level);
     pivot.add(sculpture.group);
 
@@ -324,11 +329,12 @@
 
     scramble(false);
     outlineState = { cells: state.targets[0].cells, solved: false, fade: 1 };
-    $("levelNo").textContent = String(i + 1).padStart(2, "0");
-    $("levelCount").textContent = String(LEVELS.length).padStart(2, "0");
+    paintLevelLine();
     renderSlots();
-    announce(`Sculpture ${i + 1}. Find ${level.word.length} letter${level.word.length > 1 ? "s" : ""}.`);
+    announce(level.word.length > 1 ? t("Sculpture {0}. Find {1} letters.", i + 1, level.word.length) : t("Sculpture {0}. Find 1 letter.", i + 1));
   }
+
+  const paintLevelLine = () => { $("levelLine").innerHTML = t('Sculpture <b id="levelNo">{0}</b> of <b id="levelCount">{1}</b>', two(state.level + 1), two(LEVELS.length)); };
 
   function scramble(animate = true) {
     let q, tries = 0;
@@ -367,26 +373,25 @@
       li.className = "slot" + (state.found[i] ? " found" : i === state.target ? " current" : "");
       if (state.found[i]) {
         li.appendChild(glyphEl(t.cells));
-        li.setAttribute("aria-label", `Letter ${i + 1}: ${t.letter}`);
+        li.setAttribute("aria-label", I18N.t("Letter {0}: {1}", i + 1, t.letter));
       } else {
         const q = document.createElement("span");
         q.className = "glyph-q";
         q.textContent = "?";
         li.appendChild(q);
-        li.setAttribute("aria-label", `Letter ${i + 1}: not found yet`);
+        li.setAttribute("aria-label", I18N.t("Letter {0}: not found yet", i + 1));
       }
       ol.appendChild(li);
     });
   }
 
   /* ---------------- matching ---------------- */
-  let lastMatch = 0;
+  let lastShown = 0;
   function evaluate() {
     if (!state.playing || state.busy) return;
     const t = state.targets[state.target];
     const live = rasterize(liveMask, pivot.quaternion);
     const m = iou(live, t.mask);
-    lastMatch = m;
     showMatch(m);
     const { q: best, angle } = nearestSolution(t);
     // After a snap, the player must leave the zone once before the next snap can fire.
@@ -404,9 +409,10 @@
   }
 
   function showMatch(raw) {
+    lastShown = raw;
     const m = raw >= 1 ? 1 : Math.min(0.99, Math.max(0, (raw - METER_FLOOR) / (METER_CEIL - METER_FLOOR)));
     const pct = Math.round(m * 100);
-    $("matchNum").textContent = String(pct).padStart(3, "0");
+    $("matchNum").textContent = n(String(pct).padStart(3, "0"));
     $("matchFill").style.width = pct + "%";
     document.querySelector(".meter").classList.toggle("hot", m > 0.72);
   }
@@ -424,7 +430,7 @@
       showMatch(1);
       chime(idx);
       renderSlots();
-      announce(`Found the letter ${state.targets[idx].letter}.`);
+      announce(t("Found the letter {0}.", state.targets[idx].letter));
       const next = state.targets.findIndex((_, i) => !state.found[i]);
       setTimeout(() => {
         if (gen !== state.gen) return;
@@ -440,8 +446,9 @@
   }
 
   function fadeOutlineTo(cells) {
-    const t0 = performance.now(), dur = reduceMotion ? 1 : 500;
+    const t0 = performance.now(), dur = reduceMotion ? 1 : 500, gen = state.gen;
     const step = now => {
+      if (gen !== state.gen) return; // level changed mid-fade
       const p = Math.min(1, (now - t0) / dur);
       if (p < 0.5) outlineState.fade = 1 - p * 2;
       else {
@@ -463,16 +470,12 @@
     if (i === LEVELS.length - 1) store.data.allDone = true;
     store.save();
 
-    const last = i === LEVELS.length - 1;
-    $("winEyebrow").textContent = last ? "Every word found" : "Word found";
+    winText = { i, secs, hints: state.hints, best: prev != null && secs < prev };
+    paintWin();
     const ww = $("winWord");
     ww.innerHTML = "";
     state.targets.forEach(t => ww.appendChild(glyphEl(t.cells)));
     ww.setAttribute("aria-label", LEVELS[i].word);
-    const hintTxt = state.hints ? ` · ${state.hints} hint${state.hints > 1 ? "s" : ""}` : " · no hints";
-    const bestTxt = prev != null && secs < prev ? " · new best" : "";
-    $("winStats").textContent = `Sculpture ${String(i + 1).padStart(2, "0")} · ${fmtTime(secs)}${hintTxt}${bestTxt}`;
-    $("nextBtn").textContent = last ? "Play again from the start" : "Next sculpture";
     state.playing = false;
     state.complete = true;
     const gen = state.gen;
@@ -481,24 +484,30 @@
       openOverlay("win");
       $("nextBtn").focus();
     }, reduceMotion ? 0 : 400);
-    announce(`Word found: ${LEVELS[i].word}.`);
+    announce(t("Word found: {0}.", LEVELS[i].word));
   }
 
-  const fmtTime = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  // the win card's text, kept so that it can be drawn again in the other language
+  let winText = null;
+  function paintWin() {
+    if (!winText) return;
+    const { i, secs, hints, best } = winText, last = i === LEVELS.length - 1;
+    $("winEyebrow").textContent = last ? t("Every word found") : t("Word found");
+    const hintTxt = !hints ? t("no hints") : hints > 1 ? t("{0} hints", hints) : t("1 hint");
+    $("winStats").textContent = [t("Sculpture {0}", two(i + 1)), fmtTime(secs), hintTxt, ...(best ? [t("new best")] : [])].join(" · ");
+    $("nextBtn").textContent = last ? t("Play again from the start") : t("Next sculpture");
+  }
+
+  const fmtTime = s => n(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
 
   /* ---------------- hint ---------------- */
   function hint() {
     if (!canInteract()) return;
-    const t = state.targets[state.target];
-    let best = null, bestAng = Infinity;
-    for (const ri of t.valid) {
-      const a = quatAngle(pivot.quaternion, CUBE_ROTS[ri].q);
-      if (a < bestAng) { bestAng = a; best = CUBE_ROTS[ri].q; }
-    }
+    const { q: best, angle } = nearestSolution(state.targets[state.target]);
     if (!best) return;
     state.hints++;
     state.armed = true;
-    const goal = pivot.quaternion.clone().slerp(best, bestAng > 1.2 ? 0.45 : 0.6);
+    const goal = pivot.quaternion.clone().slerp(best, angle > 1.2 ? 0.45 : 0.6);
     tweenTo(goal, reduceMotion ? 0 : 700, evaluate);
   }
 
@@ -667,8 +676,8 @@
       b.disabled = locked;
       b.className = (solved ? "solved" : "") + (i === state.level ? " current" : "");
       const word = solved ? lv.word : lv.word.replace(/./g, "·");
-      b.innerHTML = `<span class="num">${String(i + 1).padStart(2, "0")}</span><span class="w">${word}</span><span class="t">${solved ? fmtTime(store.data.best[i]) : locked ? "Locked" : lv.word.length + " letter" + (lv.word.length > 1 ? "s" : "")}</span>`;
-      b.setAttribute("aria-label", `Sculpture ${i + 1}${solved ? ", solved: " + lv.word : locked ? ", locked" : ""}`);
+      b.innerHTML = `<span class="num">${two(i + 1)}</span><span class="w">${word}</span><span class="t">${solved ? fmtTime(store.data.best[i]) : locked ? t("Locked") : lv.word.length > 1 ? t("{0} letters", lv.word.length) : t("1 letter")}</span>`;
+      b.setAttribute("aria-label", solved ? t("Sculpture {0}, solved: {1}", i + 1, lv.word) : locked ? t("Sculpture {0}, locked", i + 1) : t("Sculpture {0}", i + 1));
       b.addEventListener("click", () => {
         closeOverlay("levels");
         closeOverlay("win");
@@ -705,6 +714,11 @@
     store.save();
     syncSoundBtn();
     if (store.data.sound) { ensureAudio(); chime(0); }
+  });
+
+  I18N.onChange(() => {
+    paintLevelLine(); paintWin(); renderSlots(); showMatch(lastShown);
+    if (!$("levels").hidden) renderLevelGrid();
   });
 
   function announce(msg) { $("live").textContent = msg; }
@@ -753,7 +767,7 @@
   syncSoundBtn();
   const startLevel = Math.min(store.data.unlocked, LEVELS.length - 1);
   loadLevel(store.data.allDone ? 0 : startLevel);
-  showMatch(lastMatch = iou(rasterize(liveMask, pivot.quaternion), state.targets[0].mask));
+  showMatch(iou(rasterize(liveMask, pivot.quaternion), state.targets[0].mask));
   if (!store.data.seenIntro) openOverlay("intro");
   else state.playing = true;
   requestAnimationFrame(loop);

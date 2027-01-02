@@ -16,7 +16,8 @@
     get(k) { try { return JSON.parse(localStorage.getItem('knowme.' + k)); } catch { return null; } },
     set(k, v) { try { localStorage.setItem('knowme.' + k, JSON.stringify(v)); } catch { /* blocked: fine */ } },
   };
-  let lang = store.get('lang') === 'ne' ? 'ne' : 'en';
+  let hub = null; try { hub = localStorage.getItem('khel.lang'); } catch (e) { /* storage blocked */ }
+  let lang = (store.get('lang') || hub) === 'ne' ? 'ne' : 'en';
   const t = (pair) => (Array.isArray(pair) ? pair[lang === 'ne' ? 1 : 0] : pair);
   const fmt = (pair, vars = {}) => t(pair).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
   const num = (n) => (lang === 'ne' ? String(n).replace(/\d/g, (d) => '०१२३४५६७८९'[d]) : String(n));
@@ -28,6 +29,9 @@
   };
   const baseUrl = () => location.href.split('#')[0];
   const cleanName = (s) => String(s || '').replace(/[~\n\r]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 20);
+  // Question ids and answers from outside (a link, or storage) must match the question list.
+  const validPicks = (qids, answers) => Array.isArray(qids) && Array.isArray(answers) && qids.length > 0 && qids.length === answers.length
+    && qids.every((id) => byId[id]) && answers.every((n) => Number.isInteger(n) && n >= 0 && n <= 3);
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = (ms) => new Promise((r) => setTimeout(r, reduced() ? 0 : ms));
 
@@ -78,6 +82,7 @@
     const ax = AXES.find((a) => a.id === scenario.axis);
     return w > 0 ? ax.a.color : w < 0 ? ax.b.color : null;
   }
+  const leanColor = (scenario, oi) => COLORS[lean(scenario, oi)] || '#ffffff';
 
   function compat(a, b) {
     const diff = AXES.reduce((s, ax) => s + Math.abs(a.pcts[ax.id] - b.pcts[ax.id]), 0) / AXES.length;
@@ -252,10 +257,10 @@
       const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
       const bytes = Uint8Array.from(bin, (c, i) => c.charCodeAt(0) ^ SALT.charCodeAt(i % SALT.length));
       const [v, name, q, a] = new TextDecoder().decode(bytes).split('~');
-      if (v !== '1' || !q || !a || q.length !== a.length) return null;
+      if (v !== '1' || !q || !a) return null;
       const qids = q.split('').map((c) => parseInt(c, 36));
       const answers = a.split('').map(Number);
-      if (qids.some((id) => !byId[id]) || answers.some((n) => !(n >= 0 && n <= 3))) return null;
+      if (!validPicks(qids, answers)) return null;
       return { name: cleanName(name), qids, answers };
     } catch { return null; }
   }
@@ -318,10 +323,13 @@
     x.fillStyle = COLORS[res.strongest.pole.color]; x.fillRect(ix, iy, iw, bandH);
     x.fillStyle = INK; x.fillRect(ix, iy + bandH, iw, 5);
     x.restore();
-    x.fillStyle = INK; x.textAlign = 'left';
-    fitText(x, t(res.type.name).toUpperCase(), ix + 30, iy + 88, iw - 190, 78, dW, DISPLAY);
-    x.textAlign = 'right'; x.font = '56px Anton, Impact, sans-serif';
-    x.fillText('#' + String(res.no).padStart(2, '0'), ix + iw - 28, iy + 84);
+    const nameAndNumber = () => {
+      x.fillStyle = INK; x.textAlign = 'left';
+      fitText(x, t(res.type.name).toUpperCase(), ix + 30, iy + 88, iw - 190, 78, dW, DISPLAY);
+      x.textAlign = 'right'; x.font = '56px Anton, Impact, sans-serif';
+      x.fillText('#' + String(res.no).padStart(2, '0'), ix + iw - 28, iy + 84);
+    };
+    nameAndNumber();
     // art
     const artS = iw - 80, ax = ix + 40, ay = iy + bandH + 30;
     const artH = ih - bandH - 30 - 100 - 150 - 34; // fill the card down to the tag and stats
@@ -366,10 +374,7 @@
     x.restore();
     // name and number stay crisp on top of the foil
     x.fillStyle = COLORS[res.strongest.pole.color]; x.globalAlpha = 0.55; x.fillRect(ix + 5, iy + 5, iw - 10, bandH - 5); x.globalAlpha = 1;
-    x.fillStyle = INK; x.textAlign = 'left';
-    fitText(x, t(res.type.name).toUpperCase(), ix + 30, iy + 88, iw - 190, 78, dW, DISPLAY);
-    x.textAlign = 'right'; x.font = '56px Anton, Impact, sans-serif';
-    x.fillText('#' + String(res.no).padStart(2, '0'), ix + iw - 28, iy + 84);
+    nameAndNumber();
     x.restore();
     // superpower sticker
     const stY = cy0 + chh + 50, stW = W - 160, stH = 130;
@@ -414,6 +419,7 @@
   // ---------- screen shell ----------
   let rerender = () => {};
   let keyHandler = null;
+  let screenNo = 0; // goes up with every screen, so a delayed step can tell that the player has moved on
   const session = { compareWith: null };
 
   function topbar(left = '') {
@@ -435,6 +441,7 @@
   function show(html, render, focusSel = 'h1, h2', cls = '') {
     rerender = render;
     keyHandler = null;
+    screenNo++;
     document.documentElement.lang = lang === 'ne' ? 'ne' : 'en';
     app.innerHTML = `<div class="screen ${cls}">${html}</div>`;
     window.scrollTo(0, 0);
@@ -443,15 +450,19 @@
     }));
     app.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => { history.replaceState(null, '', baseUrl()); home(); }));
     const fEl = app.querySelector(focusSel);
-    if (fEl) { fEl.setAttribute('tabindex', '-1'); fEl.focus({ preventScroll: true }); }
+    if (fEl) {
+      if (fEl.tabIndex < 0) fEl.setAttribute('tabindex', '-1'); // a heading; a button must stay in the Tab order
+      fEl.focus({ preventScroll: true });
+    }
   }
   const on = (sel, fn) => app.querySelectorAll(sel).forEach((el) => el.addEventListener('click', fn));
   const btn = (id, label, ic, cls = '') => `<button class="btn ${cls}" id="${id}" type="button">${ic ? icon(ic) : ''}<span class="lbl">${esc(label)}</span></button>`;
 
   // ---------- HOME ----------
   function home() {
-    const last = store.get('last');
-    const lastRes = last && last.qids ? score(last.qids, last.answers) : null;
+    const saved = store.get('last');
+    const last = saved && validPicks(saved.qids, saved.answers) ? saved : null;
+    const lastRes = last && score(last.qids, last.answers);
     show(`
       ${topbar()}
       <div class="pack-wrap">
@@ -467,7 +478,7 @@
       ${lastRes ? `<button class="last" id="last" type="button">
           <span class="mini-wrap">${cardHTML(lastRes, { cls: 'mini' })}</span>
           <span class="last-txt"><small>${esc(t(UI.yourCard))}</small><b>${esc(t(lastRes.type.name))}</b></span></button>` : ''}
-      ${slots(last && last.qids ? last.qids.map((id, i) => { const c = lean(byId[id], last.answers[i]); return { color: c ? COLORS[c] : '#ffffff' }; }) : [], last && last.qids ? last.qids.length : 8)}
+      ${last ? slots(last.qids.map((id, i) => ({ color: leanColor(byId[id], last.answers[i]) })), last.qids.length) : slots()}
       <p class="fine">${esc(t(UI.notTest))}</p>`, home, '.pack-title');
     tilt(app.querySelector('#pack'));
     on('#tear', async () => {
@@ -475,8 +486,9 @@
       const pack = app.querySelector('#pack');
       pack.classList.add('torn');
       app.querySelector('#tear').disabled = true;
+      const here = screenNo;
       await wait(650);
-      startQuiz();
+      if (here === screenNo) startQuiz();
     });
     on('#last', () => result(last.qids, last.answers));
   }
@@ -484,9 +496,19 @@
   // ---------- QUIZ ----------
   function startQuiz(opts = {}) {
     const qids = opts.challenge ? opts.challenge.qids : drawQuestions();
-    question({ friend: opts.challenge || null, qids, answers: [], orders: qids.map(() => shuffle([0, 1, 2, 3])), i: 0, points: 0, log: [], fills: [] });
+    question({ friend: opts.challenge || null, qids, answers: [], orders: qids.map(() => shuffle([0, 1, 2, 3])), i: 0, points: 0, guess: null, fills: [] });
   }
 
+  // How close a guess is to the friend's real pick, and the points for it.
+  const KIND_POINTS = { exact: 2, close: 1, miss: 0 };
+  function guessKind(s, oi, truth) {
+    if (oi === truth) return 'exact';
+    const w = (k) => s.o[k][2][s.axis] || 0;
+    return w(truth) !== 0 && Math.sign(w(oi)) === Math.sign(w(truth)) ? 'close' : 'miss';
+  }
+  const ptsText = (n) => `${num(n)} ${lang === 'ne' ? 'अंक' : 'pts'}`;
+
+  // st.guess: the option picked on a friend's card that is already scored and showing its verdict.
   function question(st) {
     const s = byId[st.qids[st.i]];
     const n = st.qids.length;
@@ -499,7 +521,7 @@
       ${topbar(backBtn)}
       ${fr ? `<p class="ask">${esc(fmt(UI.whatPick, { name: friendName(fr) }))}</p>` : ''}
       <article class="qcard" id="qcard" style="--ca:${COLORS[ax.a.color]};--cb:${COLORS[ax.b.color]}">
-        <div class="q-band"><span>${esc(t(UI.card))} ${num(st.i + 1)}/${num(n)}</span>${fr ? `<span>${num(st.points)} ${lang === 'ne' ? 'अंक' : 'pts'}</span>` : ''}</div>
+        <div class="q-band"><span>${esc(t(UI.card))} ${num(st.i + 1)}/${num(n)}</span>${fr ? `<span>${ptsText(st.points)}</span>` : ''}</div>
         <h2 class="q-text">${esc(t(s.q))}</h2>
       </article>
       <div class="answers" role="group">
@@ -515,46 +537,56 @@
     });
 
     let locked = false;
-    const pick = async (b) => {
-      if (locked) return; locked = true;
-      const oi = Number(b.dataset.oi);
-      b.classList.add('picked');
-      app.querySelectorAll('.ans').forEach((x) => { x.disabled = true; });
-      if (!fr) {
-        st.answers[st.i] = oi;
-        const col = lean(s, oi);
-        st.fills[st.i] = { color: col ? COLORS[col] : '#ffffff' };
-        b.style.setProperty('--c', col ? COLORS[col] : '#ffffff');
-        const slot = app.querySelectorAll('.slots i')[st.i];
-        slot.classList.add('on', 'pop'); slot.style.setProperty('--c', st.fills[st.i].color);
-        app.querySelector('#qcard').classList.add('dealt');
-        await wait(420);
-        next(st);
-        return;
-      }
+    const lock = (oi) => {
+      locked = true;
+      app.querySelectorAll('.ans').forEach((x) => { x.disabled = true; if (Number(x.dataset.oi) === oi) x.classList.add('picked'); });
+    };
+    // Your own card: fill the slot, then deal the next question.
+    const answer = async (b, oi) => {
+      const color = leanColor(s, oi);
+      st.answers[st.i] = oi;
+      st.fills[st.i] = { color };
+      b.style.setProperty('--c', color);
+      const slot = app.querySelectorAll('.slots i')[st.i];
+      slot.classList.add('on', 'pop'); slot.style.setProperty('--c', color);
+      app.querySelector('#qcard').classList.add('dealt');
+      const here = screenNo;
+      await wait(420);
+      if (here === screenNo) next(st);
+    };
+    // A friend's card: show the real pick, the points and the Next button.
+    const showVerdict = (oi) => {
       const truth = fr.answers[st.i];
-      const w = (k) => s.o[k][2][s.axis] || 0;
-      const kind = oi === truth ? 'exact' : (w(truth) !== 0 && Math.sign(w(oi)) === Math.sign(w(truth)) ? 'close' : 'miss');
-      st.points += kind === 'exact' ? 2 : kind === 'close' ? 1 : 0;
-      st.log.push(kind);
-      st.fills[st.i] = { cls: kind, txt: kind === 'exact' ? '+2' : kind === 'close' ? '+1' : '' };
+      const kind = guessKind(s, oi, truth);
       app.querySelectorAll('.ans').forEach((x) => {
         const k = Number(x.dataset.oi);
         if (k === truth) { x.classList.add('truth'); x.querySelector('.ans-tag').textContent = fmt(UI.theirPick, { name: friendName(fr) }); }
         else if (k === oi) x.classList.add(kind === 'close' ? 'near' : 'wrong');
       });
       const pts = app.querySelector('.q-band span:last-child');
-      if (pts) pts.textContent = `${num(st.points)} ${lang === 'ne' ? 'अंक' : 'pts'}`;
+      if (pts) pts.textContent = ptsText(st.points);
       const slot = app.querySelectorAll('.slots i')[st.i];
       slot.className = `on pop ${kind}`; slot.textContent = st.fills[st.i].txt;
       const v = app.querySelector('.verdict');
-      v.innerHTML = `<p class="v v-${kind}">${esc(t(UI[kind]))} <b>+${num(kind === 'exact' ? 2 : kind === 'close' ? 1 : 0)}</b></p>
+      v.innerHTML = `<p class="v v-${kind}">${esc(t(UI[kind]))} <b>+${num(KIND_POINTS[kind])}</b></p>
         ${btn('next', st.i + 1 < n ? t(UI.next) : t(UI.seeScore), '', 'primary')}`;
       const nb = v.querySelector('#next');
       nb.addEventListener('click', () => next(st));
       nb.focus({ preventScroll: true });
       v.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
     };
+    const pick = (b) => {
+      if (locked) return;
+      const oi = Number(b.dataset.oi);
+      lock(oi);
+      if (!fr) { answer(b, oi); return; }
+      const kind = guessKind(s, oi, fr.answers[st.i]);
+      st.guess = oi;
+      st.points += KIND_POINTS[kind];
+      st.fills[st.i] = { cls: kind, txt: KIND_POINTS[kind] ? `+${KIND_POINTS[kind]}` : '' };
+      showVerdict(oi);
+    };
+    if (st.guess != null) { lock(st.guess); showVerdict(st.guess); } // redrawn in the other language
     on('.ans', (e) => pick(e.currentTarget));
     keyHandler = (e) => {
       if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -566,6 +598,7 @@
 
   function next(st) {
     st.i++;
+    st.guess = null;
     if (st.i < st.qids.length) return question(st);
     if (st.friend) return friendResult(st);
     store.set('last', { qids: st.qids, answers: st.answers, at: Date.now() });

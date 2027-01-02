@@ -10,7 +10,7 @@ A 3D Nepali long-route bus game on the real highways. Drive the painted Himali Y
 - **H** horn: honk before the blind bends marked with a horn sign for a bonus. **C** camera: chase, driver's cab (dashboard, garland, swinging charm), cinematic. **P / Esc** pause.
 - Touch: steer pads, pedals, and Horn / Door / Cam buttons.
 - Comfort drops with hard braking, fast cornering, rough shoulders and collisions; damage comes from rails and traffic. Villages have a 40 km/h limit (speeding fines).
-- Stars: 1 for finishing, 1 for comfort above 70% with damage under 35%, 1 for at least 60% of stops on time with none missed. A star unlocks the next route.
+- Stars: 1 for finishing, 1 for comfort above 70% with damage under 35%, 1 for at least 60% of stops on time with none missed. Wrecking the bus (100% damage) ends the trip with no stars. A star unlocks the next route.
 
 ## How it is made
 
@@ -23,7 +23,7 @@ A 3D Nepali long-route bus game on the real highways. Drive the painted Himali Y
   - Four quality levels (0 low to 3 ultra). A short benchmark behind the loading screen picks 1 to 3, and it steps down (as far as 0) if frames stay slow. Low has no mirrors, volumetric fog or bloom. Force one with `?q=0..3`.
 - `js/models.js`: geometry kit that merges shaped parts into one mesh per material, and the bus, traffic, houses, people, signs and plants made with it.
 - Light, weather and grading per route live in `TOD` in `js/game.js`.
-- `js/nepal.js` (shared with Hawai Jahaj): real border, peaks, rivers and highway stops. The road is a centripetal Catmull-Rom spline through the projected stops with hill wiggles between them; each stop-to-stop leg is scaled to about a minute of driving, while the HUD shows real remaining km and a game clock that keeps a realistic trip time.
+- `js/nepal.js`: real border, peaks, rivers and highway stops. The road is a centripetal Catmull-Rom spline through the projected stops with hill wiggles between them; each stop-to-stop leg is scaled to about a minute of driving, while the HUD shows real remaining km and a game clock that keeps a realistic trip time.
 - `js/world.js`: road ribbon, a road-following terrain strip (cut hillside with terraces on one side, gorge down to the river on the other) over a coarse far-terrain grid, guard rails and walls, river, instanced trees, rocks, grass, poles and km stones (culled by road distance), villages on level ground with bus bays, signboards (English and Nepali) and prayer flags, and skyline peaks placed by real bearing from the bus.
 - `js/game.js`: bus dynamics in the road frame (distance along the road plus lateral offset and yaw), automatic gears, grades, comfort, traffic with gap keeping, stops and passengers, cameras, HUD and minimap.
 - Dev: `?route=0|1|2` jumps into a trip; add `&auto=1` for the test autopilot, `&ff=30` to fast-forward 30 s, `&cam=1` for the cab view, `&q=3` for a fixed quality level. `BY.G._dbg()` exposes state.

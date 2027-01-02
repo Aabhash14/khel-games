@@ -106,6 +106,7 @@
     2: { ne: '"शाबास! राम्रो मोलमोलाई गरेछौ।"', en: '"Well done! That was some good haggling."' },
     1: { ne: '"ठिकै छ। अर्को पटक अलि बढी मोलमोलाई गर्नू।"', en: '"Not bad. Haggle a bit harder next time."' },
     0: { ne: '"दसैँमा सामान नै नपुगे कसरी हुन्छ? भोलि फेरि जानुपर्यो।"', en: '"How can we do Dashain without everything? You\'ll have to go back tomorrow."' },
+    short: { ne: '"सामान त सबै आयो, तर बचत कम भयो। अर्को पटक अझै मोलमोलाई गर्नू।"', en: '"You got everything, but hardly saved a thing. Haggle harder next time."' },
     goat: { ne: '"दसैँमा खसी नै छैन? अब के गर्ने!"', en: '"No goat for Dashain? What are we going to do!"' },
   };
 

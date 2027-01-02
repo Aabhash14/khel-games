@@ -1,7 +1,7 @@
 // Offline support, network first: online players always get the newest version,
 // and the last saved copy is used only when there is no connection.
-const CACHE = 'bagh-chal-v3';
-const V = '?v=3';
+const CACHE = 'bagh-chal-v4';
+const V = '?v=4';
 const ASSETS = ['./', './index.html', './style.css' + V, './icon.svg', './manifest.webmanifest',
   ...['rules', 'ai', 'i18n', 'art', 'view', 'audio', 'share', 'main', 'worker'].map((f) => './js/' + f + '.js' + V),
   './fonts/yatra-one-400-latin.woff2', './fonts/yatra-one-400-devanagari.woff2',

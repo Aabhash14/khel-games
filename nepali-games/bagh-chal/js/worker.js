@@ -1,5 +1,5 @@
 // Runs the search off the main thread so the board keeps animating while the computer thinks.
-importScripts('rules.js?v=3', 'ai.js?v=3');
+importScripts('rules.js?v=4', 'ai.js?v=4');
 self.onmessage = function (e) {
   var d = e.data;
   if (d.type === 'daily') { self.postMessage({ id: d.id, daily: self.BCAI.daily(d.n) }); return; }

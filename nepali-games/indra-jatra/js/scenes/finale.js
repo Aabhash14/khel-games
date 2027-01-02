@@ -6,7 +6,7 @@ import { Particles, camUpdate, camApply, camOverlay, flash, vignette } from '../
 import { tapped } from '../core/input.js';
 import { UI } from '../core/ui.js';
 import { AU, SFX } from '../core/audio.js';
-import { t, num } from '../core/i18n.js';
+import { t } from '../core/i18n.js';
 import { save, persist } from '../core/store.js';
 import { intro, pause, goMenu, totalLamps } from './common.js';
 import { CH_NOTES } from '../data/strings.js';
@@ -29,7 +29,7 @@ const cup = () => { const s = spout(); return { x: s.x + 6 * lay.S, y: Math.min(
 export const finaleScene = {
   enter() {
     layout();
-    st = { beat: 'intro', fish: -1, fishT: 1.2, tries: 3, caught: false, wait: 0, bt: 0 };
+    st = { beat: 'intro', fish: -1, fishT: 1.2, tries: 3, bt: 0 };
     P = new Particles(500);
     UI.hideHud();
     AU.song('finale', 0.35); AU.amb(0.45, 0);
@@ -45,7 +45,7 @@ export const finaleScene = {
 function begin() {
   st.beat = 'fish';
   Photo.show('swet', { grade: 'cine', zoom: [1.06, 1.1], dur: 60 });
-  UI.hud(t('c_finale'), t('d_finale'), () => pause(() => finaleScene.enter()));
+  UI.hud(t('c_finale'), t('d_finale'), pause);
   UI.stats([{ id: 'tries', label: t('fish'), value: t('f_tries', { n: st.tries }), wide: true }]);
   UI.controls([{ action: 'action', pos: 'bc', size: 'xl', icon: 'catch', label: t('catch') }]);
   UI.say(t('f0'), 'story', 6000);
@@ -65,20 +65,34 @@ function update(dt) {
     if (st.fish < 0) { st.fishT -= dt; if (st.fishT <= 0) st.fish = 0; }
     else {
       st.fish += dt / 1.15;
-      const inCup = st.fish > 0.78 && st.fish < 0.95;
+      const inCup = fishInCup();
       UI.setControl('action', { hot: inCup });
       if (tapped('action')) {
-        if (inCup) { st.caught = true; save.lucky = true; persist(); SFX.win(); flash(0.4); UI.say(t('f_fish'), 'good big', 2600); P.emit('spark', c.x, c.y, 30, { speed: 90, life: 1, size: 2 }); return endFish(); }
-        st.tries--; SFX.drip(); UI.say(t('f_miss'), 'bad', 1000); st.fish = -1; st.fishT = 1.3;
-      } else if (st.fish >= 1.02) { st.tries--; SFX.drip(); UI.say(t('f_miss'), 'bad', 1000); st.fish = -1; st.fishT = 1.3; }
+        if (inCup) {
+          save.lucky = true; persist();
+          SFX.win(); flash(0.4); UI.say(t('f_fish'), 'good big', 2600);
+          P.emit('spark', c.x, c.y, 30, { speed: 90, life: 1, size: 2 });
+          return endFish();
+        }
+        missed();
+      } else if (st.fish >= 1.02) missed();
       UI.stat('tries', t('f_tries', { n: Math.max(0, st.tries) }));
       if (st.tries <= 0) endFish();
     }
   } else if (st.onNext && tapped('action')) { const f = st.onNext; st.onNext = null; SFX.ui(); f(); }
 }
+const fishInCup = () => st.fish > 0.78 && st.fish < 0.95;
+function missed() { st.tries--; SFX.drip(); UI.say(t('f_miss'), 'bad', 1000); st.fish = -1; st.fishT = 1.3; }
 function endFish() {
   st.beat = 'fishDone'; st.fish = -1;
-  nextButton(() => { st.beat = 'dagin'; st.bt = 0; Photo.show('basantapur', { grade: 'nightdrop', zoom: [1.1, 1.25], dur: 20 }); UI.stats([]); AU.song('upaku', 0.4); UI.say(t('f1') + (save.done.upaku ? ' ' + t('f1b') : ''), 'story', 7000); nextButton(lower); });
+  nextButton(dagin);
+}
+function dagin() {
+  st.beat = 'dagin'; st.bt = 0;
+  Photo.show('basantapur', { grade: 'nightdrop', zoom: [1.1, 1.25], dur: 20 });
+  UI.stats([]); AU.song('upaku', 0.4);
+  UI.say(t('f1') + (save.done.upaku ? ' ' + t('f1b') : ''), 'story', 7000);
+  nextButton(lower);
 }
 function lower() {
   st.beat = 'lower'; st.bt = 0; AU.song('finale', 0.5); SFX.bell(360);
@@ -121,7 +135,7 @@ function draw(g) {
     for (let k = 1; k <= 12; k++) { const f = k / 12; g.lineTo(sp.x + (c.x - sp.x) * f + Math.sin(tm * 18 + k) * 1.5 * sc, sp.y + (c.y - sp.y) * f * f + (c.y - sp.y) * (f - f * f) * 0.6); }
     g.strokeStyle = 'rgba(245,238,215,.75)'; g.lineWidth = 4 * sc; g.lineCap = 'round'; g.stroke();
     // the cup you hold up, glowing when the fish is in reach
-    const hot = st.fish > 0.78 && st.fish < 0.95;
+    const hot = fishInCup();
     A.glow(c.x, c.y, 40 * sc, hot ? 'rgba(120,255,170,' : 'rgba(255,220,140,', hot ? 0.55 : 0.25);
     A.ell(c.x, c.y + 8 * sc, 26 * sc, 14 * sc, '#6a3a1a'); A.ell(c.x, c.y, 26 * sc, 8 * sc, '#a0602a'); A.ell(c.x, c.y - 1 * sc, 21 * sc, 5.5 * sc, '#f2ead2');
     if (st.fish >= 0) {

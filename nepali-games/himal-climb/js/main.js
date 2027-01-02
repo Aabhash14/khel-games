@@ -69,7 +69,8 @@
   const altOf = (row) => (CAMP_AT.has(row) ? CAMPS[CAMP_AT.get(row)].m : MARK_AT.has(row) ? MARKS[MARK_AT.get(row)].m : rowAlt(row));
 
   // ---------- Language ----------
-  let lang = store.get('hc_lang', 'en') === 'ne' ? 'ne' : 'en';
+  let hub = null; try { hub = localStorage.getItem('khel.lang'); } catch (e) { /* storage blocked */ }
+  let lang = store.get('hc_lang', hub) === 'ne' ? 'ne' : 'en';
   const t = (k) => TEXT[lang][k];
   const digits = (s) => (lang === 'ne' ? String(s).replace(/\d/g, (d) => DEV[d]) : String(s));
   const fmtNum = (n) => digits(Math.round(n).toLocaleString('en-US'));
@@ -91,7 +92,8 @@
   // ---------- State ----------
   let state = 'menu';
   // Progress: how many mountains are open, and the best height and fastest summit (seconds) on each.
-  const prog = store.get('hc_prog', null) || {};
+  const savedProg = store.get('hc_prog', null);
+  const prog = savedProg && typeof savedProg === 'object' ? savedProg : {};
   prog.unlocked = clamp(prog.unlocked | 0, 0, MOUNTAINS.length - 1);
   if (!prog.rec || typeof prog.rec !== 'object') prog.rec = {};
   const allOpen = /[?&]all(&|=|$)/.test(location.search); // testing: ?all opens every mountain without saving it
@@ -312,7 +314,7 @@
       won = 3.4; rocks = [];
       if (c.m > best) { best = c.m; newBest = true; }
       if (!bestTime || runTime < bestTime) { bestTime = runTime; newBest = true; }
-      prog.unlocked = Math.max(prog.unlocked, Math.min(LV + 1, MOUNTAINS.length - 1)); // the next mountain opens
+      if (LV <= prog.unlocked) prog.unlocked = Math.max(prog.unlocked, Math.min(LV + 1, MOUNTAINS.length - 1)); // the next mountain opens (not after ?all skipped some)
       saveRecord();
     }
   }
@@ -1115,7 +1117,6 @@
     else if (audio.ac) audio.ac.resume();
   });
   window.addEventListener('resize', resize);
-
 
   // ---------- Go ----------
   const saved = store.get('hc_level', prog.unlocked) | 0;

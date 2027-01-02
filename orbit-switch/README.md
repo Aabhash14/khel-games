@@ -30,6 +30,7 @@ python -m http.server 8000
 | `index.html` | Page, menus |
 | `style.css` | Menu/UI styling |
 | `game.js` | The whole game |
+| `i18n.js` | The Nepali text and the language button |
 | `sw.js` | Offline support (network first: players always get the newest version when online) |
 | `manifest.webmanifest`, `icon.svg` | Install-to-home-screen support |
 

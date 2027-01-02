@@ -1,4 +1,4 @@
-// Nepal geography shared by Hawai Jahaj and Bus Yatra.
+// Nepal geography for Bus Yatra.
 // Real coordinates (lon, lat in degrees, elevations in metres) for the border, peaks,
 // airports, cities, lakes, rivers and highways, plus a terrain height function.
 // World units: 1 unit = 1 km. +x = east, -z = north, origin at 84.1E 28.2N.
@@ -113,7 +113,6 @@
   const PK = PEAKS.map((p) => { const q = project(p[2], p[3]); return { x: q.x, z: q.z, h: p[4] }; });
   const BASINS = [[85.33, 27.70, 1340, 14], [83.98, 28.20, 820, 9], [81.64, 28.59, 720, 8], [84.43, 27.68, 180, 0]]
     .map((b) => { const q = project(b[0], b[1]); return { x: q.x, z: q.z, h: b[2], r: b[3] }; });
-  const LK = LAKES.map((l) => { const q = project(l[2], l[3]); return { x: q.x, z: q.z, r: l[4] }; });
 
   // Height in metres at world (x, z) km. detail: 0..1 adds fine noise (costlier).
   function heightAt(x, z, detail) {
@@ -154,17 +153,6 @@
     if (detail) h += (fbm(x * 0.6, z * 0.6, 3) - 0.5) * 120 * detail * smooth(0.05, 0.5, t);
     return h;
   }
-  function lakeAt(x, z) { for (const l of LK) if (Math.hypot(x - l.x, z - l.z) < l.r) return true; return false; }
-  // Colour (r, g, b 0..1) by height and slope-ish noise, for vertex colouring.
-  function colourAt(h, x, z) {
-    const n = vnoise(x * 0.3, z * 0.3);
-    if (h > 5200 - 400 * n) return [0.95, 0.96, 0.99];                       // snow
-    if (h > 4200) return [0.55 + 0.1 * n, 0.52, 0.5];                        // rock
-    if (h > 3200) return [0.42, 0.45 + 0.05 * n, 0.32];                      // alpine scrub
-    if (h > 1600) return [0.2 + 0.05 * n, 0.38 + 0.06 * n, 0.2];             // forest
-    if (h > 400) return [0.3 + 0.08 * n, 0.5 + 0.05 * n, 0.24];              // terraced hills
-    return [0.52 + 0.1 * n, 0.62 + 0.06 * n, 0.3];                           // Terai fields
-  }
 
-  window.NEPAL = { LON0, LAT0, KX, KZ, project, unproject, SOUTH, NORTH, EAST, RING, inside, lerpLine, PEAKS, AIRPORTS, CITIES, LAKES, RIVERS, ROUTES, heightAt, lakeAt, colourAt, vnoise, fbm };
+  window.NEPAL = { LON0, LAT0, KX, KZ, project, unproject, SOUTH, NORTH, EAST, RING, inside, PEAKS, AIRPORTS, CITIES, LAKES, RIVERS, ROUTES, heightAt, vnoise, fbm };
 })();

@@ -6,6 +6,7 @@
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const $ = (id) => document.getElementById(id);
+  const { t: tr, n: num } = I18N;
   const ui = {
     menu: $('menu'), over: $('over'), play: $('play'), retry: $('retry'), share: $('share'),
     mute: $('mute'), menuBest: $('menuBest'), overBest: $('overBest'),
@@ -165,8 +166,8 @@
 
   function showOver() {
     state = OVER;
-    ui.finalScore.textContent = g.score;
-    ui.overBest.textContent = best;
+    ui.finalScore.textContent = num(g.score);
+    ui.overBest.textContent = num(best);
     ui.newBest.classList.toggle('hidden', !g.newBest);
     ui.over.classList.remove('hidden');
     retryLock = performance.now() + 550;
@@ -273,10 +274,10 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = 'rgba(238,240,255,0.92)';
       ctx.font = `900 ${Math.round(R_IN * 0.62)}px ${FONT}`;
-      ctx.fillText(String(g.score), CX, CY - R_IN * 0.06);
+      ctx.fillText(num(g.score), CX, CY - R_IN * 0.06);
       ctx.fillStyle = 'rgba(138,143,181,0.9)';
       ctx.font = `700 ${Math.max(11, Math.round(R_IN * 0.1))}px ${FONT}`;
-      ctx.fillText(`BEST ${best}`, CX, CY + R_IN * 0.36);
+      ctx.fillText(tr('BEST {0}', best), CX, CY + R_IN * 0.36);
     }
 
     // blocks
@@ -340,7 +341,7 @@
     for (const t of popups) {
       ctx.globalAlpha = 1 - t.life / 0.8;
       ctx.fillStyle = t.color;
-      ctx.fillText(t.text, t.x, t.y);
+      ctx.fillText(num(t.text), t.x, t.y);
     }
 
     // paused
@@ -350,10 +351,10 @@
       ctx.fillRect(-20, -20, W + 40, H + 40);
       ctx.fillStyle = COL.text;
       ctx.font = `900 ${Math.round(R_IN * 0.22)}px ${FONT}`;
-      ctx.fillText('PAUSED', CX, CY - R_IN * 0.1);
+      ctx.fillText(tr('PAUSED'), CX, CY - R_IN * 0.1);
       ctx.fillStyle = 'rgba(138,143,181,1)';
       ctx.font = `700 ${Math.max(12, Math.round(R_IN * 0.09))}px ${FONT}`;
-      ctx.fillText('TAP TO RESUME', CX, CY + R_IN * 0.15);
+      ctx.fillText(tr('TAP TO RESUME'), CX, CY + R_IN * 0.15);
     }
 
     ctx.restore();
@@ -369,16 +370,25 @@
     } else if (state === OVER && performance.now() > retryLock) start();
   }
 
+  // On the menu and the result a finger may be the start of a pinch to zoom, so wait for the whole tap. In play, react at once.
+  let menuTouch = false;
   window.addEventListener('pointerdown', (e) => {
     if (e.target.closest && e.target.closest('button')) return;
     if (e.button !== undefined && e.button > 0) return;
+    menuTouch = e.pointerType === 'touch' && state !== PLAY;
+    if (menuTouch) return;
     e.preventDefault();
+    press();
+  });
+  window.addEventListener('click', (e) => {
+    if (!menuTouch || (e.target.closest && e.target.closest('button'))) return;
+    menuTouch = false;
     press();
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyM') { toggleMute(); return; }
-    if (e.code === 'Escape' || e.code === 'KeyP') { if (state === PLAY && !g.dead) g.paused = !g.paused; return; }
+    if (e.code === 'KeyM') { if (!e.repeat) toggleMute(); return; }
+    if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat && state === PLAY && !g.dead) g.paused = !g.paused; return; }
     if (!['Space', 'ArrowUp', 'ArrowDown', 'Enter'].includes(e.code)) return;
     if (e.target.closest && e.target.closest('button')) return; // let the focused button handle it
     e.preventDefault();
@@ -389,13 +399,13 @@
   ui.retry.addEventListener('click', () => { if (performance.now() > retryLock) start(); });
   ui.mute.addEventListener('click', () => { audio.init(); toggleMute(); ui.mute.blur(); });
   ui.share.addEventListener('click', async () => {
-    const text = `I scored ${g.score} in Orbit Switch. Can you beat it?`;
+    const text = tr('I scored {0} in Orbit Switch. Can you beat it?', g.score);
     const url = location.href.split('#')[0];
     try {
       if (navigator.share) { await navigator.share({ title: 'Orbit Switch', text, url }); return; }
       await navigator.clipboard.writeText(`${text} ${url}`);
-      ui.share.textContent = 'Copied!';
-      setTimeout(() => { ui.share.textContent = 'Share'; }, 1500);
+      ui.share.textContent = tr('Copied!');
+      setTimeout(() => { ui.share.textContent = tr('Share'); }, 1500);
     } catch { /* share cancelled or unavailable */ }
   });
 
@@ -403,7 +413,10 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) pauseIfPlaying(); });
   window.addEventListener('blur', pauseIfPlaying);
 
-  ui.menuBest.textContent = best;
+  const paintNumbers = () => { ui.menuBest.textContent = num(best); ui.overBest.textContent = num(best); ui.finalScore.textContent = num(g ? g.score : 0); };
+  paintNumbers();
+  I18N.onChange(paintNumbers);
+  $('lang').addEventListener('click', () => $('lang').blur()); // Space is a game key
 
   // ---------- Loop ----------
   let last = performance.now();

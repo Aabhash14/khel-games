@@ -3,6 +3,7 @@ import { t, num, getLang, setLang, applyStatic } from './i18n.js';
 import { sfx, unlock, isMuted, setMuted } from './audio.js';
 import { shareStory } from './share.js';
 import { icon } from './icons.js';
+import { el } from './util.js';
 import memory from './games/memory.js';
 import pool from './games/pool.js';
 import guess from './games/guess.js';
@@ -68,14 +69,13 @@ const muteBtn = $('#mute');
 muteBtn.setAttribute('aria-pressed', String(isMuted()));
 muteBtn.addEventListener('click', () => { setMuted(!isMuted()); muteBtn.setAttribute('aria-pressed', String(isMuted())); unlock(); sfx.tap(); });
 
-let resetArmed = 0;
-$('#reset').addEventListener('click', (e) => {
-  if (Date.now() - resetArmed < 3000) {
-    tally = {}; store.set('tally', tally); resetArmed = 0; e.currentTarget.textContent = t('reset'); renderHome(); sfx.bad();
-  } else {
-    resetArmed = Date.now(); e.currentTarget.textContent = t('resetAgain');
-    setTimeout(() => { if (resetArmed && Date.now() - resetArmed >= 2900) { resetArmed = 0; e.currentTarget.textContent = t('reset'); } }, 3000);
-  }
+// The first tap arms the button for 3 seconds, a second tap in that time wipes the wins.
+const resetBtn = $('#reset');
+let resetTimer = 0;
+function disarmReset() { clearTimeout(resetTimer); resetTimer = 0; resetBtn.textContent = t('reset'); }
+resetBtn.addEventListener('click', () => {
+  if (!resetTimer) { resetBtn.textContent = t('resetAgain'); resetTimer = setTimeout(disarmReset, 3000); return; }
+  disarmReset(); tally = {}; store.set('tally', tally); renderHome(); sfx.bad();
 });
 $('#share').addEventListener('click', async () => {
   sfx.tap();
@@ -89,13 +89,29 @@ function showSplit(build) {
   split.hidden = false;
 }
 const hideSplit = () => { split.hidden = true; };
-function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function btn(label, cls, fn) { const b = el('button', 'btn ' + cls, label); b.type = 'button'; b.addEventListener('click', () => { unlock(); sfx.tap(); fn(); }); return b; }
 
 /* ---------- GAME SESSION ---------- */
 let cur = null;
 let paused = false;
 let wake = null;
+
+// The system drops the lock whenever the page is hidden, so this runs again on return.
+async function keepAwake() {
+  try {
+    const lock = await navigator.wakeLock?.request('screen');
+    if (!lock) return;
+    if (screens.game.classList.contains('on')) { letSleep(); wake = lock; } else lock.release();
+  } catch { /* not supported or refused */ }
+}
+function letSleep() { wake?.release().catch(() => {}); wake = null; }
+
+// Leaving goes through history so the phone's back button and our buttons do the same thing.
+// Only once per visit: a double tap must not step back out of Duo.
+let leaving = false;
+function leave() { if (!leaving) { leaving = true; history.back(); } }
+
+const pickStarter = (game) => starter[game.id] ?? (Math.random() < 0.5 ? 0 : 1);
 
 function setHuds() {
   huds.forEach((h, i) => {
@@ -107,13 +123,12 @@ function setHuds() {
 }
 
 function openGame(game) {
-  show('game');
+  show('game'); leaving = false;
   setHuds();
   arena.innerHTML = ''; arena.className = 'arena';
   try { history.pushState({ duo: game.id }, ''); } catch { /* fine */ }
-  try { wake?.release(); } catch { /* fine */ }
-  try { navigator.wakeLock?.request('screen').then((w) => { wake = w; }).catch(() => {}); } catch { /* fine */ }
-  const first = starter[game.id] ?? (Math.random() < 0.5 ? 0 : 1);
+  keepAwake();
+  const first = pickStarter(game);
   showSplit((h, p) => {
     h.append(el('h3', '', t(game.id + '.name')));
     const ol = el('ol');
@@ -123,17 +138,16 @@ function openGame(game) {
     who.append(el('span', 'coin'), el('span', '', t('starts', { name: nameOf(first) })));
     h.append(who);
     const row = el('div', 'row');
-    row.append(btn(t('start'), 'pc', () => launch(game)), btn(t('menu'), 'ghost', () => history.back()));
+    row.append(btn(t('start'), 'pc', () => launch(game, first)), btn(t('menu'), 'ghost', leave));
     h.append(row);
   });
 }
 
-function launch(game) {
+function launch(game, first = pickStarter(game)) {
   hideSplit(); paused = false;
   cur?.inst?.destroy?.();
   setHuds();
   arena.innerHTML = ''; arena.className = 'arena';
-  const first = starter[game.id] ?? (Math.random() < 0.5 ? 0 : 1);
   starter[game.id] = 1 - first; store.set('starter', starter);
   const session = { game, done: false };
   cur = session;
@@ -144,7 +158,7 @@ function launch(game) {
 function quit() {
   cur?.inst?.destroy?.(); cur = null; hideSplit(); paused = false;
   arena.innerHTML = '';
-  try { wake?.release(); } catch { /* fine */ } wake = null;
+  letSleep();
   show('home'); renderHome();
 }
 
@@ -158,7 +172,7 @@ $('#pauseBtn').addEventListener('click', () => {
     const row = el('div', 'row');
     row.append(btn(t('resume'), 'solid', () => { hideSplit(); paused = false; cur?.inst?.resume?.(); }));
     row.append(btn(t('restart'), 'ghost', () => launch(cur.game)));
-    row.append(btn(t('menu'), 'ghost', () => history.back()));
+    row.append(btn(t('menu'), 'ghost', leave));
     h.append(row);
   });
 });
@@ -167,10 +181,12 @@ function makeApi(session, first) {
   const api = {
     first,
     names: [nameOf(0), nameOf(1)],
-    t, num, sfx,
+    t, num, sfx, button: btn,
     lang: getLang(),
     get live() { return cur === session && !session.done && !paused; },
     turn(i) { huds.forEach((h, k) => h.classList.toggle('on', k === i)); },
+    /** Player i is up: light their HUD and tell both players. */
+    yourTurn(i) { api.turn(i); api.msg(i, t('yourTurn')); api.msg(1 - i, t('waiting')); },
     score(i, v) { $('.sc', huds[i]).textContent = typeof v === 'number' ? num(v) : v; },
     msg(i, text) { (i == null ? [0, 1] : [i]).forEach((k) => { $('.msg', huds[k]).textContent = text || ''; }); },
     face(i) { arena.classList.toggle('face1', i === 1); },
@@ -207,7 +223,7 @@ function makeApi(session, first) {
           h.append(el('p', 'note', `${nameOf(0)} ${num(w[0])} – ${num(w[1])} ${nameOf(1)}`));
           const row = el('div', 'row');
           const b = btn(t('rematch'), 'pc', () => launch(session.game)); row.append(b);
-          row.append(btn(t('menu'), 'ghost', () => history.back()));
+          row.append(btn(t('menu'), 'ghost', leave));
           h.append(row);
         });
       }, 1100);
@@ -259,10 +275,11 @@ let toastT = 0;
 function toast(text) { const tEl = $('#toast'); tEl.textContent = text; tEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => tEl.classList.remove('on'), 1800); }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && cur && !cur.done && !paused) $('#pauseBtn').click();
+  if (document.hidden) { if (cur && !cur.done && !paused) $('#pauseBtn').click(); }
+  else if (screens.game.classList.contains('on')) keepAwake();
 });
 
-setLang(getLang());
+document.documentElement.lang = getLang();
 renderHome();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

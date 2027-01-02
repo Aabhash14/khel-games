@@ -9,8 +9,19 @@
   }
   function tap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation(); A.init(); A.click(); fn(e); }); }
   const MKEY = ['m1', 'm2', 'm3', 'm4', 'm5'];
+  const TODS = ['morning', 'noon', 'sunset', 'dawn', 'monsoon'], VIEW = ['KTM', 'PKR', 'LUA', 'MTN', 'BIR'];
   const unlocked = (i) => i === 'free' || i === 0 || (D.stars[G.MISSIONS[i - 1].id] || 0) >= 1;
   const apName = (r) => (D.lang === 'ne' ? r.ne : r.name);
+
+  // a damaged save must never stop the game from starting
+  (function repairSave() {
+    const plain = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), known = (v, list, d) => (list.includes(v) ? v : d);
+    const codes = N.AIRPORTS.map((a) => a[0]), f = plain(D.free);
+    D.stars = plain(D.stars); D.best = plain(D.best);
+    D.sel = known(D.sel, ['free', ...MKEY.keys()], 0); D.q = known(D.q, [0, 1, 2, 3, 4], 0);
+    D.free = { from: known(f.from, codes, 'KTM'), to: known(f.to, codes, 'PKR'), plane: known(f.plane, ['atr', 'otter'], 'atr'), tod: known(f.tod, TODS, 'morning') };
+    if (D.free.from === D.free.to) { D.free.from = 'KTM'; D.free.to = 'PKR'; }
+  })();
 
   // ---------- menu ----------
   const starHTML = (n) => [0, 1, 2].map((i) => `<span class="${i < n ? 'on' : ''}">★</span>`).join('');
@@ -21,10 +32,10 @@
     items.forEach((it) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'mcard' + (it.free ? ' free' : '') + (unlocked(it.id) ? '' : ' locked');
-      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(D.sel === it.id));
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(D.sel === it.id)); b.setAttribute('aria-disabled', String(!unlocked(it.id)));
       b.innerHTML = `<span class="no">${it.no}</span><b>${it.name}</b><small>${unlocked(it.id) ? it.sub : HJ.t('locked')}</small>` +
         `<span class="meta">${it.free ? '' : `<span class="st">${starHTML(it.stars)}</span><span>${it.best ? HJ.t('best') + ' ' + HJ.num(it.best) : HJ.t(it.plane)}</span>`}</span>`;
-      tap(b, () => { if (!unlocked(it.id)) return; D.sel = it.id; HJ.save(); buildMissions(); menuView(); });
+      tap(b, () => { if (!unlocked(it.id)) return; D.sel = it.id; HJ.save(); buildMissions(); menuView(); box.querySelector('[aria-checked="true"]').focus({ preventScroll: true }); }); // the cards were rebuilt: keep the keyboard where it was
       box.appendChild(b);
     });
     $('freebox').classList.toggle('on', D.sel === 'free');
@@ -33,16 +44,15 @@
     const opts = W.RWY.map((r) => `<option value="${r.code}">${r.code} · ${apName(r)}</option>`).join('');
     $('fFrom').innerHTML = opts; $('fTo').innerHTML = opts;
     $('fPlane').innerHTML = ['atr', 'otter'].map((k) => `<option value="${k}">${HJ.t(k)}</option>`).join('');
-    $('fTod').innerHTML = TODS.map((k) => `<option value="${k}">${HJ.t('t_' + k)}</option>`).join(''); $('fTod').value = D.free.tod || 'morning';
-    $('quality').innerHTML = [0, 1, 2, 3, 4].map((q) => `<option value="${q}">${HJ.t('q' + q)}</option>`).join(''); $('quality').value = String(D.q || 0);
+    $('fTod').innerHTML = TODS.map((k) => `<option value="${k}">${HJ.t('t_' + k)}</option>`).join(''); $('fTod').value = D.free.tod;
+    $('quality').innerHTML = [0, 1, 2, 3, 4].map((q) => `<option value="${q}">${HJ.t('q' + q)}</option>`).join(''); $('quality').value = String(D.q);
     $('fFrom').value = D.free.from; $('fTo').value = D.free.to; $('fPlane').value = D.free.plane;
   }
   ['fFrom', 'fTo', 'fPlane', 'fTod'].forEach((id) => $(id).addEventListener('change', () => {
     if ($('fFrom').value === $('fTo').value) { const o = $(id === 'fTo' ? 'fFrom' : 'fTo'), was = id === 'fTo' ? D.free.to : D.free.from; o.value = was !== $('fFrom').value ? was : 'KTM'; } // same airport twice: swap them
     D.free = { from: $('fFrom').value, to: $('fTo').value, plane: $('fPlane').value, tod: $('fTod').value }; HJ.save(); menuView(); }));
   $('quality').addEventListener('change', () => { D.q = +$('quality').value; HJ.save(); G.setQuality(D.q); });
-  const TODS = ['morning', 'noon', 'sunset', 'dawn', 'monsoon'], VIEW = ['KTM', 'PKR', 'LUA', 'MTN', 'BIR'];
-  function menuView() { if (D.sel === 'free') G.setMenu({ KTM: 'KTM', PKR: 'PKR', LUA: 'LUA', JMO: 'PKR', BIR: 'BIR' }[D.free.from] || 'KTM', D.free.tod || 'morning'); else G.setMenu(VIEW[D.sel], G.MISSIONS[D.sel].tod); }
+  function menuView() { if (D.sel === 'free') G.setMenu({ KTM: 'KTM', PKR: 'PKR', LUA: 'LUA', JMO: 'PKR', BIR: 'BIR' }[D.free.from] || 'KTM', D.free.tod); else G.setMenu(VIEW[D.sel], G.MISSIONS[D.sel].tod); }
   function refreshMenu() {
     $('lang').textContent = D.lang === 'ne' ? 'EN' : 'ने';
     $('snd').classList.toggle('off', D.muted);
@@ -56,10 +66,7 @@
   // ---------- flying ----------
   let current = null;
   function missionObj(sel) {
-    if (sel === 'free') {
-      const f = D.free; let to = f.to;
-      return { id: 'free', from: f.from, to, plane: f.plane, tod: f.tod || 'morning', par: 9999, free: true };
-    }
+    if (sel === 'free') return Object.assign({ id: 'free', par: 9999, free: true }, D.free);
     return Object.assign({ idx: sel }, G.MISSIONS[sel]);
   }
   function startFlight(sel) {
@@ -75,20 +82,25 @@
   tap($('play'), () => { if (!unlocked(D.sel)) D.sel = 0; startFlight(D.sel); });
   function pause(on) {
     if (!G.running || G.loading) return;
-    G.paused = on; show(on ? 'pause' : 'hud');
-    if (on) show('hud', 'pause');
+    G.paused = on;
+    if (on) show('hud', 'pause'); else show('hud');
   }
   tap($('pauseBtn'), () => pause(true));
   tap($('resume'), () => pause(false));
   tap($('restart'), () => startFlight(current));
   tap($('toMenu'), () => { G.stop(); G.backToMenu(); menuView(); refreshMenu(); show('menu'); });
   window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
     if (e.code === 'KeyP' || e.code === 'Escape') {
       if ($('bigmap').classList.contains('show')) { toggleMap(false); return; }
       if (G.running) pause(!G.paused);
     } else if (e.code === 'KeyM' && G.running) toggleMap();
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && G.running && !G.paused) pause(true); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    A.update(false, 0, 0, false); // no frames run in a hidden tab, so the engines have to be silenced here
+    if (G.running && !G.paused) pause(true);
+  });
 
   let qsAir = null;
   function waiting(on) { const l = $('loading'); if (on) { l.classList.remove('out'); l.classList.add('show', 'fly'); $('loadBar').style.transform = 'scaleX(.15)'; } else { l.classList.add('out'); setTimeout(() => { if (!G.loading) l.classList.remove('show', 'fly'); }, 500); } }
@@ -110,6 +122,7 @@
 
   // ---------- results ----------
   let lastRes = null;
+  const outcome = (r) => HJ.t(r.ok ? 'landed' : !r.landed ? 'crashed' : r.at === G.S.to ? 'missed' : 'wrong');
   G.onEnd = (res) => {
     lastRes = res;
     const m = res.m;
@@ -121,7 +134,7 @@
         HJ.save();
       }
     }
-    $('oTitle').textContent = res.ok ? HJ.t('landed') : res.landed ? HJ.t('wrong') : HJ.t('crashed');
+    $('oTitle').textContent = outcome(res);
     $('oStars').innerHTML = starHTML(res.stars);
     $('oSub').textContent = res.landed ? HJ.t(res.rating) + (res.at ? ' · ' + res.at.code + ' ' + apName(res.at) : '') : HJ.t({ terrain: 'terrain', gear: 'gearW', hard: 'hardW', attitude: 'attitude', overrun: 'overrun' }[res.why] || 'terrain');
     const mm = Math.floor(res.t / 60), ss = String(Math.floor(res.t % 60)).padStart(2, '0');
@@ -139,7 +152,7 @@
   tap($('oShare'), () => {
     if (!lastRes) return;
     const r = lastRes, m = r.m;
-    const txt = `✈ Hawai Jahaj · हवाईजहाज\n${m.from} → ${m.to}: ${r.ok ? '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) + ' ' + HJ.t(r.rating) + ' · ' + r.score : HJ.t(r.landed ? 'wrong' : 'crashed')}\n${location.href.split('?')[0]}`;
+    const txt = `✈ Hawai Jahaj · हवाईजहाज\n${m.from} → ${m.to}: ${r.ok ? '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) + ' ' + HJ.t(r.rating) + ' · ' + r.score : outcome(r)}\n${location.href.split('?')[0]}`;
     if (navigator.share) navigator.share({ text: txt }).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast(HJ.t('copied')), () => {});
   });

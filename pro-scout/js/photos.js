@@ -77,6 +77,13 @@
     imgPromises.set(id, pr);
     return pr;
   }
+  // Called before each round. A photo that failed once (a dropped connection, say) gets another try, and
+  // the same seed picks the same players as on a friend's phone: failed photos are left out of the draw.
+  function retryFailed() {
+    for (const id of pinFailed) imgPromises.delete(id);
+    pinFailed.clear();
+    failedPhotos.clear();
+  }
 
-  PS.Photos = { FACES, failedPhotos, pinFailed, photoInfo, loadImage };
+  PS.Photos = { FACES, failedPhotos, pinFailed, photoInfo, loadImage, retryFailed };
 })();

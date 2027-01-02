@@ -34,7 +34,8 @@
       shareText: (n) => `मैले चङ्गा चेटमा ${n} वटा चङ्गा काटें! तपाईं सक्नुहुन्छ?`,
     },
   };
-  let lang = store.get('cc_lang', 'en') === 'ne' ? 'ne' : 'en';
+  let hub = null; try { hub = localStorage.getItem('khel.lang'); } catch (e) { /* storage blocked */ }
+  let lang = store.get('cc_lang', hub) === 'ne' ? 'ne' : 'en';
   const t = (k) => TEXT[lang][k];
   const DEV_DIGITS = '०१२३४५६७८९';
   const num = (n) => (lang === 'ne' ? String(n).replace(/\d/g, (d) => DEV_DIGITS[d]) : String(n));

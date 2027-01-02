@@ -23,7 +23,7 @@ A 3D paragliding game over Pokhara. Run off the Sarangkot launch, climb in therm
 - `js/game.js`: flight model (airspeed lag, sink polar, bank-driven turn rate, sink in turns, spiral dive, a flare cushion in ground effect), thermals that lean with the wind, ridge lift from the terrain slope, ring planning from the glide ratio so every course is flyable, the daily course generator, AI pilots (thermalling and ridge soaring), chase camera, launch and landing sequences.
 - Simulation time runs 2.7× real time, so a flight takes a few minutes; displayed speeds and climb rates are what you see on screen.
 - Performance: instancing everywhere, no shadow maps (the wing's shadow is cast along the sun in the terrain shader), a reflection pass every other frame, and resolution, then reflections, that step down if frames run long.
-- Dev: `?fly=0|1|2|daily` jumps straight into a flight; add `&ff=12` to fast-forward 12 seconds. `PG.G.manual = true` stops the loop; `PG.G.step(dt, n, draw)` drives it; `PG.G._dbg` exposes state.
+- Dev: `?fly=0|1|2|daily` jumps straight into a flight (a flight that is still locked opens the first one instead); add `&ff=12` to fast-forward 12 seconds. `PG.G.manual = true` stops the loop; `PG.G.step(dt, n, draw)` drives it; `PG.G._dbg` exposes state.
 - Saved locally (`localStorage` key `phewa-glide-v1`): stars and bests per flight, daily best, wing, language, sound.
 
 When shipping changes, bump `CACHE` in `sw.js` and the `?v=` numbers in `index.html` together.

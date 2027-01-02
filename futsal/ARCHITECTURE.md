@@ -1,6 +1,6 @@
-# Futsal: architecture, modules 1 and 2
+# Futsal: architecture
 
-Browser build: Three.js r149, WebGL 2, plain ES modules, no build step. Module 1 is the ball, the controls and the court. Module 2 is 5 v 5 with roles, formations and realistic faces.
+Browser build: Three.js r149, WebGL 2, plain ES modules, no build step. Module 1 is the ball, the controls and the court. Module 2 is 5 v 5 with roles and formations. On top of those: the referee (`js/rules.js`), the bench (`js/bench.js`) and realistic players (`js/faces.js`, `js/bodies.js`).
 
 ## Systems
 
@@ -47,7 +47,7 @@ flowchart TB
 
 Rules that keep it modular:
 
-- `constants.js`, `ball.js`, `input.js`, `players.js`, `tactics.js` and `match.js` never touch the DOM or Three.js. They run and are tested in Node.
+- `constants.js`, `ball.js`, `input.js`, `players.js`, `tactics.js`, `rules.js`, `bench.js` and `match.js` never touch the DOM or Three.js. They run and are tested in Node.
 - Input reaches the simulation only as one intent object per tick, plus the buffered kick. The same seed and the same input log give the same match on the same JavaScript engine. Lockstep play between different browsers would also need fixed `sin`, `cos` and `atan2` tables, because engines may round those differently.
 - The renderer only reads the simulation. It never writes to it.
 
@@ -75,9 +75,9 @@ Team-mates only tackle when the user calls for pressure; until then they contain
 
 `match.auto = true` lets the computer play both sides. The start screen and the balance tests use it.
 
-## Faces
+## Players
 
-`tools/build_faces.py` morphs MakeHuman's CC0 head with weighted shape targets, tints a photographic skin, paints stubble or a beard, fits hair, brows, lashes and eyes, and packs one 1024 px atlas and two meshes per player (about 8,000 to 12,500 triangles near, 1,200 to 4,900 far). The near one is used within 9 m of the camera. All ten players take 3.2 MB.
+`tools/build_players.py` morphs MakeHuman's CC0 head with weighted shape targets, tints a photographic skin, paints stubble or a beard, fits hair, brows, lashes and eyes, and packs one 1024 px atlas and two meshes per player (about 8,000 to 12,500 triangles near, 1,200 to 4,900 far). The near one is used within 9 m of the camera. The sixteen faces take 5.0 MB. `tools/build_bodies.py`, which it calls, makes the bodies, hands and kit (7.0 MB).
 
 ## Constants
 
@@ -149,11 +149,11 @@ All of them live in `js/constants.js`.
 | Court | Baked albedo, normal, roughness and AO; exact markings; scuffs; planar mirror | SSR fallback. Low tier uses a smaller mirror instead |
 | Light | One shadow map that follows the play, analytic contact shadows, light shafts, haze | Baked GI, multi-cascade shadows, ray-marched volumetrics |
 | Post | HDR, bloom, ACES, MSAA, sharpening | SSAO, TAA |
-| Characters | Realistic heads with two LODs, procedural skinned bodies, IK, cloth ripple shader, approximate skin scattering | Realistic bodies and hands, facial expression, motion-captured animation and motion matching |
-| Rules | 5 v 5, goals, kick-ins, corners, 4-second clock | Fouls and the 10 m kick, back-pass rule, substitutions, a halves clock |
+| Characters | Realistic heads, bodies and hands with two LODs, IK, cloth ripple shader, approximate skin scattering | Facial expression, motion-captured animation and motion matching |
+| Rules | 5 v 5, goals, kick-ins, corners, 4-second clock, two halves, fouls and cards, penalties and the 10 m kick, back-pass rule, rolling substitutions | Advantage, extra time |
 | AI | Pivot, ala, fixo and keeper; 1-2-1, 2-2 and 4-0 with rotation | Difficulty levels, set-piece routines, a flying keeper |
 | Controls | Every gesture in the brief | Tuning against real thumbs |
 
-Suggested order: (3) full rules, (4) authored bodies and motion matching, (5) SSAO, SSR and LODs once real phones have been profiled.
+Suggested order: motion matching, then SSAO, SSR and more LODs once real phones have been profiled.
 
-In the futsal laws the direct free kick without a wall starts with the *sixth* foul of a half, not the fifth. Module 3 should count five free and punish the next.
+In the futsal laws the direct free kick without a wall starts with the *sixth* foul of a half, not the fifth, so `RULES.FOULS` is five free and the next one is punished.

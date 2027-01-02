@@ -131,7 +131,7 @@
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(62, 1, 1, 60000);
     W.build(scene);
-    hero = new PG.Glider(PG.D.wing | 0, true);
+    hero = new PG.Glider(PG.D.wing, true);
     scene.add(hero.root);
     buildArrow();
     // AI pilots
@@ -302,9 +302,9 @@
     });
     for (const k in S) delete S[k];
     Object.assign(S, {
-      pos: new V3(W.T0.x, W.T0.y + FEET, W.T0.z), prev: new V3(), head: Math.PI, V: 0, bank: 0, vy: 0, vario: 0, dV: 0,
-      t: 0, air: 0, next: 0, chain: 0, got: 0, ringPts: 0, chainPts: 0, flare: 0, launchT: 0, hintCd: 0, lowWarn: false,
-      result: null, landT: 0, camPos: null, lastHint: '', score: 0, maxH: 0,
+      pos: new V3(W.T0.x, W.T0.y + FEET, W.T0.z), prev: new V3(), head: Math.PI, V: 0, bank: 0, vy: 0, vario: 0,
+      t: 0, air: 0, next: 0, chain: 0, got: 0, ringPts: 0, chainPts: 0, launchT: 0, hintCd: 0,
+      result: null, landT: 0, lastHint: '',
     });
     S.pos.y = W.ground(S.pos.x, S.pos.z) + FEET;
     hero.slope = (W.ground(S.pos.x, S.pos.z - 6) - W.ground(S.pos.x, S.pos.z)) / 6;
@@ -329,8 +329,9 @@
     const keys = { ArrowLeft: 'kL', KeyA: 'kL', ArrowRight: 'kR', KeyD: 'kR', ArrowUp: 'kU', KeyW: 'kU', ArrowDown: 'kD', KeyS: 'kD' };
     window.addEventListener('keydown', (e) => {
       if (keys[e.code]) { input[keys[e.code]] = 1; e.preventDefault(); }
-      if (e.code === 'KeyP' || e.code === 'Escape') G.on.pauseKey && G.on.pauseKey();
-      if ((e.code === 'Space' || e.code === 'Enter') && state === 'menu') G.on.startKey && G.on.startKey();
+      if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) G.on.pauseKey && G.on.pauseKey();
+      const onControl = e.target.closest && e.target.closest('button, a'); // the focused button handles the key itself
+      if ((e.code === 'Space' || e.code === 'Enter') && state === 'menu' && !onControl) G.on.startKey && G.on.startKey();
     });
     window.addEventListener('keyup', (e) => { if (keys[e.code]) input[keys[e.code]] = 0; });
     const pad = document.getElementById('pad');
@@ -381,7 +382,7 @@
   function step(dt, draw) {
     tReal += dt;
     if (state === 'launch') stepLaunch(dt);
-    else if (state === 'fly') { readInput(dt); const n = 3; for (let i = 0; i < n; i++) stepFly(dt / n); }
+    else if (state === 'fly') { readInput(dt); const n = 3; for (let i = 0; i < n && state === 'fly'; i++) stepFly(dt / n); } // stop at touchdown, or it lands again
     else if (state === 'landed') stepLanded(dt);
     if (state !== 'paused') {
       stepAI(dt);
@@ -414,9 +415,9 @@
     const avg = quality.acc / quality.n;
     quality.acc = 0; quality.n = 0;
     if (avg > 0.024) {
-      if (quality.pr > 1.01) { quality.pr = Math.max(1, quality.pr - 0.25); renderer.setPixelRatio(quality.pr); resize(); }
+      if (quality.pr > 1.01) { quality.pr = Math.max(1, quality.pr - 0.25); renderer.setPixelRatio(quality.pr); }
       else if (quality.refl) quality.refl = false;
-      else if (quality.pr > 0.75) { quality.pr -= 0.125; renderer.setPixelRatio(quality.pr); resize(); }
+      else if (quality.pr > 0.75) { quality.pr -= 0.125; renderer.setPixelRatio(quality.pr); }
     }
   }
 
@@ -473,36 +474,30 @@
     let sink = 1.45 + 0.04 * (S.Vs - 9.5) ** 2 + (S.Vs < 8.5 ? (8.5 - S.Vs) * 0.3 : 0);
     sink /= Math.pow(Math.cos(S.bank), 1.5);
     sink += Math.abs(steer) ** 2 * bar * 3.2;
-    // flare: bleeding off speed turns into a moment of lift
     // flare: speed bled off with the brakes is banked as height and paid back gently over a second or two
     S.fE = (S.fE || 0) * Math.exp(-dt / 2.5) + 1.9 * Math.max(0, V0 - S.V) * S.V / GRAV;
     // ...in ground effect, the last few metres above the grass
     const fAgl = S.pos.y - FEET - Math.max(0, W.ground(S.pos.x, S.pos.z));
-    let flare = 0;
-    S.fE = Math.max(0, S.fE);
-    // (computed below, once the rest of the air is known: it only cushions, never balloons)
     const th = thermalLift(S.pos.x, S.pos.y, S.pos.z);
     const rl = ridgeLift(S.pos.x, S.pos.y, S.pos.z);
     const lift = th.lift + rl + airNoise(S.t);
+    let flare = 0; // it only cushions, never balloons
     if (fAgl < 3 && S.fE > 0) {
       flare = clamp(-0.8 - (-sink + lift), 0, Math.min(3, S.fE * 3));
       S.fE = Math.max(0, S.fE - flare * dt);
     }
     S.vy = -sink + lift + flare;
     S.vario += (S.vy - S.vario) * (1 - Math.exp(-rdt / 0.5));
-    S.dV = dVdt;
     const f = new V3(-Math.sin(S.head), 0, -Math.cos(S.head));
     S.prev.copy(S.pos);
     S.pos.addScaledVector(f, S.V * dt).addScaledVector(wind, dt);
     S.pos.y += S.vy * dt;
-    S.maxH = Math.max(S.maxH, S.pos.y);
     // rings
     checkRings();
     // hints
     S.hintCd -= rdt;
     const gh = W.ground(S.pos.x, S.pos.z);
     const agl = S.pos.y - Math.max(0, gh);
-    S.agl = agl;
     if (S.hintCd < 0) {
       if (th.inTh && S.vario > 0.8) hint('hThermal', 6);
       else if (rl > 1.2) hint('hRidge', 8);
@@ -517,7 +512,7 @@
     hero.brakeR = clamp(brake + (steer > 0 ? turnBrake : 0), 0, 1);
     hero.bar = bar;
     hero.pitch = clamp(-dVdt * 0.05, -0.25, 0.25) * 0.6 + hero.pitch * 0.4;
-    hero.swing = Math.sin(S.t * 0.9) * 0.08 + (S.bank - hero.bank) * 0.5;
+    hero.swing = Math.sin(S.t * 0.9) * 0.08;
     const feetAgl = S.pos.y - FEET - Math.max(gh, 0);
     hero.mode = feetAgl < 14 ? 'legs' : 'fly';
     hero.root.position.copy(S.pos);
@@ -631,8 +626,6 @@
     hero.root.position.copy(S.pos);
     if (t > 2.8 && !S.ended) { S.ended = true; G.on.end && G.on.end(S.result); }
   }
-  G.result = () => S.result;
-  G.leave = function () { S.ended = true; G.menu(); };
 
   // ---------- AI pilots: circle up in thermals, glide to the next, or beat along the ridge ----------
   function stepAI(dt) {
@@ -717,7 +710,6 @@
     // the guide arrow: in front of the pilot, pointing at the next ring or the landing target
     if (arrow.visible) {
       const tgt = S.next < ringObjs.length && !ringObjs[S.next].got ? ringObjs[S.next].p : new V3(W.LAND.x, W.LAND.y + 10, W.LAND.z);
-      S.target = tgt;
       const f = new V3(-Math.sin(S.head), 0, -Math.cos(S.head));
       const ap = S.pos.clone().addScaledVector(f, 9).add(new V3(0, 2.6, 0));
       arrow.position.lerp(ap, 1 - Math.exp(-dt * 10));

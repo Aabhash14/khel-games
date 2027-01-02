@@ -5,6 +5,7 @@
   const { L } = MM.I18n;
 
   // Levels: each opens more of Asan and asks you to bring home a bigger share of the budget.
+  // day: minutes the bazaar stays open, counted from 10:00.
   // stars: share of the budget saved for 1, 2 and 3 stars (1 star passes the level).
   const ALL_TOLES = ['asan', 'kamalakshi', 'bhotahity', 'balkumari', 'keltol', 'indrachowk', 'khulamanch', 'bangemuda'];
   const LEVELS = [

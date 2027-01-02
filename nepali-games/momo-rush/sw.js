@@ -1,7 +1,7 @@
 // Offline support, network first: online players always get the newest version,
 // and the last saved copy is used only when there is no connection.
-const CACHE = 'momo-rush-v5';
-const V = '?v=5';
+const CACHE = 'momo-rush-v6';
+const V = '?v=6';
 const ASSETS = ['./', './index.html', './style.css' + V, './icon.svg', './manifest.webmanifest',
   ...['rules', 'i18n', 'audio', 'art', 'share', 'main'].map((f) => `./js/${f}.js${V}`),
   './fonts/anton-400-latin.woff2', './fonts/pacifico-400-latin.woff2',

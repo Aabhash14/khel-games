@@ -1,4 +1,6 @@
 // Sea Battle: hide 5 boats while the other looks away, then take turns firing. Hit = fire again.
+import { el } from '../util.js';
+
 const N = 8; const FLEET = [4, 3, 3, 2, 2];
 
 function emptyGrid(v) { return Array.from({ length: N }, () => Array(N).fill(v)); }
@@ -48,8 +50,7 @@ export default {
     const measure = () => { cell = Math.floor(Math.min((root.clientWidth - 30 - 2 * (N - 1)) / N, (root.clientHeight - 230 - 2 * (N - 1)) / N)); wrap.querySelectorAll('.sea-grid').forEach((g) => { g.style.gridTemplateColumns = `repeat(${N}, ${cell}px)`; }); };
     const ro = new ResizeObserver(measure); ro.observe(root);
 
-    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-    const button = (label, cls, fn) => { const b = el('button', 'btn ' + cls, label); b.type = 'button'; b.addEventListener('click', () => { api.sfx.tap(); fn(); }); return b; };
+    const { button } = api;
 
     function makeGrid(onCell) {
       const g = el('div', 'sea-grid');
@@ -71,9 +72,9 @@ export default {
       api.msg(1 - p, api.t('sea.away', { name: api.names[1 - p] }));
       wrap.innerHTML = '';
       const box = el('div', 'sea');
-      box.append(el('h2', '', ''));
-      box.firstChild.style.cssText = 'margin:0;font-size:34px;line-height:1.15;font-weight:400;text-align:center';
-      box.firstChild.textContent = api.t('sea.away', { name: api.names[1 - p] });
+      const away = el('h2', '', api.t('sea.away', { name: api.names[1 - p] }));
+      away.style.cssText = 'margin:0;font-size:34px;line-height:1.15;font-weight:400;text-align:center';
+      box.append(away);
       box.append(el('p', 'tip', api.t('sea.hide', { name: api.names[p] })));
       const b = button(api.t('sea.imReady'), 'pc', () => hide(p));
       b.dataset.p = p; box.append(b);
@@ -113,8 +114,7 @@ export default {
 
     function showFor(p) {
       const target = 1 - p;
-      api.face(p); api.turn(p);
-      api.msg(p, api.t('yourTurn')); api.msg(target, api.t('waiting'));
+      api.face(p); api.yourTurn(p);
       wrap.innerHTML = '';
       const box = el('div', 'sea');
       const { g, at } = makeGrid((r, c) => fire(p, r, c));

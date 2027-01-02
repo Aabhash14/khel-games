@@ -22,6 +22,7 @@
   };
 
   const SLOTS = 15;            // 3 octaves x 5 pentatonic degrees
+  const { t: tr } = I18N;
   const MAX_PLANTS = 40;
   const WILT = 1.3;            // seconds to wilt away
   const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
@@ -764,12 +765,12 @@
     const top = groundTop();
     const target = plantNear(hover.x, hover.y);
     ctx.save();
-    ctx.font = '500 12px "Hanken Grotesk", system-ui, sans-serif';
+    ctx.font = '500 12px "Hanken Grotesk", Mukta, system-ui, sans-serif';
     ctx.textAlign = 'center';
 
     if (target) {
       ctx.fillStyle = 'rgba(241,236,255,0.75)';
-      ctx.fillText(`${noteName(target.deg)} · right-click to uproot`, target.fx, target.fy - 26 * scaleAt(target.ny));
+      ctx.fillText(tr('{0} · right-click to uproot', noteName(target.deg)), target.fx, target.fy - 26 * scaleAt(target.ny));
       canvas.style.cursor = 'pointer';
       ctx.restore();
       return;
@@ -794,7 +795,7 @@
     drawSeed(hover.x, gy - 2 * s, s, hue, 1);
     ctx.globalAlpha = 1;
     ctx.fillStyle = 'rgba(241,236,255,0.7)';
-    ctx.fillText(`${noteName(deg)} · ${SPECIES[SPECIES_BY_OCTAVE[Math.floor(deg / 5)]].name}`, hover.x, gy - 16 * s - 6);
+    ctx.fillText(`${noteName(deg)} · ${tr(SPECIES[SPECIES_BY_OCTAVE[Math.floor(deg / 5)]].name)}`, hover.x, gy - 16 * s - 6);
     ctx.restore();
   }
 
@@ -853,17 +854,14 @@
   function loadHash() {
     const raw = location.hash.slice(1);
     if (!raw) return 0;
-    const params = {};
-    raw.split('&').forEach((kv) => {
-      const [k, v] = kv.split('=');
-      params[k] = decodeURIComponent(v || '');
-    });
-    if (MOODS[params.mood]) state.mood = params.mood;
-    const tempo = Number(params.tempo);
+    const params = new URLSearchParams(raw); // never throws, even on a mangled link
+    const mood = params.get('mood'), plants = params.get('g');
+    if (Object.keys(MOODS).includes(mood)) state.mood = mood;
+    const tempo = Number(params.get('tempo'));
     if (tempo >= 44 && tempo <= 100) state.tempo = Math.round(tempo);
     let n = 0;
-    if (params.g) {
-      params.g.split(',').slice(0, MAX_PLANTS).forEach((pair) => {
+    if (plants) {
+      plants.split(',').slice(0, MAX_PLANTS).forEach((pair) => {
         const [a, b] = pair.split('.').map(Number);
         if (!Number.isFinite(a) || !Number.isFinite(b)) return;
         state.plants.push(makePlant(a / 999, b / 999, { delay: 0.3 + n * 0.15, silentLand: true }));
@@ -887,11 +885,11 @@
 
   function updateHint() {
     if (state.awaitingWake) {
-      hintEl.textContent = 'Tap anywhere to wake this garden';
+      hintEl.textContent = tr('Tap anywhere to wake this garden');
       hintEl.classList.remove('is-hidden');
       return;
     }
-    hintEl.textContent = 'Click the soil to plant your first seed';
+    hintEl.textContent = tr('Click the soil to plant your first seed');
     hintEl.classList.toggle('is-hidden', alive().length > 0);
   }
 
@@ -904,16 +902,19 @@
   function togglePause() {
     state.paused = !state.paused;
     if (actx) state.paused ? actx.suspend() : actx.resume();
-    pauseBtn.textContent = state.paused ? 'Play' : 'Pause';
+    paintPause();
+  }
+  function paintPause() {
+    pauseBtn.textContent = state.paused ? tr('Play') : tr('Pause');
     pauseBtn.setAttribute('aria-pressed', String(state.paused));
   }
+  paintPause();
+  I18N.onChange(() => { paintPause(); updateHint(); });
 
   function flash(btn, text) {
-    const original = btn.dataset.label || btn.textContent;
-    btn.dataset.label = original;
     btn.textContent = text;
     clearTimeout(btn._flash);
-    btn._flash = setTimeout(() => { btn.textContent = original; }, 1600);
+    btn._flash = setTimeout(() => { btn.textContent = tr('Copy link'); }, 1600);
   }
 
   async function shareLink() {
@@ -922,9 +923,9 @@
     const url = location.href;
     try {
       await navigator.clipboard.writeText(url);
-      flash(shareBtn, 'Link copied');
+      flash(shareBtn, tr('Link copied'));
     } catch (e) {
-      window.prompt('Copy this link to share your garden:', url);
+      window.prompt(tr('Copy this link to share your garden:'), url);
     }
   }
 
@@ -1018,6 +1019,8 @@
   });
 
   window.addEventListener('resize', resize);
+  // Another garden's link opened in this tab only changes the hash: start again from it.
+  window.addEventListener('hashchange', () => { if (location.hash !== encodeHash()) location.reload(); });
 
   // ---------------------------------------------------------------- Boot --
 

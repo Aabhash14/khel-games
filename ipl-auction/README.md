@@ -80,7 +80,7 @@ The real 2027 event is a *mini* auction (no RTM; the purse is not announced yet)
 | `js/vendor/three.min.js` | three.js r149, loaded only when 3D is on |
 | `js/main.js` | Screens, the live clock, modals, saving |
 | `js/i18n.js` | English + Nepali text and money formatting (₹ Cr / करोड) |
-| `js/audio.js` | Synthesised paddle, bell, gavel and crowd that swells with the price |
+| `js/audio.js` | Synthesised paddle, bell, gavel, crowd roars and the heartbeat and drum roll at big prices |
 | `js/share.js` | Story image |
 
 ## 3D auction hall

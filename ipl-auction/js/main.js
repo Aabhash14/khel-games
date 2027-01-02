@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const IPLA = (globalThis.IPLA = globalThis.IPLA || {});
-  const { TEAMS, teamById, SEASON, COUNTRIES } = IPLA.data;
+  const { TEAMS, teamById, accentOf, SEASON, COUNTRIES } = IPLA.data;
   const R = IPLA.rules;
   const E = IPLA.engine;
   const { bestXI, grades, highlights } = IPLA.season;
@@ -37,11 +37,11 @@
 
   // ---------- helpers ----------
   // Team colours on an element. Players with no IPL team yet wear their country colour.
+  const countryColour = (code) => (COUNTRIES[code] ? COUNTRIES[code][2] : '#2a3350');
   function teamVars(el, id, country = null) {
     const T = teamById[id];
     if (T) { el.style.setProperty('--c1', T.c1); el.style.setProperty('--c2', T.c2); el.style.setProperty('--ci', T.ink); return; }
-    const c = (COUNTRIES[country] || [, , '#2a3350'])[2];
-    el.style.setProperty('--c1', c); el.style.setProperty('--c2', 'rgba(255,255,255,0.35)'); el.style.setProperty('--ci', '#ffffff');
+    el.style.setProperty('--c1', countryColour(country)); el.style.setProperty('--c2', 'rgba(255,255,255,0.35)'); el.style.setProperty('--ci', '#ffffff');
   }
   const cname = (code) => (COUNTRIES[code] ? COUNTRIES[code][getLang() === 'ne' ? 1 : 0] : code);
   const lastTeam = (p) => (teamById[p.team] ? p.team : t('newToIpl'));
@@ -94,7 +94,7 @@
     document.body.dataset.screen = name;
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.dataset.screen === name));
     window.scrollTo(0, 0);
-    if (name !== 'auction') { A.crowdOff(); $('barMid').textContent = ''; }
+    if (name !== 'auction') { A.tensionOff(); $('barMid').textContent = ''; }
     if (name === 'home') renderHome();
     hall.screen();
   }
@@ -102,8 +102,8 @@
   function setUserColour() {
     const T = teamById[S ? S.user : pickTeam];
     if (!T) return;
-    document.documentElement.style.setProperty('--team', T.c1 === '#1c2a4a' ? T.c2 : T.c1);
-    document.documentElement.style.setProperty('--team-ink', T.c1 === '#1c2a4a' ? '#1c2a4a' : T.ink === '#ffffff' ? '#ffffff' : T.ink);
+    document.documentElement.style.setProperty('--team', accentOf(T));
+    document.documentElement.style.setProperty('--team-ink', accentOf(T) === T.c1 ? T.ink : T.c1);
   }
 
   // ---------- home ----------
@@ -117,7 +117,7 @@
       $('resumeSub').textContent = `${saved.user} · ${t('relTitle', { y: num(yr) })}`;
     } else if (saved && saved.v === 1 && saved.phase !== 'done') {
       btn.hidden = false;
-      $('resumeSub').textContent = t('contSub', { team: saved.user, n: saved.idx + 1, t: saved.lots.length });
+      $('resumeSub').textContent = t('contSub', { team: saved.user, n: Math.min(saved.idx + 1, saved.lots.length), t: saved.lots.length });
     } else if (saved && saved.phase === 'done') {
       btn.hidden = false;
       const L = saved.league;
@@ -160,7 +160,7 @@
       b.addEventListener('click', () => {
         A.tap(); pickTeam = T.id; keepSel = []; setUserColour();
         if (gameMode === 'fresh') { A.sting(); S = freshGame(pickTeam, [], 'fresh'); save(); startAuction(); return; }
-        renderRetain(); show('retain');
+        show('retain'); renderRetain();
       });
       li.append(b); ul.append(li);
     }
@@ -223,7 +223,6 @@
   function startAuction() {
     setUserColour();
     show('auction');
-    A.crowdOn();
     ffSet = null;
     nextLot();
   }
@@ -241,7 +240,7 @@
     lot = E.startLot(S, L.pid);
     lot.set = L.set; lot.open = false; lot.done = false;
     const lp = P[L.pid]; const lt = teamById[lp.team];
-    hall.lot({ name: lp.name, ini: initials(lp.name), c1: lt ? lt.c1 : (COUNTRIES[lp.country] || [, , '#2a3350'])[2], c2: lt ? lt.c2 : '#8a93b8', ink: lt ? lt.ink : '#ffffff' }, money(lot.base));
+    hall.lot({ name: lp.name, ini: initials(lp.name), c1: lt ? lt.c1 : countryColour(lp.country), c2: lt ? lt.c2 : '#8a93b8', ink: lt ? lt.ink : '#ffffff' }, money(lot.base));
     if (ffSet != null && (L.set !== ffSet || (S.star.includes(L.pid) && !maxFor(L.pid)))) ffSet = null;
     renderCard(true);
     renderBid();
@@ -254,7 +253,6 @@
     $('call').textContent = t('opening'); $('call').classList.remove('hot');
     const prev = S.idx > 0 ? S.lots[S.idx - 1] : null;
     comm(!prev || prev.set !== L.set ? t('comm_set', { s: setName(S.sets[L.set]) }) : '');
-    A.heat(0.1);
     timers.next = setTimeout(openBidding, 900);
   }
 
@@ -366,10 +364,9 @@
     if (!b.children.length) {
       for (const T of TEAMS) {
         const c = document.createElement('button');
-        c.type = 'button'; c.className = 'chip'; c.dataset.team = T.id; c.setAttribute('role', 'listitem');
+        c.type = 'button'; c.className = 'chip'; c.dataset.team = T.id;
         teamVars(c, T.id);
         c.innerHTML = `<span class="ch-code">${T.id}</span><span class="ch-p"></span><span class="ch-n"></span><span class="ch-pad" aria-hidden="true"></span>`;
-      c.title = `${T.name} · ${t(`persona_${T.bid}`)}`;
         c.addEventListener('click', () => openSquad(T.id));
         b.append(c);
       }
@@ -377,6 +374,7 @@
     const nem = E.nemesis(S);
     for (const c of b.children) {
       const id = c.dataset.team; const n = E.counts(S, id);
+      c.title = `${teamById[id].name} · ${t(`persona_${teamById[id].bid}`)}`;
       c.classList.toggle('me', id === S.user);
       c.classList.toggle('nem', !!nem && nem.team === id);
       c.querySelector('.ch-p').textContent = `${crShort(S.teams[id].purse)}`;
@@ -655,7 +653,7 @@
     const el = $('stamp');
     el.className = `stamp${team ? '' : ' unsold'}`;
     if (team) {
-      el.style.setProperty('--sc', teamById[team].c1 === '#1c2a4a' ? teamById[team].c2 : teamById[team].c1);
+      el.style.setProperty('--sc', accentOf(teamById[team]));
       el.innerHTML = `<b>${t('sold')}</b><span>${team} · ${money(price)}${how === 'rtm' ? ' · RTM' : ''}</span>${rec ? `<span class="rec">${t('record')}</span>` : ''}`;
     } else {
       el.innerHTML = `<b>${t('unsold')}</b>`;
@@ -663,7 +661,6 @@
     el.hidden = false;
     hall.sold(team, team ? money(price) : money(lot.base), team ? `${t('sold')} · ${team}` : t('unsold'));
     renderBoard(); renderMine(); renderTicker();
-    A.heat(0.05);
   }
 
   function moveOn(ms) {
@@ -680,7 +677,7 @@
       $('modalP').textContent = text;
       const st = $('stepper');
       let value = stepper ? (stepper.start || stepper.min) : null;
-    const stepOf = stepper && stepper.step ? stepper.step : R.step;
+      const stepOf = stepper && stepper.step ? stepper.step : R.step;
       const btnWrap = $('modalBtns'); btnWrap.innerHTML = '';
       const els = buttons.map((b) => {
         const el = document.createElement('button');
@@ -767,6 +764,8 @@
     pad.classList.remove('up'); void pad.offsetWidth; pad.classList.add('up');
   }
 
+  // How a player joined, after his role or rating: retained (or kept from last year), or matched with an RTM card.
+  const howTag = (e) => (e.how === 'ret' || e.how === 'kept' ? ` · ${t('retained')}` : e.how === 'rtm' ? ' · RTM' : '');
   function squadHtml(id) {
     const T = S.teams[id]; const n = E.counts(S, id);
     let h = `${teamById[id] && id !== S.user ? `<p class="note"><b>${t('persona_' + teamById[id].bid)}</b>: ${t('personaD_' + teamById[id].bid)}</p>` : ''}<div class="sq-sum"><span class="tag">${t('purse')}: ${money(T.purse)}</span><span class="tag">${num(n.n)}/${num(R.MAX_SQUAD)}</span><span class="tag os">✈ ${num(n.os)}/${num(R.MAX_OVERSEAS)}</span><span class="tag">RTM ${num(T.rtm)}</span></div>`;
@@ -776,8 +775,7 @@
       h += `<p class="sq-role">${t(`role_${role}`)} · ${num(rows.length)}</p><ul class="mini">`;
       for (const e of rows) {
         const p = P[e.pid];
-        const how = e.how === 'ret' ? ` · ${t('retained')}` : e.how === 'rtm' ? ' · RTM' : '';
-        h += `<li><span>${esc(p.name)}${p.os ? ' ✈' : ''}${scoutIcons(p)} <span class="m-r">${num(p.r)} · ${skillTxt(p)}${how}</span></span><span class="m-p">${money(e.price)}</span></li>`;
+        h += `<li><span>${esc(p.name)}${p.os ? ' ✈' : ''}${scoutIcons(p)} <span class="m-r">${num(p.r)} · ${skillTxt(p)}${howTag(e)}</span></span><span class="m-p">${money(e.price)}</span></li>`;
       }
       h += '</ul>';
     }
@@ -806,7 +804,7 @@
 
   // ---------- after the hammer: fill the squad ----------
   function endMain() {
-    clearTimers(); A.crowdOff();
+    clearTimers(); A.tensionOff();
     S.phase = 'fill'; save();
     if (E.counts(S, S.user).n >= R.MIN_SQUAD) { finishAuction(); return; }
     renderFill(); show('fill');
@@ -816,16 +814,15 @@
     const n = E.counts(S, S.user).n;
     const need = Math.max(0, R.MIN_SQUAD - n);
     $('fillH').textContent = need ? t('fillTitle', { n: need }) : t('mySquad') + ` ${num(n)}/${num(R.MAX_SQUAD)}`;
-    const signable = E.leftovers(S).some((p) => !E.blockReason(S, S.user, p.id, R.basePrice(p)));
-    $('fillDone').disabled = need > 0 && signable;
-    const ul = $('fillList'); ul.innerHTML = '';
     // Only players you can actually sign (squad room, overseas limit, purse).
-    for (const p of E.leftovers(S).filter((x) => !E.blockReason(S, S.user, x.id, R.basePrice(x))).slice(0, 80)) {
+    const signable = E.leftovers(S).filter((p) => !E.blockReason(S, S.user, p.id, R.basePrice(p)));
+    $('fillDone').disabled = need > 0 && signable.length > 0;
+    const ul = $('fillList'); ul.innerHTML = '';
+    for (const p of signable.slice(0, 80)) {
       const price = R.basePrice(p);
-      const block = E.blockReason(S, S.user, p.id, price);
       const li = document.createElement('li');
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'prow'; b.disabled = !!block;
+      b.type = 'button'; b.className = 'prow';
       teamVars(b, p.team, p.country);
       b.innerHTML = `<span class="avatar">${initials(p.name)}</span>
         <span><span class="pr-name">${esc(p.name)}${scoutIcons(p)}</span><span class="pr-sub">${t(`role_${p.role}`)} · ${p.os ? '✈ ' + cname(p.country) : cname(p.country)} · ${skillTxt(p)}</span></span>
@@ -868,8 +865,7 @@
     const xi = bestXI(me.squad.map((e) => e.pid));
     $('xiList').innerHTML = xi.map((p) => {
       const e = priceOf[p.id];
-      const how = e.how === 'ret' || e.how === 'kept' ? ` · ${t('retained')}` : e.how === 'rtm' ? ' · RTM' : '';
-      return `<li><span>${esc(p.name)}${p.os ? ' ✈' : ''}<span class="x-sub">${t(`role_${p.role}`)} · ${num(p.r)}${how}</span></span><span class="x-p">${money(e.price)}</span></li>`;
+      return `<li><span>${esc(p.name)}${p.os ? ' ✈' : ''}<span class="x-sub">${t(`role_${p.role}`)} · ${num(p.r)}${howTag(e)}</span></span><span class="x-p">${money(e.price)}</span></li>`;
     }).join('');
     const ul = $('gradesList'); ul.innerHTML = '';
     for (const r of g) {
@@ -946,7 +942,7 @@
   function openRelease() {
     setUserColour();
     relKeep = new Set(S.teams[S.user].squad.filter((e) => !P[e.pid].gone).map((e) => e.pid));
-    renderRelease(); show('release');
+    show('release'); renderRelease();
   }
   function releaseState() {
     const sq = S.teams[S.user].squad;
@@ -1049,8 +1045,8 @@
   muteBtn.setAttribute('aria-pressed', String(A.isMuted()));
   muteBtn.addEventListener('click', () => { A.setMuted(!A.isMuted()); muteBtn.setAttribute('aria-pressed', String(A.isMuted())); });
 
-  // Leaving the floor pauses nothing important; coming back to a hidden tab keeps the lot moving.
-  document.addEventListener('visibilitychange', () => { if (document.hidden) A.crowdOff(); else if (screen === 'auction') A.crowdOn(); });
+  // No heartbeat from a hidden tab. The next bid or ball starts it again.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) A.tensionOff(); });
 
   applyStatic();
   renderHome();

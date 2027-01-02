@@ -241,6 +241,7 @@
     shake = reduceMotion ? 0 : 12;
     audio.lose(); vibrate([60, 40, 120]);
     setWander(r, 99);
+    for (const o of rivals) o.p = 0; // the duel is over: take the duel bars off the sky
     pickup = null; overT = 1.6;
     if (cuts > best) { best = cuts; store.set('cc_best', best); newBest = true; }
   }

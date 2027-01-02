@@ -55,7 +55,7 @@ The bazaar is laid out on the **real streets of Asan**, taken from OpenStreetMap
 
 - **Walking takes real time.** Minutes come from the actual street distance (at a crowded-bazaar pace of 45 m a minute): next door is 1–2 minutes, Asan Tol to Indra Chowk about 9, Indra Chowk to Khula Manch about 19.
 - **The street** shows the tole you are standing in: Asan Tol has the Annapurna temple chowk; Khula Manch is the open ground where goats are sold for Dashain, with the Dharahara beyond the trees.
-- **Mini-map** (top right of the street): your position, every shop (a gold ring means it sells something on your list) and your route. Tap it to open the full map.
+- **Mini-map** (top right of the street): your position, every shop (red means it sells something on your list) and your route. Tap it to open the full map.
 - **Full map and route planner** (नक्सा र रुट): tap a shop pin to see what it sells, how long the walk is and which toles you pass on the way. Walk there now, or add several shops to a **route** to see the total walking time, then follow it stop by stop ("अर्को रोकाइ"). Comparing prices across toles saves money but costs time.
 
 ## The shopkeepers
@@ -87,7 +87,7 @@ Each day every shop stocks a random part of its range, so the best route changes
 ## Bazaar life
 
 - **बोहनी (first sale):** shopkeepers who haven't made their first sale of the day are keen to make one, so prices are lower early. Incense burning at an empty shop is the hint.
-- **Goats sell out:** other customers buy goats through the day. Bargain with the farmer late, or buy early?
+- **Goats sell out:** other customers buy goats through the day, even while you are still haggling. Bargain with the farmer late, or buy early?
 - **On the way:** a cow blocks the lane, an auntie whispers a shopkeeper's lowest price, a friend tells you what they paid (a true quote you can use), or a tourist overpays and puts a shopkeeper in a good mood.
 - **List (सूची):** Aama's rough price for each item, plus every price you've been quoted.
 
@@ -146,9 +146,10 @@ python -m http.server 8000
 | `js/lines.js` | Everything said in the bazaar: shopkeepers' lines, your lines, tells, thoughts, events, endings, badges |
 | `js/map.js` | The Asan map data, route finding and walking time |
 | `js/world.js` | Bazaar generation: prices, stock, shopping list and budget for one attempt |
+| `js/rules.js` | The haggling rules: prices, offers, lies, walking away, and the clock. No drawing or text |
 | `js/audio.js` | Spoken voices and generated sound |
-| `js/art.js` | Icons and the drawing that needs no game state: houses, temple, map paper, kites, pigeons, goats |
-| `js/main.js` | Game state, haggling rules, the panel, game flow, menus, the scene rendering, input and the main loop |
+| `js/art.js` | Icons and the drawing that needs no game state: houses, temple, map paper, people, shopkeepers, goods, kites, pigeons, goats |
+| `js/main.js` | Game state, the panel, game flow, menus, the scene rendering, input and the main loop |
 | `sw.js` | Offline support (network first: players always get the newest version when online) |
 | `manifest.webmanifest`, `icon.svg` | Install-to-home-screen support |
 
@@ -162,7 +163,7 @@ The haggling numbers live in `js/data.js` and `js/map.js`:
 - `KIND` (`js/data.js`): how often each personality accepts a fair offer (`acc`) and how fast they come down (`conc`).
 - `LEVELS` (`js/data.js`): each level's open toles, number of items, goat or big item, star thresholds (share of budget saved), bazaar hours, starting reputation and toughness. `LEVEL_TEXT`: names and the tip each level teaches.
 
-The rules that use these numbers (`floorOf`, `coreOffer`, `coreBluff`, `coreWalk` and the rest) are in `js/main.js`.
+The rules that use these numbers (`floorOf`, `coreOffer`, `coreBluff`, `coreWalk` and the rest) are in `js/rules.js`.
 
 These were balanced with simulated players on the real map: paying first prices always runs out of money, simple "start at half and creep up" haggling at the nearest shop mostly earns ★, comparing every seller earns ★★ about half the time (but walks about 90 minutes a day), and only near-perfect reading of the shopkeepers reliably earns ★★★.
 

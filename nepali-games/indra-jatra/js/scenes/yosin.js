@@ -48,7 +48,7 @@ export const yosinScene = {
 function begin() {
   state = 'play';
   Photo.show('crowd', { grade: 'backdrop', zoom: [1.12, 1.2], dur: 40 });
-  UI.hud(t('c_yosin'), t('d_yosin'), () => pause(() => yosinScene.enter()));
+  UI.hud(t('c_yosin'), t('d_yosin'), pause);
   UI.stats([{ id: 'sait', label: t('sait'), meter: true, wide: true }, { id: 'raised', label: t('raised') }]);
   UI.controls([
     { action: 'left', pos: 'bl', size: 'xl', icon: 'ropeL', label: t('ropeL') },
@@ -93,7 +93,7 @@ function play(dt) {
   if (s.t > YOSIN.sait && !lateSaid) { lateSaid = true; UI.say(t('y_late'), 'warn', 2000); SFX.bell(300); }
   warnArrow = Math.max(0, warnArrow - dt);
   const left = Math.max(0, YOSIN.sait - s.t);
-  UI.stat('sait', num(Math.ceil(left)) + 's', left <= 6 ? 'warn' : '', left / YOSIN.sait);
+  UI.stat('sait', t('secs', { n: Math.ceil(left) }), left <= 6 ? 'warn' : '', left / YOSIN.sait);
   UI.stat('raised', num(Math.round(s.rise / 90 * 100)) + '%');
   UI.setControl('left', { hot: L }); UI.setControl('right', { hot: R });
 }
@@ -137,7 +137,7 @@ function draw(g) {
   A.crowd(crowdF, H + 20 * sc, 96 * sc, tm, { dark: true, arms: state === 'done' ? 'up' : 'down' });
   vignette(g, 0.45);
   if (state === 'play' || state === 'done') gauge(g);
-  if (warnArrow > 0) windArrow(g);
+  if (state === 'play' && warnArrow > 0) windArrow(g);
   g.restore();
   camOverlay(g);
 }

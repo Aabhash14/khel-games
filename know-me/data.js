@@ -338,7 +338,7 @@ const UI = {
   scoreText: ['I know {name} {pct}% on Know Me ({tier}). Beat me:', 'Know Me मा म {name} लाई {pct}% चिन्छु ({tier})। मलाई जित:'],
   getMine: ['Now get your own card', 'अब आफ्नो कार्ड लेऊ'],
   thenMatch: ['Then see how well you and {name} match.', 'अनि {name} सँग कति मिल्छ हेर।'],
-  played: ['Last time you scored {pct}%. Beat it?', 'पोहोर तिमीले {pct}% पायौ। जित्छौ?'],
+  played: ['Last time you scored {pct}%. Beat it?', 'अघिल्लो पटक तिमीले {pct}% पायौ। जित्छौ?'],
   // match
   matchWith: ['You + {name}', 'तिमी + {name}'],
   match: ['match', 'मिल्छ'],

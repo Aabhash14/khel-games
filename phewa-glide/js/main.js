@@ -13,6 +13,8 @@
 
   // ---------- menu ----------
   function starHTML(n) { return [0, 1, 2].map((i) => `<span class="${i < n ? 'on' : ''}">★</span>`).join(''); }
+  // moves the tick without rebuilding the group, so the keyboard focus stays on the button
+  function check(box, b) { for (const c of box.children) c.setAttribute('aria-checked', String(c === b)); }
   function buildFlights() {
     const box = $('flights'); box.innerHTML = '';
     const items = G.FLIGHTS.map((f, i) => ({ id: i, no: (D.lang === 'ne' ? 'उडान ' : 'Flight ') + PG.num(i + 1), name: PG.t(f.name), sub: PG.t(f.sub), stars: D.stars[i] || 0, best: D.best[i] || 0 }));
@@ -25,7 +27,7 @@
       b.setAttribute('aria-checked', String(D.sel === it.id));
       b.innerHTML = `<span class="no">${it.daily ? '☀ ' + new Date().toLocaleDateString(D.lang === 'ne' ? 'ne-NP' : 'en-GB', { day: 'numeric', month: 'short' }) : it.no}</span><b>${it.name}</b><small>${unlocked(it.id) ? it.sub : PG.t('locked')}</small>` +
         `<span class="meta"><span class="st">${it.daily ? '' : starHTML(it.stars)}</span><span>${it.best ? PG.t('best') + ' ' + PG.num(it.best) : ''}</span></span>`;
-      tap(b, () => { if (!unlocked(it.id)) return; D.sel = it.id; PG.save(); buildFlights(); });
+      tap(b, () => { if (!unlocked(it.id)) return; D.sel = it.id; PG.save(); check(box, b); });
       box.appendChild(b);
     });
   }
@@ -34,11 +36,11 @@
     PG.WINGS.forEach((w, i) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'wsw';
-      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String((D.wing | 0) === i));
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(D.wing === i));
       b.setAttribute('aria-label', PG.t(w.key));
       b.title = PG.t(w.key);
       b.style.backgroundImage = `url(${PG.wingTexture(i).image.toDataURL()})`;
-      tap(b, () => { D.wing = i; PG.save(); G.setWing(i); buildWings(); });
+      tap(b, () => { D.wing = i; PG.save(); G.setWing(i); check(box, b); });
       box.appendChild(b);
     });
   }
@@ -61,13 +63,12 @@
     buildMap();
     refreshMenu();
     show('menu');
-    if (!D.seenHow) { D.seenHow = true; PG.save(); }
     // dev convenience: ?fly=0..2 or ?fly=daily jumps straight into a flight
     const q = new URLSearchParams(location.search).get('fly');
     if (q !== null) {
       startFlight(q === 'daily' ? 'daily' : Math.max(0, Math.min(2, q | 0)));
       const ff = +new URLSearchParams(location.search).get('ff');
-      if (ff > 0) G.step(1 / 30, Math.round(ff * 30), true);
+      if (ff > 0) G.step(1 / 30, Math.round(Math.min(ff, 600) * 30), true);
     }
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
     try {
@@ -87,7 +88,7 @@
     G.start(which);
   }
   tap($('play'), () => startFlight(D.sel));
-  G.on.startKey = () => { if (G.state() === 'menu' && $('menu').classList.contains('show')) startFlight(D.sel); };
+  G.on.startKey = () => { if ($('menu').classList.contains('show') && !$('how').classList.contains('show')) startFlight(D.sel); };
   tap($('lang'), () => { D.lang = D.lang === 'ne' ? 'en' : 'ne'; PG.save(); relang(); });
   tap($('snd'), () => { D.muted = !D.muted; PG.save(); A.setMuted(D.muted); refreshMenu(); });
   tap($('howBtn'), () => show('menu', 'how'));
@@ -246,7 +247,7 @@
       else { await navigator.clipboard.writeText(text + ' ' + url); $('shareBtn').textContent = PG.t('copied'); setTimeout(() => ($('shareBtn').textContent = PG.t('share')), 1600); }
     } catch (e) { /* cancelled */ }
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  document.addEventListener('visibilitychange', () => { A.sleep(document.hidden); if (document.hidden) pause(); });
 
   boot();
 })();

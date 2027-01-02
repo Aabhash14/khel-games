@@ -187,7 +187,7 @@ export function setLang(l) {
 export const num = (n) => (lang === 'ne' ? String(n).replace(/\d/g, (d) => NE_DIGITS[d]) : String(n));
 export function t(key, vars = {}) {
   let s = S[lang][key] ?? S.en[key] ?? key;
-  for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, typeof v === 'number' ? num(v) : v);
+  for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, () => (typeof v === 'number' ? num(v) : v)); // a function, so "$" in a name stays as typed
   return s;
 }
 /** A {en, ne} object in the current language. */

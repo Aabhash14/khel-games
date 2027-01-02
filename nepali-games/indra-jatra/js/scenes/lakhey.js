@@ -12,14 +12,13 @@ import { intro, pause, finish } from './common.js';
 import { Photo } from '../core/photo.js';
 
 
-let s, state, P, lay = {}, crowdBack, crowdFront, view, beatT = 0, stampT = 0;
+let s, state, P, lay = {}, crowdFront, view, beatT = 0, stampT = 0, overT = 0;
 
 function layout() {
   const { W, H } = E;
   lay.GY = Math.round(H * (H > W ? 0.6 : 0.7));
   lay.S = Math.max(0.6, Math.min(1.8, Math.min(W / 420, lay.GY / 420)));
   lay.x0 = W * 0.1; lay.x1 = W * 0.6; lay.home = W * 0.75;
-  crowdBack = A.makeCrowd(24, -20, W + 20, 31);
   crowdFront = A.makeCrowd(16, -30, W + 30, 32);
 }
 const px = (x) => lay.x0 + (lay.x1 - lay.x0) * x;
@@ -43,7 +42,7 @@ export const lakheyScene = {
 function begin() {
   state = 'play';
   Photo.show('night', { grade: 'nightdrop', zoom: [1.15, 1.25], dur: 90 });
-  UI.hud(t('c_lakhey'), t('tole0'), () => pause(() => lakheyScene.enter()));
+  UI.hud(t('c_lakhey'), t('tole0'), pause);
   UI.stats([{ id: 'time', label: t('time'), meter: true }, { id: 'nerve', label: t('nerve') }, { id: 'total', label: t('total') }]);
   UI.controls([
     { action: 'left', pos: 'bl', size: 'xl', icon: 'back', label: t('back') },
@@ -57,6 +56,10 @@ function begin() {
 function update(dt, real) {
   camUpdate(dt);
   P.update(dt);
+  if (state === 'over' && overT > 0) {
+    overT -= dt;
+    if (overT <= 0) finish('lakhey', lakheyLamps(s), t('k_res', { n: s.total, c: s.caught }));
+  }
   if (state !== 'play') return;
   const ev = stepLakhey(s, dt, { fwd: isHeld('right'), back: isHeld('left'), taunt: tapped('action') || tapped('up') });
   for (const e of ev) handle(e);
@@ -77,9 +80,10 @@ function update(dt, real) {
   const lungeF = s.mode === 'lunge' ? Math.sin(Math.min(1, 1 - s.modeT / LAKHEY.lungeDur) * Math.PI) : 0;
   view.lx = lay.home - (lay.home - px(LAKHEY.reach) + 26 * lay.S) * lungeF;
   view.shout = Math.max(0, view.shout - dt);
+  view.caughtT = Math.max(0, view.caughtT - real);
   if (view.puluk >= 0) { view.puluk += dt; if (view.puluk > 1.8) view.puluk = -1; }
   const left = Math.max(0, s.roundT);
-  UI.stat('time', num(Math.ceil(left)) + 's', left < 6 ? 'warn' : '', left / LAKHEY.roundTime);
+  UI.stat('time', t('secs', { n: Math.ceil(left) }), left < 6 ? 'warn' : '', left / LAKHEY.roundTime);
   UI.stat('nerve', num(Math.round(s.pot)), s.pot > 0 ? 'good' : '');
   UI.stat('total', num(s.total));
   UI.setControl('action', { disabled: s.x < LAKHEY.tauntMin || s.tauntCD > 0 || !!s.end });
@@ -110,8 +114,7 @@ function handle(e) {
       view.px = px(0);
       break;
     case 'over':
-      state = 'over'; AU.quiet(false); AU.tempo(1);
-      setTimeout(() => finish('lakhey', lakheyLamps(s), t('k_res', { n: s.total, c: s.caught })), 600);
+      state = 'over'; overT = 0.6; AU.quiet(false); AU.tempo(1);
       break;
   }
 }
@@ -138,7 +141,6 @@ function draw(g) {
   const mode = s.mode === 'lunge' ? 'lunge' : s.mode === 'tell' ? s.tell : 'calm';
   A.lakhey(view.lx, fy, 210 * sc, tm, mode, -1);
   const caught = view.caughtT > 0;
-  if (caught) view.caughtT -= 1 / 60;
   const moving = isHeld('right') || isHeld('left');
   A.ell(view.px, fy + 6 * sc, 22 * sc, 5 * sc, 'rgba(0,0,0,.4)');
   A.person(view.px, fy + 4 * sc, 88 * sc, { kind: 'y', seed: 8, dir: isHeld('left') ? -1 : 1, arms: view.shout > 0 ? 'point' : caught ? 'up' : 'down', walk: moving && state === 'play', t: caught ? tm * 4 : tm });

@@ -3,7 +3,7 @@
 (function () {
   const HJ = window.HJ;
   let ctx = null, master = null, muted = HJ.D.muted;
-  let eng = null, wind = null, stallOn = false, nextHorn = 0;
+  let eng = null, wind = null, nextHorn = 0;
   function noise(sec) {
     const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate), d = b.getChannelData(0);
     let last = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + 0.04 * w) / 1.04; d[i] = last * 3; }
@@ -61,15 +61,12 @@
       wind.wf.frequency.setTargetAtTime(300 + spd * 2.5, t, 0.4);
       wind.wg.gain.setTargetAtTime(on ? Math.min(0.35, spd / 1500) : 0, t, 0.4);
       if (on && stall && t > nextHorn) { blip(620, 0.22, 'square', 0.08); nextHorn = t + 0.45; }
-      stallOn = stall;
     },
     gear: () => { burst(0.25, 300, 0.5); setTimeout(() => burst(0.15, 180, 0.6), 400); },
     flaps: () => blip(240, 0.4, 'sawtooth', 0.05, 180),
     touch: (hard) => { burst(0.35, 1800, hard ? 0.6 : 0.3, 'bandpass'); burst(0.2, 120, hard ? 0.9 : 0.4); },
     crash: () => { burst(1.6, 160, 1); burst(0.8, 900, 0.5); },
     ding: () => { blip(988, 0.5, 'sine', 0.15); setTimeout(() => blip(1319, 0.7, 'sine', 0.13), 120); },
-    chime: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f, 0.6, 'triangle', 0.12), i * 110)),
-    warn: () => blip(440, 0.18, 'square', 0.06)
+    chime: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f, 0.6, 'triangle', 0.12), i * 110))
   };
-  void stallOn;
 })();

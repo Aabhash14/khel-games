@@ -1,12 +1,12 @@
 // Memory: flip two, match = keep them and go again.
 // Pictures are painted on canvas at the card's real pixel size (see pics.js), so they stay sharp.
 import { PICS, paintPic } from '../pics.js';
+import { shuffle } from '../util.js';
 const COLS = 4; const ROWS = 6;
 
 export default {
   id: 'memory',
   mount(root, api) {
-    const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const pics = shuffle([...PICS]).slice(0, (COLS * ROWS) / 2);
     const deck = shuffle([...pics, ...pics]);
     const score = [0, 0];
@@ -49,10 +49,7 @@ export default {
     };
     const ro = new ResizeObserver(size); ro.observe(root); size();
 
-    const setTurn = () => {
-      api.turn(turn); api.msg(turn, api.t('yourTurn')); api.msg(1 - turn, api.t('waiting'));
-    };
-    api.score(0, 0); api.score(1, 0); setTurn();
+    api.score(0, 0); api.score(1, 0); api.yourTurn(turn);
 
     function flip(i) {
       if (lock || !api.live) return;
@@ -76,7 +73,7 @@ export default {
           api.sfx.bad(); api.msg(turn, api.t('memory.miss'));
           timers.push(setTimeout(() => {
             [a, c].forEach((k) => cards[k].classList.remove('up'));
-            open = []; lock = false; turn = 1 - turn; setTurn();
+            open = []; lock = false; turn = 1 - turn; api.yourTurn(turn);
           }, 650));
         }, 500));
       }

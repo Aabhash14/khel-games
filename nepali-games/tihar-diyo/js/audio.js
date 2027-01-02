@@ -4,8 +4,8 @@
 // a short deusi-bhailo style tune.
 (function (root) {
   'use strict';
-  var ctx = null, master, sfx, amb, music, rev, noiseBuf, droneG, madalG, timers = [];
-  var muted = false, scene = 'none', intensity = 0, madalOn = false, nextBeat = 0, beat = 0;
+  var ctx = null, master, sfx, amb, music, rev, noiseBuf, droneG, madalG;
+  var muted = false, scene = 'none', madalOn = false, madalWanted = false, nextBeat = 0, beat = 0;
   var STORE = 'tihar-diyo-v1';
   try { muted = !!(JSON.parse(localStorage.getItem(STORE) || '{}').muted); } catch (e) { /* storage blocked */ }
 
@@ -75,7 +75,7 @@
     });
     dlp.connect(droneG); droneG.connect(music);
     madalG = ctx.createGain(); madalG.gain.value = 0; madalG.connect(music);
-    timers.push(setInterval(ambientTick, 250));
+    setInterval(ambientTick, 250);
     // the night ambience and drone stop while the game is in the background
     document.addEventListener('visibilitychange', function () {
       if (!ctx) return;
@@ -100,6 +100,7 @@
       nextBell = 8 + Math.random() * 10;
     }
     // madal for the final stretch of a puzzle
+    if (madalOn && !madalWanted && madalG.gain.value < 0.001) madalOn = false; // faded out: stop scheduling silent beats
     if (madalOn) {
       var spb = 60 / 96 / 2;
       if (nextBeat < now) nextBeat = now + 0.05;
@@ -149,13 +150,12 @@
     },
     // fraction of diyos lit, 0..1
     setIntensity: function (x) {
-      intensity = x;
       if (!ctx) return;
       var now = ctx.currentTime;
       droneG.gain.setTargetAtTime(scene === 'play' ? 0.012 + 0.05 * x : 0.012, now, 0.6);
-      var want = scene === 'play' && x >= 0.5;
-      madalG.gain.setTargetAtTime(want ? 0.12 + 0.25 * (x - 0.5) : 0, now, 0.4);
-      madalOn = want || madalG.gain.value > 0.01;
+      madalWanted = scene === 'play' && x >= 0.5;
+      madalG.gain.setTargetAtTime(madalWanted ? 0.12 + 0.25 * (x - 0.5) : 0, now, 0.4);
+      madalOn = madalWanted || madalG.gain.value > 0.01;
     },
     click: function (dir) {
       if (!ctx) return; var t = ctx.currentTime;

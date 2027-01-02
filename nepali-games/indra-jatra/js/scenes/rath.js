@@ -12,7 +12,7 @@ import { intro, pause, finish } from './common.js';
 import { Photo } from '../core/photo.js';
 
 
-let s, state, P, W0, cam, light, lctx, sayCD = {}, creakT = 0, roll = 0, bRoll = 0;
+let s, state, P, cam, light, lctx, sayCD = {}, creakT = 0, roll = 0, bRoll = 0, homeT = 0;
 const route = buildRoute();
 const world = makeWorld(route);
 
@@ -71,7 +71,7 @@ function makeLight() {
 function begin() {
   state = 'play';
   Photo.hide();
-  UI.hud(t('c_rath'), t('p_hanuman'), () => pause(() => rathScene.enter()));
+  UI.hud(t('c_rath'), t('p_hanuman'), pause);
   UI.stats([
     { id: 'clock', label: t('clock') }, { id: 'gap', label: t('bhairavGap') },
     { id: 'scrapes', label: t('scrapes') }, { id: 'route', label: t('p_home'), meter: true, wide: true },
@@ -113,11 +113,15 @@ function update(dt) {
     const late = s.t > RATH.target;
     UI.stat('clock', clock(festivalClock(s)), late ? 'warn' : '');
     const gap = Math.round(s.gap - RATH.gapMin);
-    UI.stat('gap', num(Math.max(0, gap)) + 'm', gap < 6 || s.flooded ? 'warn' : '');
+    UI.stat('gap', t('metres', { n: Math.max(0, gap) }), gap < 6 || s.flooded ? 'warn' : '');
     UI.stat('scrapes', num(s.scrapes + s.bumps), s.scrapes + s.bumps ? 'warn' : '');
     UI.stat('route', num(Math.round(s.s / s.L * 100)) + '%', '', s.s / s.L);
   } else if (state === 'home') {
-    s.v = Math.max(0, s.v - dt * 3);
+    homeT -= dt;
+    if (homeT <= 0) {
+      state = 'over';
+      finish('rath', rathLamps(s), t('r_res', { time: clock(festivalClock(s)), s: s.scrapes, b: s.bumps, c: s.surges, o: s.blessed }));
+    }
     if (Math.random() < 0.6) P.emit('petal', cam.x + (Math.random() - 0.5) * 20, cam.y + (Math.random() - 0.5) * 20, 1, { speed: 2, life: 3, size: 0.35 });
   }
   roll += s.v * dt * 0.35;
@@ -152,9 +156,8 @@ function handle(e) {
     case 'offerWarn': UI.say(t('r_offerWarn', { place: t('p_' + e.place) }), '', 2600); break;
     case 'blessed': UI.say(t('r_blessed'), 'good big', 2200); SFX.cheer(1); SFX.bell(620); flash(0.3, '255,200,90'); P.emit('petal', me.x, me.y, 50, { speed: 6, life: 2.5, size: 0.35 }); break;
     case 'home':
-      state = 'home'; UI.hideControls(); UI.say(t('r_home'), 'good big', 3000); SFX.cheer(1.4); SFX.win(); AU.intensity(1);
+      state = 'home'; homeT = 2.6; UI.hideControls(); UI.say(t('r_home'), 'good big', 3000); SFX.cheer(1.4); SFX.win(); AU.intensity(1);
       P.emit('petal', me.x, me.y, 120, { speed: 8, life: 3.5, size: 0.4 });
-      setTimeout(() => finish('rath', rathLamps(s), t('r_res', { time: clock(festivalClock(s)), s: s.scrapes, b: s.bumps, c: s.surges, o: s.blessed })), 2600);
       break;
   }
 }
