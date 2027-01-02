@@ -6,6 +6,7 @@ A 3D endless runner set during Indra Jatra. You are a Newar kid who dared to tea
 
 - Swipe left / right: change lane. At a corner, swipe the way the road turns.
 - Swipe up: jump clay pots and bamboo poles. Swipe down: slide under marigold torans.
+- Jumps are forgiving: a swipe up to 120 ms before landing is remembered, and one up to 80 ms late at pots or bamboo still clears them.
 - Carts, cows and stone lions block a lane: go around them (a well-timed jump clears a cow).
 - Hitting a pot, pole or garland makes you stumble and the Lakhey catches up. Stumble again while he is close and he grabs you. Running head-on into a cart or lion, or missing a corner, ends the run.
 - Mohar (gold coins) fill the **Jatra** meter. When it is full, tap Jatra (or press N) for a 6.5 s rush: faster, unstoppable, pulls in mohar.

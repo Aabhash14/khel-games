@@ -11,6 +11,9 @@
   const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   const yawOf = (h) => Math.atan2(DIRS[h][0], DIRS[h][1]);
   const GRAV = 30, JUMP_V = 10.2, SLIDE_T = 0.78, METER = 45;
+  // Jump feel, in seconds. JUMP_BUF: a jump asked for this long before landing still happens.
+  // COYOTE: a jump this late at pots or bamboo still clears them (the road has no ledges to run off).
+  const JUMP_BUF = 0.12, COYOTE = 0.08, SQUASH_T = 0.18, SQUASH = 0.16;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const lerp = (a, b, k) => a + (b - a) * k;
   const ease = (t) => t * t * (3 - 2 * t);
@@ -426,7 +429,7 @@
     cur = newSeg(0, 0, 0, { first: true, tutorial: tut });
     segs.push(cur);
     p = {
-      seg: cur, s: 0, l: 0, lane: 0, y: 0, vy: 0, air: false, slideT: 0, speed: 0, dist: 0, score: 0, coins: 0, meter: 0,
+      seg: cur, s: 0, l: 0, lane: 0, y: 0, vy: 0, air: false, jumpBuf: 0, squash: 0, slideT: 0, speed: 0, dist: 0, score: 0, coins: 0, meter: 0,
       naach: 0, magnet: 0, mult: 0, shield: 0, invul: 0, chase: 1, slow: 0, queuedSlide: false, turnQ: null, phase: 0, streak: 0, streakT: 0, glance: 0,
       hinted: {}, alive: true,
     };
@@ -474,6 +477,7 @@
       if ((k === 'p' || k === 'P' || k === 'Escape') && !e.repeat && G.on.pauseKey) G.on.pauseKey();
     });
   }
+  function jump() { p.air = true; p.vy = JUMP_V; p.slideT = 0; p.jumpBuf = 0; p.queuedSlide = false; A.jump(); }
   function swipe(dir) {
     if (state !== 'run' || !p.alive) return;
     const seg = p.seg;
@@ -484,9 +488,9 @@
       const nl = clamp(p.lane + (dir === 'L' ? -1 : 1), -1, 1);
       if (nl !== p.lane) { p.prevLane = p.lane; p.lane = nl; A.lane(); }
     } else if (dir === 'U') {
-      if (!p.air) { p.air = true; p.vy = JUMP_V; p.slideT = 0; A.jump(); }
+      if (p.air) p.jumpBuf = JUMP_BUF; else jump();
     } else if (dir === 'D') {
-      if (p.air) { p.vy = -22; p.queuedSlide = true; } else { p.slideT = SLIDE_T; A.slide(); }
+      if (p.air) { p.vy = -22; p.queuedSlide = true; p.jumpBuf = 0; } else { p.slideT = SLIDE_T; A.slide(); }
     }
   }
   // Jatra rush: a few seconds of unstoppable sprint
@@ -540,7 +544,7 @@
     const seg = p.seg;
     for (const o of seg.obs) if (o.s > p.s - 3 && o.s < p.s + 34) { o.hit = true; if (o.g) o.g.visible = false; }
     if (deathReason === 'walled') { p.s = seg.L + JW / 2 - 0.5; doTurn(seg.end === 'R' ? 'R' : 'L'); }
-    p.alive = true; p.invul = 2.5; p.chase = 0; p.y = 0; p.vy = 0; p.air = false; p.slideT = 0; p.queuedSlide = false; p.speed *= 0.8; p.deathShown = false;
+    p.alive = true; p.invul = 2.5; p.chase = 0; p.y = 0; p.vy = 0; p.air = false; p.jumpBuf = 0; p.squash = 0; p.slideT = 0; p.queuedSlide = false; p.speed *= 0.8; p.deathShown = false;
     state = 'run'; A.music(true, false); A.yomari();
   };
   G.finish = function () {
@@ -569,9 +573,10 @@
     p.phase += dt * (5.5 + p.speed * 0.32);
     const prevL = p.l;
     p.l += (p.lane * LANE - p.l) * Math.min(1, dt * 14);
+    p.jumpBuf = Math.max(0, p.jumpBuf - dt);
     if (p.air) {
       p.vy -= GRAV * dt; p.y += p.vy * dt;
-      if (p.y <= 0) { p.y = 0; p.vy = 0; p.air = false; A.land(); dust(); if (p.queuedSlide) { p.queuedSlide = false; p.slideT = SLIDE_T; A.slide(); } }
+      if (p.y <= 0) { p.y = 0; p.vy = 0; p.air = false; p.squash = SQUASH_T; A.land(); dust(); if (p.jumpBuf > 0) jump(); else if (p.queuedSlide) { p.queuedSlide = false; p.slideT = SLIDE_T; A.slide(); } }
     }
     if (p.slideT > 0) p.slideT -= dt;
     p.naach = Math.max(0, p.naach - dt); p.magnet = Math.max(0, p.magnet - dt); p.mult = Math.max(0, p.mult - dt);
@@ -593,15 +598,25 @@
       if (o.hit) continue;
       const dsx = o.s - p.s;
       if (o.hint && !p.hinted[o.s] && dsx < 20 && dsx > 0) { p.hinted[o.s] = 1; hint(o.hint); }
-      if (Math.abs(dsx) > o.ds + 0.35) continue;
-      if (p.l + 0.35 < o.l0 || p.l - 0.35 > o.l1) continue;
+      const rising = p.air && p.vy > 0;
       let hit = false;
-      if (o.type === 'low') hit = p.y < o.h - 0.1;
+      if (o.late > 0) { // ran into it moments ago: a jump now still clears it
+        if (rising) { o.hit = true; continue; }
+        o.late -= dt;
+        if (o.late > 0) continue;
+        hit = true;
+      } else if (Math.abs(dsx) > o.ds + 0.35) continue;
+      else if (p.l + 0.35 < o.l0 || p.l - 0.35 > o.l1) continue;
+      else if (o.type === 'low') hit = p.y < o.h - 0.1;
       else if (o.type === 'high') hit = !sliding;
       else hit = p.y < o.h - 0.15;
       if (!hit) continue;
       const side = Math.abs(p.l - p.lane * LANE) > 0.3 || (Math.abs(prevL - p.l) > 0.02 && Math.abs(dsx) < o.ds - 0.2);
       const tx = p.lane * LANE, intoIt = tx + 0.35 >= o.l0 && tx - 0.35 <= o.l1;
+      if (o.type === 'low' && !side && o.late === undefined && p.invul <= 0) {
+        if (rising) { o.hit = true; continue; } // took off just in time
+        if (!p.air) { o.late = COYOTE; continue; }
+      }
       o.hit = true;
       if (p.invul > 0) { smash(o, true); continue; }
       if (p.shield > 0) { p.shield = 0; smash(o, true); toast('tSaved'); A.power(); p.invul = 1; continue; }
@@ -766,7 +781,13 @@
       rk.mode = state === 'over' ? (deathReason === 'caught' ? 'caught' : 'fall') : rk.mode;
       if (state === 'over') { lk.mode = deathReason === 'caught' ? 'grab' : 'dance'; lk.phase = clock * 6; }
     }
-    if (state !== 'paused') { runner.update(dt, clock, rk); lakhey.update(dt, clock, lk); }
+    if (state !== 'paused') {
+      // landing squash: a fast dip and a softer recovery, scaled from the feet
+      p.squash = Math.max(0, p.squash - dt);
+      const sq = SQUASH * Math.sin(Math.PI * Math.sqrt(1 - p.squash / SQUASH_T));
+      runner.root.scale.set(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6);
+      runner.update(dt, clock, rk); lakhey.update(dt, clock, lk);
+    }
 
     for (const sg of segs) for (const o of sg.obs) if (o.fly && o.g && o.g.visible) {
       o.fly.t += dt; o.fly.vy -= 20 * dt; o.g.position.y += o.fly.vy * dt; o.g.position.x += o.fly.vx * dt; o.g.rotation.z += o.fly.rz * dt;
